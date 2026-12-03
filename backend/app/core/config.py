@@ -1,4 +1,4 @@
-"""Configuração da aplicação, lida exclusivamente de variáveis de ambiente (ou `.env`)."""
+"""Application settings, read only from environment variables (or `.env`)."""
 
 from functools import lru_cache
 from typing import Literal
@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     log_format: Literal["json", "console"] = "json"
 
-    # Lista separada por vírgula, ex.: "http://localhost:5173,https://writealoud.vercel.app"
+    # Comma-separated list, e.g. "http://localhost:5173,https://writealoud.vercel.app"
     cors_origins: str = Field(default="http://localhost:5173")
 
     supabase_url: str = ""

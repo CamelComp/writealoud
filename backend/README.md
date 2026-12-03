@@ -1,6 +1,6 @@
 # WriteAloud backend
 
-FastAPI + WebSocket. Veja o README na raiz do repositório para instruções completas.
+FastAPI + WebSocket. See the README at the repository root for full instructions.
 
 ```bash
 uv sync

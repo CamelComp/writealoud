@@ -1,6 +1,6 @@
-"""Interface de reconhecimento de fala (ASR). Nenhuma implementação ainda.
+"""Speech recognition (ASR) interface. No implementation yet.
 
-O áudio é processado em memória e descartado: não é persistido em lugar nenhum.
+Audio is processed in memory and discarded: it is never persisted anywhere.
 """
 
 from collections.abc import AsyncIterator
@@ -12,7 +12,7 @@ from typing import Protocol
 class TranscriptChunk:
     text: str
     is_final: bool
-    """False para hipóteses parciais (ao vivo); True quando o trecho foi fechado."""
+    """False for partial (live) hypotheses; True once the segment is finalized."""
     duration_ms: int | None = None
     latency_ms: int | None = None
 
@@ -23,5 +23,5 @@ class ASRService(Protocol):
     def transcribe_stream(
         self, audio: AsyncIterator[bytes], *, language: str = "en"
     ) -> AsyncIterator[TranscriptChunk]:
-        """Recebe blocos de áudio e emite transcrições parciais e finais."""
+        """Consumes audio chunks and yields partial and final transcripts."""
         ...

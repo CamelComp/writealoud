@@ -2,7 +2,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// Site estático puro: `npm run build` gera `dist/`, servível por qualquer CDN.
+// Plain static site: `npm run build` outputs `dist/`, servable by any CDN.
 export default defineConfig({
   plugins: [react(), tailwindcss()],
 })

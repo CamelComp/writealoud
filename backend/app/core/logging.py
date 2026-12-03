@@ -1,4 +1,4 @@
-"""Logs estruturados com structlog (JSON em produção, legível no terminal em dev)."""
+"""Structured logging with structlog (JSON in production, human-readable in dev)."""
 
 import logging
 import sys
@@ -26,7 +26,7 @@ def configure_logging(level: str = "INFO", fmt: str = "json") -> None:
         cache_logger_on_first_use=True,
     )
 
-    # Faz os logs da stdlib (uvicorn, fastapi) passarem pelo mesmo formato.
+    # Route stdlib logs (uvicorn, fastapi) through the same format.
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(
         structlog.stdlib.ProcessorFormatter(

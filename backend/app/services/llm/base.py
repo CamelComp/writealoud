@@ -1,6 +1,6 @@
-"""Interface do editor por LLM. Nenhuma implementação ainda.
+"""LLM editor interface. No implementation yet.
 
-Regra invariável em qualquer nível: o sentido do texto nunca muda.
+Invariant at every level: the meaning of the text never changes.
 """
 
 from dataclasses import dataclass
@@ -10,11 +10,11 @@ from typing import Protocol
 
 class EditLevel(IntEnum):
     LIGHT = 1
-    """Só pontuação e capitalização."""
+    """Punctuation and capitalization only."""
     MEDIUM = 2
-    """Gramática e escolha de palavras, mantendo a estrutura."""
+    """Grammar and word choice, keeping the structure."""
     HEAVY = 3
-    """Pode reestruturar frases e parágrafos."""
+    """May restructure sentences and paragraphs."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,7 +24,7 @@ class EditRequest:
     language: str = "en"
     style: str | None = None
     context: str | None = None
-    """Texto anterior do documento, para manter coerência entre segmentos."""
+    """Preceding document text, to keep segments coherent."""
 
 
 @dataclass(frozen=True, slots=True)

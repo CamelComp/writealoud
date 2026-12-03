@@ -8,7 +8,7 @@ log = get_logger(__name__)
 
 @router.websocket("/ws/echo")
 async def ws_echo(websocket: WebSocket) -> None:
-    """WebSocket de teste: devolve cada mensagem recebida (texto ou binário)."""
+    """Test WebSocket: echoes back every message it receives (text or binary)."""
     await websocket.accept()
     log.info("ws_connected", path="/ws/echo")
     try:

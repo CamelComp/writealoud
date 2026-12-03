@@ -1,40 +1,40 @@
 # WriteAloud
 
-Protótipo de **escrita por fala** para quem escreve em inglês como segunda língua.
+A **speech-to-writing** prototype for people writing in English as a second language.
 
-A pessoa dita, um ASR transcreve ao vivo e um LLM edita o texto em **3 níveis de interferência**,
-sempre **sem mudar o sentido**:
+The person dictates, an ASR transcribes live, and an LLM edits the text at **3 intervention levels**,
+always **without changing the meaning**:
 
-| Nível | O que o LLM pode fazer                              |
+| Level | What the LLM may do                                 |
 | ----- | --------------------------------------------------- |
-| 1     | Leve: só pontuação e capitalização                  |
-| 2     | Médio: gramática e escolha de palavras              |
-| 3     | Pesado: reestrutura frases e parágrafos             |
+| 1     | Light: punctuation and capitalization only          |
+| 2     | Medium: grammar and word choice                     |
+| 3     | Heavy: restructures sentences and paragraphs        |
 
-> **Estado atual:** só a fundação. ASR, LLM e TTS ainda **não** estão implementados, só as interfaces
-> em `backend/app/services/`.
+> **Current state:** foundation only. ASR, LLM and TTS are **not** implemented yet, only their
+> interfaces in `backend/app/services/`.
 
-Privacidade: **o áudio nunca é guardado.** Ele é processado em memória e descartado. O banco guarda
-só texto e métricas.
+Privacy: **audio is never stored.** It is processed in memory and discarded. The database stores
+only text and metrics.
 
 ## Stack
 
-| Parte    | Tecnologia                                                       | Deploy previsto            |
+| Part     | Technology                                                       | Planned deployment         |
 | -------- | ---------------------------------------------------------------- | -------------------------- |
-| Frontend | React 19 + Vite + TypeScript + Tailwind v4 (site estático puro)  | Vercel                     |
-| Backend  | FastAPI (Python 3.12) + WebSocket, gerenciado com `uv`, em Docker | Render                     |
-| Banco    | Supabase (Postgres padrão), schema só via migrations do CLI      | Supabase, região Canadá    |
-| CI       | GitHub Actions: lint, testes, build, docker build e migrations   | (sem deploy ainda)         |
+| Frontend | React 19 + Vite + TypeScript + Tailwind v4 (plain static site)   | Vercel                     |
+| Backend  | FastAPI (Python 3.12) + WebSocket, managed with `uv`, in Docker  | Render                     |
+| Database | Supabase (plain Postgres), schema only through CLI migrations    | Supabase                   |
+| CI       | GitHub Actions: lint, tests, build, docker build and migrations  | (no deployment yet)        |
 
 ```
 write-aloud/
-├── frontend/              # React + Vite (sai em frontend/dist)
+├── frontend/              # React + Vite (builds to frontend/dist)
 ├── backend/
 │   ├── app/
-│   │   ├── api/           # rotas HTTP e WebSocket
-│   │   ├── core/          # config (pydantic-settings) e logging (structlog)
-│   │   └── services/      # asr/, llm/, tts/: interfaces (Protocol), sem implementação
-│   ├── prompts/en/        # prompts versionados por língua (fr/ e pt/ depois)
+│   │   ├── api/           # HTTP and WebSocket routes
+│   │   ├── core/          # config (pydantic-settings) and logging (structlog)
+│   │   └── services/      # asr/, llm/, tts/: interfaces (Protocol), no implementation
+│   ├── prompts/en/        # prompts versioned per language (fr/ and pt/ later)
 │   ├── tests/
 │   └── Dockerfile
 ├── supabase/
@@ -43,46 +43,62 @@ write-aloud/
 └── .github/workflows/ci.yml
 ```
 
-## Como rodar local
+## Running locally
 
-Pré-requisitos: Node 24+, [uv](https://docs.astral.sh/uv/), [Supabase CLI](https://supabase.com/docs/guides/local-development)
-(ou `npx supabase`) e Docker (para o Supabase local e para testar a imagem do backend).
+Prerequisites: Node 24+, [uv](https://docs.astral.sh/uv/) and the
+[Supabase CLI](https://supabase.com/docs/guides/local-development) (or `npx supabase`). Docker is
+optional: it is only needed for a local Supabase stack and to test the backend image.
 
-### 1. Supabase local
+### 1. Database
+
+Two options:
+
+**a) Hosted development project (no Docker).** Create a Supabase project for development, link it
+and apply the migrations:
 
 ```bash
-npx supabase start          # sobe Postgres + Studio em Docker e aplica supabase/migrations/
-npx supabase status         # mostra API URL e a secret key
+npx supabase login                      # or set SUPABASE_ACCESS_TOKEN
+npx supabase link --project-ref <ref>
+npx supabase db push --remote           # applies supabase/migrations/
 ```
 
-Para recriar o banco do zero aplicando todas as migrations: `npx supabase db reset`.
-Nova migration: `npx supabase migration new <nome>`.
+Get the URL and a secret key (`sb_secret_...`) from *Project Settings → API Keys*.
+
+**b) Local stack (needs Docker).**
+
+```bash
+npx supabase start          # starts Postgres + Studio in Docker and applies supabase/migrations/
+npx supabase status         # shows the API URL and the secret key
+```
+
+To rebuild the local database from scratch: `npx supabase db reset`.
+New migration: `npx supabase migration new <name>`. Never change the schema through the dashboard.
 
 ### 2. Backend
 
 ```bash
 cd backend
-cp .env.example .env        # preencha SUPABASE_URL / SUPABASE_SECRET_KEY (local: `supabase status`; nuvem: Project Settings → API Keys)
+cp .env.example .env        # fill in SUPABASE_URL / SUPABASE_SECRET_KEY
 uv sync
 uv run uvicorn app.main:app --reload        # http://localhost:8000/health
 ```
 
 - `GET /health`: `{"status": "ok", "version": "..."}`
-- `WS /ws/echo`: devolve cada mensagem recebida (texto ou binário)
-- Docs interativas: http://localhost:8000/docs
+- `WS /ws/echo`: echoes back every message (text or binary)
+- Interactive docs: http://localhost:8000/docs
 
 ```bash
-uv run pytest                               # testes
+uv run pytest                               # tests
 uv run ruff check . && uv run ruff format --check .   # lint
-uv run ruff format .                        # formatar
+uv run ruff format .                        # format
 ```
 
-Pela imagem Docker (do mesmo jeito que roda no Render / Cloud Run):
+Using the Docker image (same as on Render / Cloud Run):
 
 ```bash
 docker build -t writealoud-backend ./backend
 docker run --rm -p 8000:8000 --env-file backend/.env writealoud-backend
-docker run --rm -e PORT=9000 -p 9000:9000 writealoud-backend   # respeita PORT
+docker run --rm -e PORT=9000 -p 9000:9000 writealoud-backend   # honors PORT
 ```
 
 ### 3. Frontend
@@ -94,93 +110,94 @@ npm install
 npm run dev                 # http://localhost:5173
 ```
 
-A página inicial mostra se o backend respondeu ao `/health`.
+The home page shows whether the backend answered `/health`.
 
 ```bash
 npm run lint                # eslint
 npm run format              # prettier --write
-npm run build               # gera frontend/dist
+npm run build               # outputs frontend/dist
 ```
 
-### Variáveis de ambiente
+### Environment variables
 
 **Backend** (`backend/.env.example`):
 
-| Variável               | Para quê                                                        |
+| Variable               | Purpose                                                         |
 | ---------------------- | --------------------------------------------------------------- |
-| `CORS_ORIGINS`         | Origens permitidas, separadas por vírgula                       |
-| `SUPABASE_URL`         | URL do projeto Supabase                                         |
-| `SUPABASE_SECRET_KEY`  | secret key `sb_secret_...` (só no backend, nunca no frontend)   |
-| `OPENAI_API_KEY`       | Provedor de IA (ainda não usado)                                |
-| `ANTHROPIC_API_KEY`    | Provedor de IA (ainda não usado)                                |
-| `LOG_FORMAT`           | `json` (padrão, produção) ou `console`                          |
+| `CORS_ORIGINS`         | Allowed origins, comma-separated                                |
+| `SUPABASE_URL`         | Supabase project URL                                            |
+| `SUPABASE_SECRET_KEY`  | Secret key `sb_secret_...` (backend only, never the frontend)   |
+| `OPENAI_API_KEY`       | AI provider (not used yet)                                      |
+| `ANTHROPIC_API_KEY`    | AI provider (not used yet)                                      |
+| `LOG_FORMAT`           | `json` (default, production) or `console`                       |
 | `LOG_LEVEL`            | `INFO`, `DEBUG`...                                              |
-| `PORT`                 | Porta HTTP (Render e Cloud Run definem automaticamente)         |
+| `PORT`                 | HTTP port (Render and Cloud Run set it automatically)           |
 
-**Frontend** (`frontend/.env.example`): `VITE_API_URL`, embutida no build.
+**Frontend** (`frontend/.env.example`): `VITE_API_URL`, embedded at build time.
 
-## Como migrar de provedor
+## Moving to another provider
 
-A stack foi montada para não depender de recurso exclusivo de nenhum provedor. O caminho-alvo é o
-**Google Cloud**, mas os passos valem para qualquer lugar.
+The stack avoids features exclusive to any provider. The target path is **Google Cloud**, but the
+steps apply anywhere.
 
-### Frontend: Vercel → Cloud Storage + CDN / Firebase Hosting / qualquer host estático
+### Frontend: Vercel → Cloud Storage + CDN / Firebase Hosting / any static host
 
-O frontend é **estático puro** (sem serverless functions, middleware nem `vercel.json`).
+The frontend is a **plain static site** (no serverless functions, middleware or `vercel.json`).
 
-1. `cd frontend && VITE_API_URL=https://<novo-backend> npm run build`
-2. Publique `frontend/dist/` no novo host:
-   - **Firebase Hosting:** `firebase init hosting` (public = `frontend/dist`, SPA rewrite para `/index.html`) e `firebase deploy`.
-   - **Cloud Storage + Cloud CDN:** `gcloud storage cp -r frontend/dist/* gs://<bucket>`, com
-     `index.html` como página principal e de erro (fallback de SPA).
-3. Troque o DNS e adicione o novo domínio em `CORS_ORIGINS` do backend.
+1. `cd frontend && VITE_API_URL=https://<new-backend> npm run build`
+2. Publish `frontend/dist/` on the new host:
+   - **Firebase Hosting:** `firebase init hosting` (public = `frontend/dist`, SPA rewrite to `/index.html`) and `firebase deploy`.
+   - **Cloud Storage + Cloud CDN:** `gcloud storage cp -r frontend/dist/* gs://<bucket>`, with
+     `index.html` as both main and error page (SPA fallback).
+3. Switch DNS and add the new domain to the backend's `CORS_ORIGINS`.
 
 ### Backend: Render → Cloud Run
 
-A imagem é um container comum que escuta em `$PORT`, que é exatamente o contrato do Cloud Run.
+The image is a regular container listening on `$PORT`, which is exactly Cloud Run's contract.
 
-1. Build e push da imagem para o Artifact Registry:
+1. Build and push the image to Artifact Registry:
    ```bash
    gcloud artifacts repositories create writealoud --repository-format=docker --location=northamerica-northeast1
-   gcloud builds submit ./backend --tag northamerica-northeast1-docker.pkg.dev/<PROJETO>/writealoud/backend
+   gcloud builds submit ./backend --tag northamerica-northeast1-docker.pkg.dev/<PROJECT>/writealoud/backend
    ```
-2. Guarde os segredos no Secret Manager (`SUPABASE_SECRET_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`).
+2. Store the secrets in Secret Manager (`SUPABASE_SECRET_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`).
 3. Deploy:
    ```bash
    gcloud run deploy writealoud-backend \
-     --image northamerica-northeast1-docker.pkg.dev/<PROJETO>/writealoud/backend \
+     --image northamerica-northeast1-docker.pkg.dev/<PROJECT>/writealoud/backend \
      --region northamerica-northeast1 --allow-unauthenticated \
      --set-env-vars CORS_ORIGINS=https://<frontend>,SUPABASE_URL=https://<ref>.supabase.co \
      --set-secrets SUPABASE_SECRET_KEY=supabase-secret-key:latest,OPENAI_API_KEY=openai-key:latest,ANTHROPIC_API_KEY=anthropic-key:latest \
      --timeout 3600 --session-affinity
    ```
-   `--timeout 3600` e `--session-affinity` importam para as conexões WebSocket longas do ditado.
-4. Atualize `VITE_API_URL` do frontend e refaça o build.
+   `--timeout 3600` and `--session-affinity` matter for the long-lived dictation WebSocket connections.
+4. Update the frontend's `VITE_API_URL` and rebuild.
 
-`northamerica-northeast1` (Montreal) mantém os dados no Canadá, como o Supabase.
+`northamerica-northeast1` (Montreal) keeps the data in Canada.
 
-### Banco: Supabase → Cloud SQL (ou qualquer Postgres)
+### Database: Supabase → Cloud SQL (or any Postgres)
 
-O schema é Postgres padrão: sem Edge Functions, sem Storage, sem policies ligadas a `auth.uid()`,
-sem referência a `auth.users`.
+The schema is plain Postgres: no Edge Functions, no Storage, no policies tied to `auth.uid()`,
+no reference to `auth.users`.
 
-1. Crie o Postgres de destino (ex.: Cloud SQL para PostgreSQL 17 em `northamerica-northeast1`).
-2. Aplique o schema rodando os arquivos de `supabase/migrations/` em ordem
-   (`psql "$DATABASE_URL" -f supabase/migrations/<arquivo>.sql`), ou faça dump direto:
+1. Create the target Postgres (e.g. Cloud SQL for PostgreSQL 17 in `northamerica-northeast1`).
+2. Apply the schema by running the files in `supabase/migrations/` in order
+   (`psql "$DATABASE_URL" -f supabase/migrations/<file>.sql`), or dump directly:
    ```bash
    pg_dump --no-owner --no-privileges --schema=public "$SUPABASE_DB_URL" > dump.sql
    psql "$NEW_DATABASE_URL" -f dump.sql
    ```
-3. No backend, troque o cliente Supabase por uma conexão Postgres direta (ex.: `DATABASE_URL` +
-   `asyncpg`). Mantenha o acesso ao banco atrás de uma camada própria em `app/services/` para que essa
-   troca fique num único lugar.
-4. Os comandos `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` são inofensivos fora do Supabase: sem
-   policies, quem é dono das tabelas continua com acesso total.
+3. In the backend, replace the Supabase client with a direct Postgres connection (e.g. `DATABASE_URL` +
+   `asyncpg`). Keep database access behind its own layer in `app/services/` so the switch happens
+   in a single place.
+4. The `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` statements are harmless outside Supabase: with no
+   policies, the table owner keeps full access.
 
-## Decisões de schema
+## Schema decisions
 
-- **Sem áudio:** nenhum campo nem bucket de áudio.
-- **Sem histórico de versões:** `documents` guarda só o estado atual.
-- **RLS:** ligado e **sem policies**, então a API pública do Supabase (anon key) não acessa nada; todo
-  acesso passa pelo backend com a secret key. As policies ligadas ao login virão numa migration
-  futura, quando o modelo de autenticação for decidido.
+- **No audio:** no column or bucket for audio.
+- **No version history:** `documents` keeps only the current state (`raw_transcript`, `ai_text`,
+  `edited_text`).
+- **RLS:** enabled with **no policies**, so Supabase's public API (anon key) cannot access anything;
+  all access goes through the backend with the secret key. Login-based policies will come in a
+  future migration, once the authentication model is decided.

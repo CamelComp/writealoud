@@ -1,17 +1,17 @@
 # Prompts
 
-Prompts do editor por LLM, **versionados por língua**:
+Prompts for the LLM editor, **versioned per language**:
 
 ```
 prompts/
-  en/   # inglês (agora)
-  fr/   # francês (depois)
-  pt/   # português (depois)
+  en/   # English (now)
+  fr/   # French (later)
+  pt/   # Portuguese (later)
 ```
 
-Convenções planejadas:
+Planned conventions:
 
-- Um arquivo por nível de interferência, ex.: `en/level-1.v1.md`, `en/level-2.v1.md`, `en/level-3.v1.md`.
-- Nunca editar um prompt já usado em sessões reais: criar uma nova versão (`v2`) para que o campo
-  `segments.versao_prompt` continue apontando para o texto exato que gerou cada segmento.
-- Invariante em todos os níveis: **nunca mudar o sentido** do que a pessoa disse.
+- One file per intervention level, e.g. `en/level-1.v1.md`, `en/level-2.v1.md`, `en/level-3.v1.md`.
+- Never edit a prompt that has been used in real sessions: create a new version (`v2`) so that
+  `segments.prompt_version` keeps pointing to the exact text that produced each segment.
+- Invariant at every level: **never change the meaning** of what the person said.

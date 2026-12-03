@@ -31,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker build -t writealoud-backend ./backend
-      - name: Smoke test do container
+      - name: Container smoke test
         run: |
           docker run -d --name api -e PORT=9000 -p 9000:9000 writealoud-backend
           for i in $(seq 1 20); do curl -fsS http://localhost:9000/health && exit 0; sleep 1; done
@@ -56,7 +56,7 @@ jobs:
       - run: npm run build
 
   database:
-    name: Supabase (aplica migrations)
+    name: Supabase (apply migrations)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

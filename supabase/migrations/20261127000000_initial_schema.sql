@@ -1,37 +1,37 @@
 -- =============================================================================
--- WriteAloud: schema inicial
+-- WriteAloud: initial schema
 -- =============================================================================
--- Decisões registradas aqui de propósito:
+-- Decisions recorded here on purpose:
 --
--- * SEM ÁUDIO: nenhum campo, tabela ou bucket guarda áudio. O áudio é processado
---   em memória pelo backend e descartado. Só texto e métricas são persistidos.
+-- * NO AUDIO: no column, table or bucket stores audio. Audio is processed in
+--   memory by the backend and discarded. Only text and metrics are persisted.
 --
--- * SEM HISTÓRICO DE VERSÕES: `documents` guarda apenas o estado atual
---   (transcricao_bruta, texto_ia, texto_editado). Não existe tabela de versões.
+-- * NO VERSION HISTORY: `documents` keeps only the current state
+--   (raw_transcript, ai_text, edited_text). There is no versions table.
 --
--- * RLS AINDA NÃO AMARRADA A auth.uid(): o login pode acabar fora do Supabase
---   (ex.: provedor próprio do estudo), então `profiles.id` NÃO referencia
---   `auth.users` e não há policies baseadas em auth.uid().
---   Para não expor as tabelas pela API pública (PostgREST com a anon key), o RLS
---   fica LIGADO e SEM POLICIES: anon/authenticated não leem nem escrevem nada.
---   Todo acesso passa pelo backend FastAPI com a service key (que ignora RLS).
---   Quando o modelo de login for decidido, adicionar as policies numa migration nova.
+-- * RLS NOT YET TIED TO auth.uid(): login may end up outside Supabase
+--   (e.g. a provider chosen for the study), so `profiles.id` does NOT reference
+--   `auth.users` and there are no policies based on auth.uid().
+--   To keep the tables off the public API (PostgREST with the anon key), RLS is
+--   ENABLED with NO POLICIES: anon/authenticated can neither read nor write.
+--   All access goes through the FastAPI backend with the secret key (bypasses RLS).
+--   Once the login model is decided, add the policies in a new migration.
 --
--- * Postgres padrão: nada de extensões exóticas nem Edge Functions, para que o
---   schema rode em qualquer Postgres (ex.: Cloud SQL) se o projeto sair do Supabase.
+-- * Plain Postgres: no unusual extensions and no Edge Functions, so the schema
+--   runs on any Postgres (e.g. Cloud SQL) if the project leaves Supabase.
 -- =============================================================================
 
--- gen_random_uuid() é nativo no Postgres 13+.
+-- gen_random_uuid() is built into Postgres 13+.
 
 -- -----------------------------------------------------------------------------
--- updated_at automático
+-- Automatic updated_at
 -- -----------------------------------------------------------------------------
-create or replace function public.set_atualizado_em()
+create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
 as $$
 begin
-  new.atualizado_em := now();
+  new.updated_at := now();
   return new;
 end;
 $$;
@@ -40,86 +40,86 @@ $$;
 -- profiles
 -- -----------------------------------------------------------------------------
 create table public.profiles (
-  id         uuid primary key default gen_random_uuid(),
-  papel      text not null default 'participante'
-             check (papel in ('participante', 'pesquisador')),
-  criado_em  timestamptz not null default now()
+  id          uuid primary key default gen_random_uuid(),
+  role        text not null default 'participant'
+              check (role in ('participant', 'researcher')),
+  created_at  timestamptz not null default now()
 );
 
 comment on table public.profiles is
-  'Pessoas no estudo. Não referencia auth.users: o login pode ficar fora do Supabase.';
+  'People in the study. Does not reference auth.users: login may live outside Supabase.';
 
 -- -----------------------------------------------------------------------------
 -- documents
 -- -----------------------------------------------------------------------------
 create table public.documents (
-  id                 uuid primary key default gen_random_uuid(),
-  user_id            uuid not null references public.profiles (id) on delete cascade,
-  titulo             text not null default '',
-  lingua             text not null default 'en',
-  nivel              smallint not null default 1 check (nivel between 1 and 3),
-  estilo             text,
-  transcricao_bruta  text not null default '',
-  texto_ia           text not null default '',
-  texto_editado      text,  -- nulo até a primeira edição manual
-  criado_em          timestamptz not null default now(),
-  atualizado_em      timestamptz not null default now()
+  id              uuid primary key default gen_random_uuid(),
+  user_id         uuid not null references public.profiles (id) on delete cascade,
+  title           text not null default '',
+  language        text not null default 'en',
+  level           smallint not null default 1 check (level between 1 and 3),
+  style           text,
+  raw_transcript  text not null default '',
+  ai_text         text not null default '',
+  edited_text     text,  -- null until the first manual edit
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now()
 );
 
-comment on column public.documents.nivel is
-  'Nível de interferência do LLM: 1 = só pontuação, 2 = gramática, 3 = reestrutura. Nunca muda o sentido.';
-comment on column public.documents.texto_editado is
-  'Texto após edição manual da pessoa. Nulo enquanto ela não editou nada.';
+comment on column public.documents.level is
+  'LLM intervention level: 1 = punctuation only, 2 = grammar, 3 = restructuring. Never changes the meaning.';
+comment on column public.documents.edited_text is
+  'Text after the person''s manual edits. Null until they edit anything.';
 
 create index documents_user_id_idx on public.documents (user_id);
 
-create trigger documents_set_atualizado_em
+create trigger documents_set_updated_at
   before update on public.documents
-  for each row execute function public.set_atualizado_em();
+  for each row execute function public.set_updated_at();
 
 -- -----------------------------------------------------------------------------
--- segments: cada trecho falado, com o que o ASR e o LLM produziram e as métricas
+-- segments: each spoken segment, with what the ASR and the LLM produced, plus metrics
 -- -----------------------------------------------------------------------------
 create table public.segments (
-  id                 uuid primary key default gen_random_uuid(),
-  document_id        uuid not null references public.documents (id) on delete cascade,
-  ordem              integer not null check (ordem >= 0),
-  transcricao_bruta  text not null,
-  texto_ia           text,
-  nivel              smallint not null check (nivel between 1 and 3),
-  estilo             text,
-  lingua             text not null default 'en',
-  modelo_asr         text,
-  modelo_llm         text,
-  versao_prompt      text,
-  duracao_fala_ms    integer check (duracao_fala_ms >= 0),
-  latencia_asr_ms    integer check (latencia_asr_ms >= 0),
-  latencia_llm_ms    integer check (latencia_llm_ms >= 0),
-  criado_em          timestamptz not null default now(),
-  unique (document_id, ordem)
+  id                  uuid primary key default gen_random_uuid(),
+  document_id         uuid not null references public.documents (id) on delete cascade,
+  position            integer not null check (position >= 0),
+  raw_transcript      text not null,
+  ai_text             text,
+  level               smallint not null check (level between 1 and 3),
+  style               text,
+  language            text not null default 'en',
+  asr_model           text,
+  llm_model           text,
+  prompt_version      text,
+  speech_duration_ms  integer check (speech_duration_ms >= 0),
+  asr_latency_ms      integer check (asr_latency_ms >= 0),
+  llm_latency_ms      integer check (llm_latency_ms >= 0),
+  created_at          timestamptz not null default now(),
+  unique (document_id, position)
 );
 
 comment on table public.segments is
-  'Trechos de fala de um documento. Guarda só texto e métricas, nunca áudio.';
+  'Spoken segments of a document. Stores only text and metrics, never audio.';
 
 -- -----------------------------------------------------------------------------
--- events: log de interação para a pesquisa
+-- events: interaction log for the research
 -- -----------------------------------------------------------------------------
 create table public.events (
   id           uuid primary key default gen_random_uuid(),
   user_id      uuid references public.profiles (id) on delete cascade,
   document_id  uuid references public.documents (id) on delete cascade,
-  tipo         text not null,
-  dados        jsonb not null default '{}'::jsonb,
-  criado_em    timestamptz not null default now()
+  type         text not null,
+  payload      jsonb not null default '{}'::jsonb,
+  created_at   timestamptz not null default now()
 );
 
-create index events_user_id_criado_em_idx on public.events (user_id, criado_em);
-create index events_document_id_criado_em_idx on public.events (document_id, criado_em);
-create index events_tipo_idx on public.events (tipo);
+create index events_user_id_created_at_idx on public.events (user_id, created_at);
+create index events_document_id_created_at_idx on public.events (document_id, created_at);
+create index events_type_idx on public.events (type);
 
 -- -----------------------------------------------------------------------------
--- RLS ligado e sem policies (ver cabeçalho): só a service key acessa.
+-- RLS enabled with no policies (see header): only the secret key has access.
 -- -----------------------------------------------------------------------------
 alter table public.profiles  enable row level security;
 alter table public.documents enable row level security;

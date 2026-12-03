@@ -1,2 +1,2 @@
-"""Serviços de domínio. Cada subpacote define uma interface (Protocol) e, depois,
-implementações concretas por provedor. A API depende só das interfaces."""
+"""Domain services. Each subpackage defines an interface (Protocol) and, later,
+concrete implementations per provider. The API depends only on the interfaces."""
