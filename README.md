@@ -14,6 +14,8 @@ always **without changing the meaning**:
 > **Current state:** foundation only. ASR, LLM and TTS are **not** implemented yet, only their
 > interfaces in `backend/app/services/`.
 
+Architecture and design decisions: [`docs/architecture.md`](docs/architecture.md).
+
 Privacy: **audio is never stored.** It is processed in memory and discarded. The database stores
 only text and metrics.
 
@@ -187,9 +189,8 @@ no reference to `auth.users`.
    pg_dump --no-owner --no-privileges --schema=public "$SUPABASE_DB_URL" > dump.sql
    psql "$NEW_DATABASE_URL" -f dump.sql
    ```
-3. In the backend, replace the Supabase client with a direct Postgres connection (e.g. `DATABASE_URL` +
-   `asyncpg`). Keep database access behind its own layer in `app/services/` so the switch happens
-   in a single place.
+3. Point the backend's `DATABASE_URL` at the new database. The backend talks to Postgres directly
+   (asyncpg) with all SQL in `app/repositories/` (see `docs/architecture.md`), so no code changes are needed.
 4. The `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` statements are harmless outside Supabase: with no
    policies, the table owner keeps full access.
 

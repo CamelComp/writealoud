@@ -1,0 +1,237 @@
+# WriteAloud architecture
+
+This document describes how WriteAloud is put together and why. It is the reference for anyone
+adding code: if a change does not fit the structure below, update this document in the same PR.
+
+Status: **foundation in place, dictation flow not implemented yet.** Sections marked *(planned)*
+describe the agreed target, not existing code.
+
+## 1. System overview
+
+```
+┌──────────────────────┐   HTTPS (REST)    ┌──────────────────────────┐   HTTPS / WSS   ┌──────────────────┐
+│  Browser             │ ────────────────▶ │  Backend (FastAPI)       │ ──────────────▶ │  AI providers    │
+│  React SPA           │   WSS (dictation) │  Docker container        │                 │  ASR · LLM · TTS │
+│  - mic capture       │ ◀───────────────▶ │  - holds every API key   │ ◀────────────── │  (external APIs) │
+│  - split view        │                   │  - dictation sessions    │                 └──────────────────┘
+└──────────────────────┘                   │  - auth check            │
+                                           └────────────┬─────────────┘
+                                                        │ Postgres protocol (DATABASE_URL)
+                                                        ▼
+                                           ┌──────────────────────────┐
+                                           │  Postgres (Supabase)     │
+                                           │  text + metrics only     │
+                                           └──────────────────────────┘
+```
+
+Ground rules:
+
+1. **The browser talks only to the backend.** It never calls the database or an AI provider, and
+   never sees a secret. Supabase's public API (anon key) has no access: RLS is on with no policies.
+2. **Audio is never stored.** It flows browser → backend → ASR provider in memory and is dropped.
+   Only text and metrics reach the database.
+3. **Meaning is never changed.** At every intervention level the LLM may fix form, never content.
+   This is enforced in the prompts and checked by the fidelity evaluation, not left to chance.
+4. **Portable by construction.** Static frontend, backend in a plain Docker image listening on
+   `$PORT`, plain Postgres with migrations in the repo. No provider-exclusive features (no Vercel
+   functions, no Supabase Edge Functions or Storage). Moving to Google Cloud or a university server
+   is a deployment change, not a rewrite.
+5. **Providers are swappable.** Code depends on interfaces (`Protocol`), never on a vendor SDK
+   directly. Choosing or changing the ASR, LLM or TTS provider touches one adapter file.
+
+## 2. Backend
+
+### 2.1 Layers
+
+```
+api/            HTTP routes and the WebSocket endpoint. Thin: parse input, check auth,
+                call the domain, serialize output. No provider or SQL calls here.
+   │
+   ▼
+domain/         Application logic: the dictation session, edit triggers, intervention-level
+                rules, document operations. Depends only on the interfaces below.
+   │
+   ├──────────────────────────────┐
+   ▼                              ▼
+services/       Adapters for     repositories/   Database access (one module per
+external providers:              aggregate: documents, segments, events, profiles).
+asr/ llm/ tts/ — each with       Plain SQL / SQLAlchemy Core over asyncpg.
+base.py (Protocol) + one file
+per provider.
+   │
+core/           Cross-cutting: settings, logging, database pool, auth dependency.
+```
+
+Dependencies point downward only. `domain/` never imports FastAPI, a vendor SDK or the database
+driver; it receives the interfaces it needs, which keeps it testable with fakes.
+
+### 2.2 Folder layout
+
+```
+backend/app/
+├── main.py                  # app factory: CORS, logging, routers, lifespan (DB pool)
+├── core/
+│   ├── config.py            # pydantic-settings, env vars only
+│   ├── logging.py           # structlog
+│   ├── db.py                # (planned) asyncpg pool from DATABASE_URL
+│   └── auth.py              # (planned) FastAPI dependency: token → current user
+├── api/
+│   ├── health.py
+│   ├── ws.py                # echo test endpoint (to be replaced by dictation.py)
+│   ├── dictation.py         # (planned) WS /ws/dictation
+│   ├── documents.py         # (planned) REST: list/create/rename/delete/export, manual edits
+│   └── research.py          # (planned) REST: researcher views and CSV export
+├── domain/                  # (planned)
+│   ├── dictation_session.py
+│   ├── edit_trigger.py
+│   └── documents.py
+├── repositories/            # (planned)
+│   ├── documents.py
+│   ├── segments.py
+│   ├── events.py
+│   └── profiles.py
+└── services/
+    ├── asr/   base.py  + <provider>.py
+    ├── llm/   base.py  + <provider>.py
+    └── tts/   base.py  + <provider>.py      # only if TTS is server-side (task 34)
+backend/prompts/<language>/level-N.vX.md     # versioned prompts, never edited once used
+```
+
+### 2.3 Database access
+
+The backend connects **directly to Postgres** through `DATABASE_URL` (asyncpg, optionally with
+SQLAlchemy Core for query building). It does not use `supabase-py` or PostgREST.
+
+Why: only the backend touches the database, so Supabase's REST layer adds nothing; a plain
+Postgres connection works unchanged on Cloud SQL or any other Postgres. Supabase remains the
+hosting for now, plus its CLI for migrations.
+
+- All SQL lives in `repositories/`. Nothing else builds queries.
+- Schema changes only through `supabase/migrations/` (never through the dashboard).
+- Use the Supabase **session pooler** connection string for the long-running backend.
+- `SUPABASE_URL` / `SUPABASE_SECRET_KEY` become unnecessary once `DATABASE_URL` is wired; keep
+  them only if a Supabase-specific feature (e.g. Supabase Auth) is adopted in task 15.
+
+### 2.4 Dictation session *(planned)*
+
+One `DictationSession` per WebSocket connection. It owns the live state of a dictation and
+coordinates the providers:
+
+```
+ client                      DictationSession                         providers / DB
+ ──────                      ────────────────                         ──────────────
+ start {doc, level,  ──▶  load document context
+        style, lang}      open ASR stream                      ──▶  ASR (streaming)
+ audio chunks (PCM)  ──▶  forward audio                        ──▶  ASR
+                     ◀──  transcript.partial / .final          ◀──  ASR results
+                          on trigger (pause, sentence end):
+                            build EditRequest(new text + context)
+                            cancel any in-flight edit
+                                                               ──▶  LLM
+                     ◀──  edit {segment id, new text}          ◀──  LLM result
+                          persist segment + metrics            ──▶  repositories
+ stop                ──▶  final edit pass, close ASR, persist
+                     ◀──  done
+```
+
+- The **trigger policy** (when to re-edit, how much text may change) is its own module,
+  `edit_trigger.py`, decided in task 26.5.
+- **Incremental editing** (task 27.5): the LLM gets the already edited text as context and returns
+  only the part to update. Stale requests are cancelled when a newer one starts.
+- Every provider call records model name, prompt version and latency on the segment, for the
+  research and for cost monitoring.
+- Errors from a provider are reported to the client as `error` messages; the session survives
+  transient failures (retry, fallback model; task 44).
+
+The message format is specified in `docs/dictation-protocol.md` (task 22.5).
+
+### 2.5 Authentication *(planned, provider open: task 15)*
+
+Whatever the provider, the backend verifies the token in one FastAPI dependency (`core/auth.py`)
+that yields the current `profiles` row, with its role (`participant` or `researcher`). Routes
+declare what they need; repositories always filter by the user id passed in. Because RLS has no
+policies, **the backend is the only access-control layer**, so every repository query must be
+scoped to the caller.
+
+## 3. Frontend
+
+### 3.1 Principles
+
+- Plain static SPA (Vite build). No server rendering, no host-specific features.
+- **Organized by feature**, not by file type. A feature folder holds its components, hooks and
+  API calls; shared code goes to `shared/`.
+- Server data through TanStack Query; local UI state with React state. No global store unless a
+  real need appears.
+- Accessible by default (task 38): keyboard-operable recording, labels for screen readers,
+  mobile layout.
+
+### 3.2 Folder layout *(planned)*
+
+```
+frontend/src/
+├── main.tsx                     # providers: router, query client
+├── app/
+│   ├── routes.tsx               # React Router routes
+│   └── layout/                  # app shell
+├── features/
+│   ├── dictation/               # writing screen: split view, record button, level/style pickers
+│   │   ├── audio/               # mic capture: AudioWorklet → PCM 16 kHz chunks
+│   │   ├── useDictationSocket.ts
+│   │   └── ...
+│   ├── documents/               # list, create, rename, export, manual edit, revert to AI text
+│   ├── auth/                    # login, session, consent screen
+│   └── research/                # researcher area: participants, three versions, CSV export
+└── shared/
+    ├── api/                     # fetch client + types generated from the backend's OpenAPI
+    ├── ui/                      # generic components
+    └── config.ts                # VITE_API_URL
+```
+
+### 3.3 Audio capture
+
+`getUserMedia` → `AudioWorklet` that downsamples to **PCM 16-bit, 16 kHz mono** and emits small
+chunks (~100 ms) over the dictation WebSocket. Raw PCM avoids per-browser container differences
+(Safari's MediaRecorder formats) and is what most streaming ASR APIs accept. Adjust to the chosen
+provider's format in task 21 if needed.
+
+## 4. Contracts between frontend and backend
+
+| Channel           | Source of truth                         | Client types                                   |
+| ----------------- | --------------------------------------- | ---------------------------------------------- |
+| REST              | FastAPI routes + Pydantic models        | generated with `openapi-typescript` from `/openapi.json` |
+| Dictation (WS)    | `docs/dictation-protocol.md` + Pydantic models for each message | hand-written TS types mirroring the doc |
+
+Generated types are committed; regenerate them whenever a REST model changes.
+
+## 5. Data model
+
+Defined in `supabase/migrations/`. In short:
+
+- `profiles`: people in the study, `role` = `participant` | `researcher`.
+- `documents`: one text, keeping three versions: `raw_transcript`, `ai_text`, `edited_text`
+  (null until the first manual edit). No version history.
+- `segments`: each spoken segment, with what the ASR and the LLM produced, the level, style,
+  language, models, prompt version and latencies.
+- `events`: interaction log for the research (`type` + `payload` jsonb).
+
+## 6. Deployment
+
+| Part      | Now (development)                      | Planned                                   |
+| --------- | -------------------------------------- | ----------------------------------------- |
+| Frontend  | local `npm run dev`                    | Vercel (static)                           |
+| Backend   | local `uvicorn`                        | Render, Docker image, same region as the DB |
+| Database  | Supabase project `writealoud-dev`      | separate Supabase project for production  |
+
+CI (GitHub Actions) runs lint, tests, the frontend build, the Docker build and applies every
+migration to a fresh database on each push. Moving providers is described in the root README.
+
+## 7. Open decisions that affect this document
+
+| Topic                        | Task  | Affects                                  |
+| ---------------------------- | ----- | ---------------------------------------- |
+| ASR provider and audio format | 20, 21 | `services/asr/`, `features/dictation/audio/` |
+| Dictation WebSocket protocol | 22.5  | `api/dictation.py`, `useDictationSocket.ts` |
+| LLM provider                 | 24, 25 | `services/llm/`                          |
+| When to re-edit              | 26.5  | `domain/edit_trigger.py`                 |
+| Login provider               | 15    | `core/auth.py`, `features/auth/`         |
+| TTS in browser or via API    | 34    | `services/tts/` (may not exist)          |
