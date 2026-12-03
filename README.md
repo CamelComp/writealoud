@@ -52,7 +52,7 @@ Pré-requisitos: Node 24+, [uv](https://docs.astral.sh/uv/), [Supabase CLI](http
 
 ```bash
 npx supabase start          # sobe Postgres + Studio em Docker e aplica supabase/migrations/
-npx supabase status         # mostra API URL e service_role key
+npx supabase status         # mostra API URL e a secret key
 ```
 
 Para recriar o banco do zero aplicando todas as migrations: `npx supabase db reset`.
@@ -62,7 +62,7 @@ Nova migration: `npx supabase migration new <nome>`.
 
 ```bash
 cd backend
-cp .env.example .env        # preencha SUPABASE_URL / SUPABASE_SERVICE_KEY com o `supabase status`
+cp .env.example .env        # preencha SUPABASE_URL / SUPABASE_SECRET_KEY (local: `supabase status`; nuvem: Project Settings → API Keys)
 uv sync
 uv run uvicorn app.main:app --reload        # http://localhost:8000/health
 ```
@@ -110,7 +110,7 @@ npm run build               # gera frontend/dist
 | ---------------------- | --------------------------------------------------------------- |
 | `CORS_ORIGINS`         | Origens permitidas, separadas por vírgula                       |
 | `SUPABASE_URL`         | URL do projeto Supabase                                         |
-| `SUPABASE_SERVICE_KEY` | service_role key (só no backend, nunca no frontend)             |
+| `SUPABASE_SECRET_KEY`  | secret key `sb_secret_...` (só no backend, nunca no frontend)   |
 | `OPENAI_API_KEY`       | Provedor de IA (ainda não usado)                                |
 | `ANTHROPIC_API_KEY`    | Provedor de IA (ainda não usado)                                |
 | `LOG_FORMAT`           | `json` (padrão, produção) ou `console`                          |
@@ -144,14 +144,14 @@ A imagem é um container comum que escuta em `$PORT`, que é exatamente o contra
    gcloud artifacts repositories create writealoud --repository-format=docker --location=northamerica-northeast1
    gcloud builds submit ./backend --tag northamerica-northeast1-docker.pkg.dev/<PROJETO>/writealoud/backend
    ```
-2. Guarde os segredos no Secret Manager (`SUPABASE_SERVICE_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`).
+2. Guarde os segredos no Secret Manager (`SUPABASE_SECRET_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`).
 3. Deploy:
    ```bash
    gcloud run deploy writealoud-backend \
      --image northamerica-northeast1-docker.pkg.dev/<PROJETO>/writealoud/backend \
      --region northamerica-northeast1 --allow-unauthenticated \
      --set-env-vars CORS_ORIGINS=https://<frontend>,SUPABASE_URL=https://<ref>.supabase.co \
-     --set-secrets SUPABASE_SERVICE_KEY=supabase-service-key:latest,OPENAI_API_KEY=openai-key:latest,ANTHROPIC_API_KEY=anthropic-key:latest \
+     --set-secrets SUPABASE_SECRET_KEY=supabase-secret-key:latest,OPENAI_API_KEY=openai-key:latest,ANTHROPIC_API_KEY=anthropic-key:latest \
      --timeout 3600 --session-affinity
    ```
    `--timeout 3600` e `--session-affinity` importam para as conexões WebSocket longas do ditado.
@@ -182,5 +182,5 @@ sem referência a `auth.users`.
 - **Sem áudio:** nenhum campo nem bucket de áudio.
 - **Sem histórico de versões:** `documents` guarda só o estado atual.
 - **RLS:** ligado e **sem policies**, então a API pública do Supabase (anon key) não acessa nada; todo
-  acesso passa pelo backend com a service key. As policies ligadas ao login virão numa migration
+  acesso passa pelo backend com a secret key. As policies ligadas ao login virão numa migration
   futura, quando o modelo de autenticação for decidido.

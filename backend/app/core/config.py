@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     cors_origins: str = Field(default="http://localhost:5173")
 
     supabase_url: str = ""
-    supabase_service_key: SecretStr = SecretStr("")
+    supabase_secret_key: SecretStr = SecretStr("")
     openai_api_key: SecretStr = SecretStr("")
     anthropic_api_key: SecretStr = SecretStr("")
 
