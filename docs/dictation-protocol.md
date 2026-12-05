@@ -1,0 +1,319 @@
+# Dictation WebSocket protocol
+
+How the browser and the backend talk during a dictation: the browser streams microphone audio,
+the backend streams back the live transcript and the edited text. This document is the source of
+truth for both sides: `backend/app/api/dictation.py` (Pydantic models) and
+`frontend/src/features/dictation/` (TypeScript types) mirror it. Change this document first, in
+the same PR as the code.
+
+Protocol version: **1**.
+
+## 1. Overview
+
+```
+browser                                              backend
+───────                                              ───────
+open  wss://<api>/ws/dictation
+start {level, style, language, ...}   ──────────▶
+                                      ◀──────────   ready {session_id, ...}
+[binary] PCM audio chunk              ──────────▶
+[binary] PCM audio chunk              ──────────▶
+                                      ◀──────────   transcript.partial "so I think"
+[binary] PCM audio chunk              ──────────▶
+                                      ◀──────────   transcript.partial "so I think the main"
+                                      ◀──────────   transcript.final   "so I think the main point is"
+                                      ◀──────────   edit {revision 1, text "So, I think the main point is"}
+   ...                                                ...
+stop                                  ──────────▶
+                                      ◀──────────   transcript.final   (last words)
+                                      ◀──────────   edit {revision N, final edited text}
+                                      ◀──────────   done {...}
+                                                     close (1000)
+```
+
+One WebSocket connection = one **dictation session** = one recording, from pressing record to
+pressing stop. To record again, the browser opens a new connection.
+
+## 2. Transport
+
+- Endpoint: `GET /ws/dictation` upgraded to WebSocket (`wss://` in every deployed environment).
+- **Text frames** carry JSON control messages, each with a `type` field.
+- **Binary frames** carry audio only, and only from client to server. The server never
+  sends binary frames in version 1.
+- Keep-alive uses WebSocket ping/pong frames (Uvicorn pings every 20 s); there is no JSON ping.
+- Field names are `snake_case`. Unknown fields must be ignored by the receiver, so fields can be
+  added without bumping the protocol version. Removing or changing a field bumps the version.
+
+## 3. Audio format
+
+| Property    | Value                                         |
+| ----------- | --------------------------------------------- |
+| Encoding    | PCM, signed 16-bit, little-endian (`pcm_s16le`) |
+| Sample rate | 16 000 Hz                                      |
+| Channels    | 1 (mono)                                       |
+| Chunk size  | ~100 ms of audio = 3 200 bytes (any size from 20 ms to 500 ms is accepted) |
+| Container   | none: raw samples, no WAV header               |
+
+The browser produces this with an `AudioWorklet` that downsamples the microphone stream
+(usually 44.1 or 48 kHz float32) to 16 kHz int16. Raw PCM avoids the per-browser differences of
+`MediaRecorder` (Safari) and is what streaming ASR APIs accept. If the ASR chosen in task 21
+needs another rate, the backend resamples; the browser format stays the same.
+
+**Audio is never stored.** The backend forwards each chunk to the ASR provider and drops it.
+
+## 4. Client → server messages
+
+### 4.1 `start`
+
+Must be the first message. Audio sent before `start` is a protocol error.
+
+```json
+{
+  "type": "start",
+  "protocol": 1,
+  "token": null,
+  "document_id": "6f1c2a9e-1b7d-4c55-9a43-0d2f5e8b7c10",
+  "language": "en",
+  "level": 2,
+  "style": "academic",
+  "audio": { "encoding": "pcm_s16le", "sample_rate": 16000, "channels": 1 }
+}
+```
+
+| Field         | Type            | Notes |
+| ------------- | --------------- | ----- |
+| `protocol`    | int             | Must be `1`. |
+| `token`       | string \| null  | Auth token. Sent in the message, not in the URL, so it does not end up in access logs. `null` until login exists (task 16); after that, required. |
+| `document_id` | uuid \| null    | Document the dictation is appended to. `null` = scratch session: nothing is persisted (development and demos, until the documents API exists). |
+| `language`    | string          | BCP 47 primary tag: `en` now; `fr`, `pt` later. |
+| `level`       | int             | Intervention level, `1` light, `2` medium, `3` heavy (`EditLevel`). |
+| `style`       | string \| null  | Style or text format (`academic`, `email`, ...); free text until the styles are defined (task 32). `null` = neutral. |
+| `audio`       | object          | Must match section 3. Present so a future format can be negotiated. |
+
+Level, style and language are fixed for the whole session. Changing them on text that was already
+dictated is a separate REST call (re-edit, task 27), not part of this protocol.
+
+### 4.2 Audio (binary frame)
+
+Raw PCM bytes as described in section 3. No envelope, no sequence number: WebSocket keeps order.
+
+### 4.3 `stop`
+
+The user stopped recording. The server finishes the transcript, runs the final edit pass,
+persists the result and answers with `done`. The client keeps the connection open until `done`
+(or an error) arrives; audio sent after `stop` is ignored.
+
+```json
+{ "type": "stop" }
+```
+
+### 4.4 `cancel`
+
+Abort the session: nothing is persisted, no final edit is made. The server answers with `done`
+(`cancelled: true`) and closes.
+
+```json
+{ "type": "cancel" }
+```
+
+## 5. Server → client messages
+
+### 5.1 `ready`
+
+The session is open and the ASR stream is connected. The client may start sending audio only
+after `ready`; audio captured before it should be buffered on the client, not dropped.
+
+```json
+{
+  "type": "ready",
+  "session_id": "c0a8f3d2-5e1b-4b7a-9f3e-2a6d8c1e4b90",
+  "segment_position": 3,
+  "asr_model": "fake",
+  "max_duration_s": 600
+}
+```
+
+| Field              | Notes |
+| ------------------ | ----- |
+| `session_id`       | Server-generated id, for logs and support. |
+| `segment_position` | Position of the segment this session will create in the document (`segments.position`). `null` in a scratch session. |
+| `asr_model`        | Model in use, for display in debug views. |
+| `max_duration_s`   | The server stops the session after this many seconds of audio (section 7). |
+
+### 5.2 `transcript.partial`
+
+The ASR's current guess for the words being spoken now. Each partial **replaces** the previous
+one; it is not appended. Partials are not final and may change completely.
+
+```json
+{ "type": "transcript.partial", "text": "so I think the main" }
+```
+
+### 5.3 `transcript.final`
+
+A stretch of speech the ASR will no longer change (usually a sentence or a pause-delimited
+phrase). Finals are numbered from 0 within the session and arrive in order. After a final, the
+current partial is empty until the next `transcript.partial`.
+
+```json
+{
+  "type": "transcript.final",
+  "index": 0,
+  "text": "so I think the main point is uh that students they need more time",
+  "start_ms": 0,
+  "end_ms": 4210
+}
+```
+
+`start_ms` / `end_ms` are offsets from the start of the session's audio.
+
+**Raw transcript column** = all finals joined with a space, followed by the current partial.
+
+### 5.4 `edit`
+
+The edited version of everything dictated in this session so far. Each `edit` **replaces** the
+session's whole edited text; the client never patches text itself.
+
+```json
+{
+  "type": "edit",
+  "revision": 1,
+  "text": "So, I think the main point is that students need more time.",
+  "through_index": 0,
+  "is_final": false,
+  "model": "fake",
+  "prompt_version": "en/level-2.v1",
+  "latency_ms": 840
+}
+```
+
+| Field            | Notes |
+| ---------------- | ----- |
+| `revision`       | Increases by 1 with every `edit` in the session. The client ignores an `edit` whose revision is not greater than the last one applied. |
+| `text`           | Full edited text of this session (not of the whole document). Paragraphs separated by `\n\n`. |
+| `through_index`  | The last `transcript.final` index this edit covers. Finals after it are not reflected yet. |
+| `is_final`       | `true` only for the edit produced after `stop`, which is what gets persisted. |
+| `model`, `prompt_version`, `latency_ms` | Metrics of the LLM call that produced it. |
+
+Why the whole text and not a patch: incremental editing (task 27.5) and the heavy level may
+rewrite earlier sentences, and a full replacement can never get out of sync. A two-minute
+dictation is a few kilobytes, so the cost is negligible. To show *what* changed, the client diffs
+the previous and the new `text`; that is a display concern, not part of the protocol.
+
+**Edited text column** = the document text before this session (fixed, from the document) +
+the latest `edit.text`.
+
+When the server decides to call the LLM (pause, sentence end, every N words) is decided in task
+26.5 and is invisible to the client: it just receives `edit` messages.
+
+### 5.5 `error`
+
+```json
+{
+  "type": "error",
+  "code": "asr_unavailable",
+  "message": "Speech recognition is temporarily unavailable. Your text so far is safe.",
+  "fatal": false
+}
+```
+
+| Field     | Notes |
+| --------- | ----- |
+| `code`    | Machine-readable, from the table below. The client chooses what to show by `code`. |
+| `message` | English, safe to log; not meant to be shown verbatim to participants. |
+| `fatal`   | `true`: the server closes the connection right after. `false`: the session continues (e.g. one LLM call failed and the next trigger will retry). |
+
+| Code                 | Fatal | When |
+| -------------------- | ----- | ---- |
+| `bad_message`        | yes   | Invalid JSON, unknown `type`, missing field, audio before `start`, second `start`. |
+| `unsupported_protocol` | yes | `protocol` is not 1. |
+| `unsupported_audio`  | yes   | `audio` does not match section 3, or a chunk has an odd byte count or is over 32 KB. |
+| `unauthorized`       | yes   | Token missing or invalid (once login exists). |
+| `forbidden`          | yes   | `document_id` does not exist or belongs to someone else. |
+| `limit_exceeded`     | yes   | Session duration or usage/spending cap reached (task 44). Text so far is persisted. |
+| `asr_unavailable`    | both  | ASR provider failed. Non-fatal while the server retries; fatal when it gives up. |
+| `llm_unavailable`    | no    | An edit call failed; the raw transcript keeps flowing and the next trigger retries. |
+| `internal`           | yes   | Unexpected server error. |
+
+### 5.6 `done`
+
+Last message of a session that ended normally (`stop`, `cancel`, or `limit_exceeded`). The server
+closes the connection right after with code 1000.
+
+```json
+{
+  "type": "done",
+  "cancelled": false,
+  "segment_position": 3,
+  "raw_transcript": "so I think the main point is uh that students they need more time",
+  "ai_text": "So, I think the main point is that students need more time.",
+  "speech_duration_ms": 4210
+}
+```
+
+`raw_transcript` and `ai_text` are exactly what was persisted (empty and not persisted when
+`cancelled` or in a scratch session), so the client can reconcile its view.
+
+## 6. Persistence
+
+One session creates **one row in `segments`** at `segment_position`, written once, on `stop`:
+`raw_transcript` (all finals), `ai_text` (the final `edit`), level, style, language, `asr_model`,
+`llm_model`, `prompt_version`, `speech_duration_ms` and the latencies. The document's
+`raw_transcript` and `ai_text` are then updated by appending the segment. Nothing is written
+during the session, and a dropped connection persists nothing (the client still has the text on
+screen and can retry; a recovery path is part of task 44).
+
+## 7. Limits and connection closing
+
+| Limit                     | Value (configurable) | On breach |
+| ------------------------- | -------------------- | --------- |
+| Audio per session         | 600 s                | `limit_exceeded`, then as if `stop` |
+| Single audio chunk        | 32 KB                | `unsupported_audio` |
+| Time to receive `start`   | 10 s after connect   | close 1008 without a message |
+| Silence after `stop`      | server finishes within 15 s | `internal` if it cannot |
+
+| Close code | Meaning |
+| ---------- | ------- |
+| 1000       | Normal end after `done`. |
+| 1008       | Policy violation: after a fatal `bad_message`, `unauthorized`, `forbidden`, or no `start`. |
+| 1011       | After a fatal `internal`, `asr_unavailable` or `unsupported_audio`. |
+
+If the connection drops without `done` (network loss), the client shows the text it already has
+and offers to continue in a new session.
+
+## 8. Example: complete session
+
+```
+→ {"type":"start","protocol":1,"token":null,"document_id":null,"language":"en","level":1,
+   "style":null,"audio":{"encoding":"pcm_s16le","sample_rate":16000,"channels":1}}
+← {"type":"ready","session_id":"c0a8…","segment_position":null,"asr_model":"fake","max_duration_s":600}
+→ [3200 bytes] × n
+← {"type":"transcript.partial","text":"hello"}
+← {"type":"transcript.partial","text":"hello this is a"}
+← {"type":"transcript.final","index":0,"text":"hello this is a test","start_ms":0,"end_ms":1900}
+← {"type":"edit","revision":1,"text":"Hello, this is a test.","through_index":0,"is_final":false,
+   "model":"fake","prompt_version":"en/level-1.v1","latency_ms":310}
+→ {"type":"stop"}
+← {"type":"edit","revision":2,"text":"Hello, this is a test.","through_index":0,"is_final":true,
+   "model":"fake","prompt_version":"en/level-1.v1","latency_ms":290}
+← {"type":"done","cancelled":false,"segment_position":null,"raw_transcript":"",
+   "ai_text":"","speech_duration_ms":1900}
+   (close 1000)
+```
+
+## 9. Development: fake providers
+
+With `ASR_PROVIDER=fake` the backend uses an ASR that ignores the audio content and emits a
+scripted transcript at speaking pace (a partial every ~300 ms of audio received, a final every
+few seconds). With `LLM_PROVIDER=fake` the editor capitalizes and punctuates the text without
+calling any API. Together they let the whole flow run with no API keys and no cost.
+
+## 10. Open points
+
+| Point | Decided in |
+| ----- | ---------- |
+| Audio format required by the chosen ASR (resampling on the server if not 16 kHz) | task 21 |
+| When the server triggers an `edit` | task 26.5 |
+| Whether an edit may rewrite text dictated in earlier sessions of the same document (currently: no, only this session's text) | task 27.5 |
+| Auth token format and verification | tasks 15, 16 |
+| Reconnecting a dropped session without losing what was said | task 44 |

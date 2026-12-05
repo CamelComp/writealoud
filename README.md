@@ -14,7 +14,7 @@ always **without changing the meaning**:
 > **Current state:** foundation only. ASR, LLM and TTS are **not** implemented yet, only their
 > interfaces in `backend/app/services/`.
 
-Architecture and design decisions: [`docs/architecture.md`](docs/architecture.md).
+Architecture and design decisions: [`docs/architecture.md`](docs/architecture.md). Dictation WebSocket protocol: [`docs/dictation-protocol.md`](docs/dictation-protocol.md).
 
 Privacy: **audio is never stored.** It is processed in memory and discarded. The database stores
 only text and metrics.

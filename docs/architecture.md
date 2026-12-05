@@ -230,7 +230,7 @@ migration to a fresh database on each push. Moving providers is described in the
 | Topic                        | Task  | Affects                                  |
 | ---------------------------- | ----- | ---------------------------------------- |
 | ASR provider and audio format | 20, 21 | `services/asr/`, `features/dictation/audio/` |
-| Dictation WebSocket protocol | 22.5  | `api/dictation.py`, `useDictationSocket.ts` |
+| Dictation WebSocket protocol | 22.5 (drafted in `docs/dictation-protocol.md`) | `api/dictation.py`, `useDictationSocket.ts` |
 | LLM provider                 | 24, 25 | `services/llm/`                          |
 | When to re-edit              | 26.5  | `domain/edit_trigger.py`                 |
 | Login provider               | 15    | `core/auth.py`, `features/auth/`         |
