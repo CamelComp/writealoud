@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
-from app.api import health, ws
+from app.api import dictation, health
 from app.core.config import get_settings
 from app.core.logging import configure_logging, get_logger
 
@@ -20,7 +20,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.include_router(health.router)
-    app.include_router(ws.router)
+    app.include_router(dictation.router)
 
     get_logger(__name__).info(
         "app_started", env=settings.app_env, cors_origins=settings.cors_origin_list

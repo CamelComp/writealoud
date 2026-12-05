@@ -1,0 +1,86 @@
+// Messages of the dictation WebSocket protocol, version 1.
+// Mirrors docs/dictation-protocol.md: change that document first.
+
+export const PROTOCOL_VERSION = 1
+
+export type Level = 1 | 2 | 3
+
+export interface StartMessage {
+  type: 'start'
+  protocol: typeof PROTOCOL_VERSION
+  token: string | null
+  document_id: string | null
+  language: string
+  level: Level
+  style: string | null
+  audio: { encoding: 'pcm_s16le'; sample_rate: 16000; channels: 1 }
+}
+
+export type ClientMessage = StartMessage | { type: 'stop' } | { type: 'cancel' }
+
+export interface ReadyMessage {
+  type: 'ready'
+  session_id: string
+  segment_position: number | null
+  asr_model: string
+  max_duration_s: number
+}
+
+export interface TranscriptPartialMessage {
+  type: 'transcript.partial'
+  text: string
+}
+
+export interface TranscriptFinalMessage {
+  type: 'transcript.final'
+  index: number
+  text: string
+  start_ms: number | null
+  end_ms: number | null
+}
+
+export interface EditMessage {
+  type: 'edit'
+  revision: number
+  text: string
+  through_index: number
+  is_final: boolean
+  model: string
+  prompt_version: string
+  latency_ms: number
+}
+
+export type ErrorCode =
+  | 'bad_message'
+  | 'unsupported_protocol'
+  | 'unsupported_audio'
+  | 'unauthorized'
+  | 'forbidden'
+  | 'limit_exceeded'
+  | 'asr_unavailable'
+  | 'llm_unavailable'
+  | 'internal'
+
+export interface ErrorMessage {
+  type: 'error'
+  code: ErrorCode
+  message: string
+  fatal: boolean
+}
+
+export interface DoneMessage {
+  type: 'done'
+  cancelled: boolean
+  segment_position: number | null
+  raw_transcript: string
+  ai_text: string
+  speech_duration_ms: number
+}
+
+export type ServerMessage =
+  | ReadyMessage
+  | TranscriptPartialMessage
+  | TranscriptFinalMessage
+  | EditMessage
+  | ErrorMessage
+  | DoneMessage

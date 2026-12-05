@@ -23,6 +23,14 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr = SecretStr("")
     anthropic_api_key: SecretStr = SecretStr("")
 
+    # Providers. "fake" runs the whole dictation flow without API keys or cost.
+    asr_provider: Literal["fake"] = "fake"
+    llm_provider: Literal["fake"] = "fake"
+
+    # Dictation sessions (docs/dictation-protocol.md §7).
+    dictation_max_audio_s: int = 600
+    dictation_start_timeout_s: float = 10.0
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

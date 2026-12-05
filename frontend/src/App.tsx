@@ -1,3 +1,4 @@
+import { DictationPanel } from './features/dictation/DictationPanel'
 import { API_URL } from './lib/config'
 import { useBackendHealth, type HealthState } from './lib/useBackendHealth'
 
@@ -36,13 +37,14 @@ export default function App() {
   const health = useBackendHealth()
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-slate-50 px-6 text-slate-900">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-slate-50 px-6 py-12 text-slate-900">
       <h1 className="text-5xl font-bold tracking-tight">WriteAloud</h1>
       <p className="max-w-md text-center text-slate-600">
         Speak your ideas in English. We transcribe them live and help you polish the text — without
         changing what you mean.
       </p>
       <HealthBadge health={health} />
+      <DictationPanel />
       <p className="text-xs text-slate-400">API: {API_URL}</p>
     </main>
   )

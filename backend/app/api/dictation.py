@@ -1,0 +1,198 @@
+"""WS /ws/dictation: live dictation (docs/dictation-protocol.md, version 1).
+
+Thin layer: handles the WebSocket, validates frames and drives a `DictationSession`.
+"""
+
+import asyncio
+import contextlib
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, WebSocket
+from pydantic import ValidationError
+from starlette.websockets import WebSocketState
+
+from app.core.config import Settings, get_settings
+from app.core.logging import get_logger
+from app.domain.dictation_messages import (
+    MAX_AUDIO_CHUNK_BYTES,
+    PROTOCOL_VERSION,
+    AudioFormat,
+    CancelMessage,
+    ClientMessage,
+    ErrorCode,
+    ErrorMessage,
+    ServerMessage,
+    StartMessage,
+    StopMessage,
+    client_message_adapter,
+)
+from app.domain.dictation_session import DictationSession
+from app.services.asr.base import ASRService
+from app.services.factory import get_asr_service, get_llm_editor
+from app.services.llm.base import LLMEditor
+
+router = APIRouter(tags=["dictation"])
+log = get_logger(__name__)
+
+CLOSE_NORMAL = 1000
+CLOSE_POLICY = 1008
+CLOSE_INTERNAL = 1011
+
+
+class ProtocolError(Exception):
+    def __init__(self, code: ErrorCode, message: str, close_code: int = CLOSE_POLICY) -> None:
+        super().__init__(message)
+        self.code: ErrorCode = code
+        self.message = message
+        self.close_code = close_code
+
+
+class Connection:
+    """The WebSocket plus a lock, so the session's tasks never send concurrently."""
+
+    def __init__(self, websocket: WebSocket) -> None:
+        self.ws = websocket
+        self._lock = asyncio.Lock()
+
+    async def send(self, message: ServerMessage) -> None:
+        async with self._lock:
+            if self.ws.application_state == WebSocketState.CONNECTED:
+                await self.ws.send_text(message.model_dump_json())
+
+    async def close(self, code: int) -> None:
+        with contextlib.suppress(RuntimeError):
+            if self.ws.application_state == WebSocketState.CONNECTED:
+                await self.ws.close(code)
+
+    async def fail(self, error: ProtocolError) -> None:
+        await self.send(ErrorMessage(code=error.code, message=error.message, fatal=True))
+        await self.close(error.close_code)
+
+
+def parse_client_message(text: str) -> ClientMessage:
+    try:
+        return client_message_adapter.validate_json(text)
+    except ValidationError as exc:
+        raise ProtocolError("bad_message", f"Invalid message: {_first_error(exc)}") from exc
+
+
+def validate_start(message: ClientMessage) -> StartMessage:
+    if not isinstance(message, StartMessage):
+        raise ProtocolError("bad_message", "The first message must be 'start'.")
+    if message.protocol != PROTOCOL_VERSION:
+        raise ProtocolError(
+            "unsupported_protocol", f"Only protocol version {PROTOCOL_VERSION} is supported."
+        )
+    try:
+        AudioFormat.model_validate(message.audio)
+    except ValidationError as exc:
+        raise ProtocolError(
+            "unsupported_audio", "Audio must be pcm_s16le, 16000 Hz, mono."
+        ) from exc
+    if message.document_id is not None:
+        # No documents can be opened until the documents API and login exist (tasks 16, 36).
+        raise ProtocolError("forbidden", "Document not found.")
+    return message
+
+
+def validate_audio_chunk(chunk: bytes) -> None:
+    if not chunk or len(chunk) % 2 or len(chunk) > MAX_AUDIO_CHUNK_BYTES:
+        raise ProtocolError(
+            "unsupported_audio",
+            f"Audio chunks must be non-empty, 16-bit aligned and at most "
+            f"{MAX_AUDIO_CHUNK_BYTES} bytes.",
+        )
+
+
+def _first_error(exc: ValidationError) -> str:
+    err = exc.errors()[0]
+    where = ".".join(str(p) for p in err["loc"])
+    return f"{where}: {err['msg']}" if where else err["msg"]
+
+
+@router.websocket("/ws/dictation")
+async def dictation(
+    websocket: WebSocket,
+    settings: Annotated[Settings, Depends(get_settings)],
+    asr: Annotated[ASRService, Depends(get_asr_service)],
+    llm: Annotated[LLMEditor, Depends(get_llm_editor)],
+) -> None:
+    await websocket.accept()
+    conn = Connection(websocket)
+    session: DictationSession | None = None
+    try:
+        start = await _receive_start(conn, settings.dictation_start_timeout_s)
+        if start is None:
+            return
+        session = DictationSession(
+            params=start,
+            asr=asr,
+            llm=llm,
+            send=conn.send,
+            max_audio_s=settings.dictation_max_audio_s,
+        )
+        await session.open()
+        await _run(conn, session)
+    except ProtocolError as err:
+        await conn.fail(err)
+    except Exception:
+        log.exception("dictation_internal_error")
+        await conn.fail(ProtocolError("internal", "Unexpected server error.", CLOSE_INTERNAL))
+    finally:
+        if session is not None:
+            await session.abort()
+
+
+async def _receive_start(conn: Connection, timeout_s: float) -> StartMessage | None:
+    try:
+        message = await asyncio.wait_for(conn.ws.receive(), timeout_s)
+    except TimeoutError:
+        await conn.close(CLOSE_POLICY)
+        return None
+    if message["type"] == "websocket.disconnect":
+        return None
+    if (text := message.get("text")) is None:
+        raise ProtocolError("bad_message", "The first message must be 'start'.")
+    return validate_start(parse_client_message(text))
+
+
+async def _run(conn: Connection, session: DictationSession) -> None:
+    """Receives frames until the session ends, the client leaves or the session fails."""
+    failed = asyncio.create_task(session.failed.wait())
+    try:
+        while True:
+            receive = asyncio.create_task(conn.ws.receive())
+            await asyncio.wait({receive, failed}, return_when=asyncio.FIRST_COMPLETED)
+            if failed.done():
+                receive.cancel()
+                await conn.close(CLOSE_INTERNAL)
+                return
+            message = receive.result()
+
+            if message["type"] == "websocket.disconnect":
+                return
+            if (chunk := message.get("bytes")) is not None:
+                validate_audio_chunk(chunk)
+                if session.push_audio(chunk):
+                    await _end(conn, session, limit_exceeded=True)
+                    return
+                continue
+
+            parsed = parse_client_message(message.get("text") or "")
+            if isinstance(parsed, StopMessage):
+                await _end(conn, session)
+                return
+            if isinstance(parsed, CancelMessage):
+                await session.cancel()
+                await conn.close(CLOSE_NORMAL)
+                return
+            raise ProtocolError("bad_message", "'start' can only be sent once.")
+    finally:
+        failed.cancel()
+
+
+async def _end(
+    conn: Connection, session: DictationSession, *, limit_exceeded: bool = False
+) -> None:
+    await session.finish(limit_exceeded=limit_exceeded)
+    await conn.close(CLOSE_INTERNAL if session.failed.is_set() else CLOSE_NORMAL)

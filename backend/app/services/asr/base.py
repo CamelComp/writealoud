@@ -1,4 +1,4 @@
-"""Speech recognition (ASR) interface. No implementation yet.
+"""Speech recognition (ASR) interface.
 
 Audio is processed in memory and discarded: it is never persisted anywhere.
 """
@@ -12,8 +12,10 @@ from typing import Protocol
 class TranscriptChunk:
     text: str
     is_final: bool
-    """False for partial (live) hypotheses; True once the segment is finalized."""
-    duration_ms: int | None = None
+    """False for partial (live) hypotheses; True once the stretch of speech is finalized."""
+    start_ms: int | None = None
+    """Offset from the start of the audio stream. Set on final chunks when the provider knows it."""
+    end_ms: int | None = None
     latency_ms: int | None = None
 
 
@@ -23,5 +25,8 @@ class ASRService(Protocol):
     def transcribe_stream(
         self, audio: AsyncIterator[bytes], *, language: str = "en"
     ) -> AsyncIterator[TranscriptChunk]:
-        """Consumes audio chunks and yields partial and final transcripts."""
+        """Consumes PCM 16 kHz mono chunks and yields partial and final transcripts.
+
+        The stream ends when `audio` is exhausted and every pending final has been yielded.
+        """
         ...

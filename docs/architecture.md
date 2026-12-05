@@ -3,7 +3,7 @@
 This document describes how WriteAloud is put together and why. It is the reference for anyone
 adding code: if a change does not fit the structure below, update this document in the same PR.
 
-Status: **foundation in place, dictation flow not implemented yet.** Sections marked *(planned)*
+Status: **foundation in place; dictation flow running end to end with fake providers.** Sections marked *(planned)*
 describe the agreed target, not existing code.
 
 ## 1. System overview
@@ -77,22 +77,23 @@ backend/app/
 │   └── auth.py              # (planned) FastAPI dependency: token → current user
 ├── api/
 │   ├── health.py
-│   ├── ws.py                # echo test endpoint (to be replaced by dictation.py)
-│   ├── dictation.py         # (planned) WS /ws/dictation
+│   ├── dictation.py         # WS /ws/dictation
 │   ├── documents.py         # (planned) REST: list/create/rename/delete/export, manual edits
 │   └── research.py          # (planned) REST: researcher views and CSV export
-├── domain/                  # (planned)
+├── domain/
+│   ├── dictation_messages.py  # protocol messages (Pydantic)
 │   ├── dictation_session.py
-│   ├── edit_trigger.py
-│   └── documents.py
+│   ├── edit_trigger.py      # (planned, task 26.5)
+│   └── documents.py         # (planned)
 ├── repositories/            # (planned)
 │   ├── documents.py
 │   ├── segments.py
 │   ├── events.py
 │   └── profiles.py
 └── services/
-    ├── asr/   base.py  + <provider>.py
-    ├── llm/   base.py  + <provider>.py
+    ├── factory.py           # picks the adapters from ASR_PROVIDER / LLM_PROVIDER
+    ├── asr/   base.py  + fake.py + <provider>.py
+    ├── llm/   base.py  + fake.py + <provider>.py
     └── tts/   base.py  + <provider>.py      # only if TTS is server-side (task 34)
 backend/prompts/<language>/level-N.vX.md     # versioned prompts, never edited once used
 ```
@@ -112,7 +113,7 @@ hosting for now, plus its CLI for migrations.
 - `SUPABASE_URL` / `SUPABASE_SECRET_KEY` become unnecessary once `DATABASE_URL` is wired; keep
   them only if a Supabase-specific feature (e.g. Supabase Auth) is adopted in task 15.
 
-### 2.4 Dictation session *(planned)*
+### 2.4 Dictation session
 
 One `DictationSession` per WebSocket connection. It owns the live state of a dictation and
 coordinates the providers:

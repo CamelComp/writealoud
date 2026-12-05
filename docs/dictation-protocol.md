@@ -230,7 +230,7 @@ When the server decides to call the LLM (pause, sentence end, every N words) is 
 | `unsupported_audio`  | yes   | `audio` does not match section 3, or a chunk has an odd byte count or is over 32 KB. |
 | `unauthorized`       | yes   | Token missing or invalid (once login exists). |
 | `forbidden`          | yes   | `document_id` does not exist or belongs to someone else. |
-| `limit_exceeded`     | yes   | Session duration or usage/spending cap reached (task 44). Text so far is persisted. |
+| `limit_exceeded`     | no    | Session duration or usage/spending cap reached (task 44). The server then ends the session as if `stop` had been received: final edit, persistence, `done`. |
 | `asr_unavailable`    | both  | ASR provider failed. Non-fatal while the server retries; fatal when it gives up. |
 | `llm_unavailable`    | no    | An edit call failed; the raw transcript keeps flowing and the next trigger retries. |
 | `internal`           | yes   | Unexpected server error. |
@@ -275,8 +275,8 @@ screen and can retry; a recovery path is part of task 44).
 | Close code | Meaning |
 | ---------- | ------- |
 | 1000       | Normal end after `done`. |
-| 1008       | Policy violation: after a fatal `bad_message`, `unauthorized`, `forbidden`, or no `start`. |
-| 1011       | After a fatal `internal`, `asr_unavailable` or `unsupported_audio`. |
+| 1008       | The client broke the protocol: after `bad_message`, `unsupported_protocol`, `unsupported_audio`, `unauthorized`, `forbidden`, or no `start` in time. |
+| 1011       | The server failed: after a fatal `internal` or `asr_unavailable`. |
 
 If the connection drops without `done` (network loss), the client shows the text it already has
 and offers to continue in a new session.
