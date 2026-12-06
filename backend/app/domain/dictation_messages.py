@@ -40,6 +40,8 @@ class StartMessage(_ClientMessage):
     language: str = Field(min_length=2, max_length=8)
     level: EditLevel
     style: str | None = Field(default=None, max_length=100)
+    asr: str | None = Field(default=None, max_length=40)
+    """ASR provider id from `GET /asr/providers`; null = the server's default."""
     audio: dict[str, object]
     """Validated separately against `AudioFormat`, to report `unsupported_audio`."""
 
@@ -67,6 +69,7 @@ class ReadyMessage(_ServerMessage):
     type: Literal["ready"] = "ready"
     session_id: UUID
     segment_position: int | None
+    asr: str
     asr_model: str
     max_duration_s: int
 

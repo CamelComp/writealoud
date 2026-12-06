@@ -13,6 +13,8 @@ export interface StartMessage {
   language: string
   level: Level
   style: string | null
+  /** ASR provider id from `GET /asr/providers`; null = the server's default. */
+  asr: string | null
   audio: { encoding: 'pcm_s16le'; sample_rate: 16000; channels: 1 }
 }
 
@@ -22,6 +24,7 @@ export interface ReadyMessage {
   type: 'ready'
   session_id: string
   segment_position: number | null
+  asr: string
   asr_model: string
   max_duration_s: number
 }

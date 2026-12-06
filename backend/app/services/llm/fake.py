@@ -10,7 +10,8 @@ import time
 
 from app.services.llm.base import EditRequest, EditResult
 
-_FILLERS = re.compile(r"\b(uh|um|er|ah)\b\s*", re.IGNORECASE)
+# Takes the commas around the filler too: "and, uh, it" -> "and it".
+_FILLERS = re.compile(r",?\s*\b(uh|um|er|ah)\b,?", re.IGNORECASE)
 _REPEATED_WORD = re.compile(r"\b(\w+)(\s+\1\b)+", re.IGNORECASE)
 
 

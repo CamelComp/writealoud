@@ -42,3 +42,20 @@ async def test_fake_llm_cleans_fillers_repetitions_and_punctuates() -> None:
     )
     assert result.text == "So I think they need time. Is that right?"
     assert result.prompt_version == "en/level-1.fake"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        (
+            "from Brazil, and, uh, it was founded in 1903",
+            "From Brazil, and it was founded in 1903.",
+        ),
+        ("uh, I think so", "I think so."),
+        ("so um the the point", "So the point."),
+    ],
+)
+async def test_fake_editor_drops_fillers_with_their_commas(raw: str, expected: str) -> None:
+    request = EditRequest(text=raw, language="en", level=EditLevel(2))
+    assert (await FakeLLMEditor().edit(request)).text == expected

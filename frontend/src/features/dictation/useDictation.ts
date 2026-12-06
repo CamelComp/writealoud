@@ -16,6 +16,8 @@ export interface DictationState {
   edit: EditMessage | null
   /** Microphone volume, 0 to 1. */
   level: number
+  /** ASR model the server is using for this session, from `ready`. */
+  asrModel: string | null
   error: string | null
 }
 
@@ -25,6 +27,7 @@ const INITIAL: DictationState = {
   partial: '',
   edit: null,
   level: 0,
+  asrModel: null,
   error: null,
 }
 
@@ -76,7 +79,11 @@ export function useDictation() {
           ready.current = true
           for (const chunk of pending.current) socket.current?.send(chunk)
           pending.current = []
-          setState((s) => (s.status === 'connecting' ? { ...s, status: 'recording' } : s))
+          setState((s) => ({
+            ...s,
+            asrModel: message.asr_model,
+            status: s.status === 'connecting' ? 'recording' : s.status,
+          }))
           break
         }
         case 'transcript.partial':
@@ -105,7 +112,7 @@ export function useDictation() {
   )
 
   const start = useCallback(
-    async (level: Level, style: string | null = null) => {
+    async (level: Level, style: string | null = null, asr: string | null = null) => {
       if (socket.current) return
       pending.current = []
       ready.current = false
@@ -124,6 +131,7 @@ export function useDictation() {
           language: 'en',
           level,
           style,
+          asr,
           audio: { encoding: 'pcm_s16le', sample_rate: 16000, channels: 1 },
         })
       ws.onmessage = (event: MessageEvent<string>) =>

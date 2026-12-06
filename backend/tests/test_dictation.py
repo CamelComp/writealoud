@@ -10,7 +10,8 @@ from app.core.config import Settings, get_settings
 from app.main import create_app
 from app.services.asr.base import TranscriptChunk
 from app.services.asr.fake import FakeASRService
-from app.services.factory import get_asr_service, get_llm_editor
+from app.services.asr.registry import ASRRegistry
+from app.services.factory import get_asr_registry, get_llm_editor
 from app.services.llm.base import EditRequest, EditResult
 from app.services.llm.fake import FakeLLMEditor
 
@@ -48,7 +49,9 @@ class BrokenLLM:
 @pytest.fixture
 def app() -> FastAPI:
     app = create_app()
-    app.dependency_overrides[get_asr_service] = lambda: FakeASRService(SCRIPT, ms_per_word=100)
+    app.dependency_overrides[get_asr_registry] = lambda: ASRRegistry.single(
+        FakeASRService(SCRIPT, ms_per_word=100)
+    )
     app.dependency_overrides[get_llm_editor] = lambda: FakeLLMEditor()
     return app
 
@@ -77,6 +80,7 @@ def test_full_session_streams_transcripts_and_edits(client: TestClient) -> None:
         ws.send_json(START)
         ready = ws.receive_json()
         assert ready["type"] == "ready"
+        assert ready["asr"] == "fake"
         assert ready["asr_model"] == "fake"
         assert ready["segment_position"] is None
 
@@ -140,6 +144,7 @@ def test_cancel_skips_final_edit(client: TestClient) -> None:
         ({**START, "protocol": 2}, "unsupported_protocol"),
         ({**START, "audio": {**START["audio"], "sample_rate": 48000}}, "unsupported_audio"),
         ({**START, "document_id": "6f1c2a9e-1b7d-4c55-9a43-0d2f5e8b7c10"}, "forbidden"),
+        ({**START, "asr": "nope"}, "bad_message"),
     ],
 )
 def test_invalid_start_is_rejected(client: TestClient, first: dict[str, Any], code: str) -> None:
@@ -206,7 +211,7 @@ def test_audio_limit_ends_session_normally(app: FastAPI) -> None:
 
 
 def test_asr_failure_is_fatal(app: FastAPI) -> None:
-    app.dependency_overrides[get_asr_service] = BrokenASR
+    app.dependency_overrides[get_asr_registry] = lambda: ASRRegistry.single(BrokenASR())
     with TestClient(app) as client, client.websocket_connect("/ws/dictation") as ws:
         ws.send_json(START)
         ws.receive_json()

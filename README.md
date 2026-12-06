@@ -87,7 +87,7 @@ uv run uvicorn app.main:app --reload        # http://localhost:8000/health
 
 - `GET /health`: `{"status": "ok", "version": "..."}`
 - `WS /ws/dictation`: live dictation, see [`docs/dictation-protocol.md`](docs/dictation-protocol.md).
-  With the default `ASR_PROVIDER=fake` and `LLM_PROVIDER=fake` it runs without API keys.
+  With the default `ASR_ENABLED=fake` and `LLM_PROVIDER=fake` it runs without API keys.
 - Interactive docs: http://localhost:8000/docs
 
 ```bash
@@ -132,7 +132,10 @@ npm run build               # outputs frontend/dist
 | `SUPABASE_SECRET_KEY`  | Secret key `sb_secret_...` (backend only, never the frontend)   |
 | `OPENAI_API_KEY`       | AI provider (not used yet)                                      |
 | `ANTHROPIC_API_KEY`    | AI provider (not used yet)                                      |
-| `ASR_PROVIDER`         | Speech recognition adapter: `fake` (default; no API calls)      |
+| `ASR_ENABLED`          | Speech recognition providers that may be used, comma-separated; the first is the default: `elevenlabs`, `assemblyai`, `fake` (default; no API calls) |
+| `ELEVENLABS_API_KEY`   | ElevenLabs key (Speech to Text permission), for `elevenlabs`    |
+| `ELEVENLABS_ASR_MODEL` | `scribe_v3_live` (default) or `scribe_v2_realtime`              |
+| `ASSEMBLYAI_API_KEY`   | AssemblyAI key, for `assemblyai`                                |
 | `LLM_PROVIDER`         | Editing adapter: `fake` (default; no API calls)                 |
 | `LOG_FORMAT`           | `json` (default, production) or `console`                       |
 | `LOG_LEVEL`            | `INFO`, `DEBUG`...                                              |

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Level } from './protocol'
+import { useAsrProviders } from './useAsrProviders'
 import { useDictation } from './useDictation'
 
 // Development screen to exercise the dictation flow end to end. The real writing screen is
@@ -21,6 +22,10 @@ const STATUS_TEXT = {
 export function DictationPanel() {
   const dictation = useDictation()
   const [level, setLevel] = useState<Level>(2)
+  // Test screen only: participants never choose the ASR (task 21), they get the server default.
+  const asrProviders = useAsrProviders()
+  const [asrChoice, setAsrChoice] = useState<string | null>(null)
+  const asr = asrChoice ?? asrProviders?.default ?? null
   const busy = dictation.status !== 'idle'
   const recording = dictation.status === 'recording' || dictation.status === 'connecting'
 
@@ -57,9 +62,28 @@ export function DictationPanel() {
           </div>
         </fieldset>
 
+        {asrProviders && asrProviders.providers.length > 0 && (
+          <label className="flex flex-col gap-2 text-sm font-medium text-slate-700">
+            Speech recognition
+            <select
+              value={asr ?? ''}
+              onChange={(event) => setAsrChoice(event.target.value)}
+              disabled={busy}
+              className="rounded-lg bg-white px-3 py-2 text-sm font-normal text-slate-900 ring-1 ring-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {asrProviders.providers.map((provider) => (
+                <option key={provider.id} value={provider.id} disabled={!provider.enabled}>
+                  {provider.label}
+                  {provider.enabled ? '' : ` (${provider.reason ?? 'unavailable'})`}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
         <button
           type="button"
-          onClick={() => (recording ? dictation.stop() : void dictation.start(level))}
+          onClick={() => (recording ? dictation.stop() : void dictation.start(level, null, asr))}
           disabled={dictation.status === 'finishing'}
           aria-pressed={recording}
           className={`rounded-full px-6 py-3 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:opacity-60 ${
@@ -106,7 +130,12 @@ export function DictationPanel() {
 
       <div className="grid gap-4 md:grid-cols-2">
         <article className="flex min-h-48 flex-col gap-2 rounded-xl bg-white p-5 ring-1 ring-slate-200">
-          <h3 className="text-sm font-medium text-slate-500">What you said</h3>
+          <h3 className="flex justify-between gap-3 text-sm font-medium text-slate-500">
+            What you said
+            {dictation.asrModel && (
+              <span className="font-normal text-slate-400">{dictation.asrModel}</span>
+            )}
+          </h3>
           <p className="leading-relaxed whitespace-pre-wrap text-slate-800">
             {dictation.finals.join(' ')} <span className="text-slate-400">{dictation.partial}</span>
           </p>

@@ -56,8 +56,9 @@ pressing stop. To record again, the browser opens a new connection.
 
 The browser produces this with an `AudioWorklet` that downsamples the microphone stream
 (usually 44.1 or 48 kHz float32) to 16 kHz int16. Raw PCM avoids the per-browser differences of
-`MediaRecorder` (Safari) and is what streaming ASR APIs accept. If the ASR chosen in task 21
-needs another rate, the backend resamples; the browser format stays the same.
+`MediaRecorder` (Safari) and is what streaming ASR APIs accept. Both ASR providers in use
+(ElevenLabs and AssemblyAI, task 21) take this format as is; a future provider that needs another
+rate gets resampled in its backend adapter, and the browser format stays the same.
 
 **Audio is never stored.** The backend forwards each chunk to the ASR provider and drops it.
 
@@ -88,6 +89,7 @@ Must be the first message. Audio sent before `start` is a protocol error.
 | `language`    | string          | BCP 47 primary tag: `en` now; `fr`, `pt` later. |
 | `level`       | int             | Intervention level, `1` light, `2` medium, `3` heavy (`EditLevel`). |
 | `style`       | string \| null  | Style or text format (`academic`, `email`, ...); free text until the styles are defined (task 32). `null` = neutral. |
+| `asr`         | string \| null  | Optional. ASR provider id from `GET /asr/providers` (`elevenlabs`, `assemblyai`, `fake`). `null` or absent = the server's default. Only the test and researcher screens send it; participants always get the default, so everyone in a study is transcribed by the same model. An unknown or disabled provider is `bad_message`. |
 | `audio`       | object          | Must match section 3. Present so a future format can be negotiated. |
 
 Level, style and language are fixed for the whole session. Changing them on text that was already
@@ -128,7 +130,8 @@ after `ready`; audio captured before it should be buffered on the client, not dr
   "type": "ready",
   "session_id": "c0a8f3d2-5e1b-4b7a-9f3e-2a6d8c1e4b90",
   "segment_position": 3,
-  "asr_model": "fake",
+  "asr": "elevenlabs",
+  "asr_model": "elevenlabs/scribe_v3_live",
   "max_duration_s": 600
 }
 ```
@@ -137,6 +140,7 @@ after `ready`; audio captured before it should be buffered on the client, not dr
 | ------------------ | ----- |
 | `session_id`       | Server-generated id, for logs and support. |
 | `segment_position` | Position of the segment this session will create in the document (`segments.position`). `null` in a scratch session. |
+| `asr`              | Provider id in use (the one requested in `start`, or the default). |
 | `asr_model`        | Model in use, for display in debug views. |
 | `max_duration_s`   | The server stops the session after this many seconds of audio (section 7). |
 
@@ -286,7 +290,8 @@ and offers to continue in a new session.
 ```
 → {"type":"start","protocol":1,"token":null,"document_id":null,"language":"en","level":1,
    "style":null,"audio":{"encoding":"pcm_s16le","sample_rate":16000,"channels":1}}
-← {"type":"ready","session_id":"c0a8…","segment_position":null,"asr_model":"fake","max_duration_s":600}
+← {"type":"ready","session_id":"c0a8…","segment_position":null,"asr":"fake","asr_model":"fake",
+   "max_duration_s":600}
 → [3200 bytes] × n
 ← {"type":"transcript.partial","text":"hello"}
 ← {"type":"transcript.partial","text":"hello this is a"}
@@ -301,9 +306,26 @@ and offers to continue in a new session.
    (close 1000)
 ```
 
-## 9. Development: fake providers
+## 9. ASR providers and the fake ones
 
-With `ASR_PROVIDER=fake` the backend uses an ASR that ignores the audio content and emits a
+`GET /asr/providers` lists every ASR adapter the backend has, whether it is enabled and why not,
+and the default:
+
+```json
+{
+  "default": "elevenlabs",
+  "providers": [
+    { "id": "elevenlabs", "label": "ElevenLabs Scribe v3 Live", "model": "scribe_v3_live", "enabled": true, "reason": null },
+    { "id": "assemblyai", "label": "AssemblyAI Universal-3.6 Pro", "model": "universal-3-6-pro", "enabled": false, "reason": "Not enabled" },
+    { "id": "fake", "label": "Fake (scripted text, no cost)", "model": "fake", "enabled": true, "reason": null }
+  ]
+}
+```
+
+A provider is enabled when it is listed in `ASR_ENABLED` (comma-separated; the first usable one
+is the default) and has its API key. The choice of providers is recorded in tasks 20 and 21.
+
+With `ASR_ENABLED=fake` (the default) the backend uses an ASR that ignores the audio content and emits a
 scripted transcript at speaking pace (a partial every ~300 ms of audio received, a final every
 few seconds). With `LLM_PROVIDER=fake` the editor capitalizes and punctuates the text without
 calling any API. Together they let the whole flow run with no API keys and no cost.
@@ -312,7 +334,6 @@ calling any API. Together they let the whole flow run with no API keys and no co
 
 | Point | Decided in |
 | ----- | ---------- |
-| Audio format required by the chosen ASR (resampling on the server if not 16 kHz) | task 21 |
 | When the server triggers an `edit` | task 26.5 |
 | Whether an edit may rewrite text dictated in earlier sessions of the same document (currently: no, only this session's text) | task 27.5 |
 | Auth token format and verification | tasks 15, 16 |

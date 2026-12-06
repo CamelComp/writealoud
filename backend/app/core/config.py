@@ -24,8 +24,16 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr = SecretStr("")
 
     # Providers. "fake" runs the whole dictation flow without API keys or cost.
-    asr_provider: Literal["fake"] = "fake"
+    # ASR: comma-separated list of the providers that may be used; the first is the default.
+    # Known: elevenlabs, assemblyai, fake (app/services/factory.py).
+    asr_enabled: str = "fake"
     llm_provider: Literal["fake"] = "fake"
+
+    elevenlabs_api_key: SecretStr = SecretStr("")
+    # scribe_v3_live (newest, Nov 2026) or scribe_v2_realtime (the one in the L2 benchmark).
+    elevenlabs_asr_model: str = "scribe_v3_live"
+    assemblyai_api_key: SecretStr = SecretStr("")
+    assemblyai_asr_model: str = "universal-3-6-pro"
 
     # Dictation sessions (docs/dictation-protocol.md §7).
     dictation_max_audio_s: int = 600
@@ -34,6 +42,10 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def asr_enabled_list(self) -> list[str]:
+        return [p.strip().lower() for p in self.asr_enabled.split(",") if p.strip()]
 
 
 @lru_cache

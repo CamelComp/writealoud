@@ -7,6 +7,9 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Protocol
 
+SAMPLE_RATE = 16_000
+"""Every adapter receives pcm_s16le, 16 kHz, mono (docs/dictation-protocol.md §3)."""
+
 
 @dataclass(frozen=True, slots=True)
 class TranscriptChunk:
@@ -17,6 +20,10 @@ class TranscriptChunk:
     """Offset from the start of the audio stream. Set on final chunks when the provider knows it."""
     end_ms: int | None = None
     latency_ms: int | None = None
+
+
+class ASRError(Exception):
+    """The provider refused the session or failed during it (bad key, quota, outage...)."""
 
 
 class ASRService(Protocol):

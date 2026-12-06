@@ -91,7 +91,7 @@ backend/app/
 │   ├── events.py
 │   └── profiles.py
 └── services/
-    ├── factory.py           # picks the adapters from ASR_PROVIDER / LLM_PROVIDER
+    ├── factory.py           # builds the adapters from ASR_ENABLED / LLM_PROVIDER
     ├── asr/   base.py  + fake.py + <provider>.py
     ├── llm/   base.py  + fake.py + <provider>.py
     └── tts/   base.py  + <provider>.py      # only if TTS is server-side (task 34)
@@ -192,8 +192,8 @@ frontend/src/
 
 `getUserMedia` → `AudioWorklet` that downsamples to **PCM 16-bit, 16 kHz mono** and emits small
 chunks (~100 ms) over the dictation WebSocket. Raw PCM avoids per-browser container differences
-(Safari's MediaRecorder formats) and is what most streaming ASR APIs accept. Adjust to the chosen
-provider's format in task 21 if needed.
+(Safari's MediaRecorder formats) and is what most streaming ASR APIs accept. ElevenLabs and
+AssemblyAI (task 21) take it as is.
 
 ## 4. Contracts between frontend and backend
 
@@ -230,7 +230,6 @@ migration to a fresh database on each push. Moving providers is described in the
 
 | Topic                        | Task  | Affects                                  |
 | ---------------------------- | ----- | ---------------------------------------- |
-| ASR provider and audio format | 20, 21 | `services/asr/`, `features/dictation/audio/` |
 | Dictation WebSocket protocol | 22.5 (drafted in `docs/dictation-protocol.md`) | `api/dictation.py`, `useDictationSocket.ts` |
 | LLM provider                 | 24, 25 | `services/llm/`                          |
 | When to re-edit              | 26.5  | `domain/edit_trigger.py`                 |

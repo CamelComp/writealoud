@@ -27,8 +27,8 @@ from app.domain.dictation_messages import (
     client_message_adapter,
 )
 from app.domain.dictation_session import DictationSession
-from app.services.asr.base import ASRService
-from app.services.factory import get_asr_service, get_llm_editor
+from app.services.asr.registry import ASRProviderUnavailable, ASRRegistry
+from app.services.factory import get_asr_registry, get_llm_editor
 from app.services.llm.base import LLMEditor
 
 router = APIRouter(tags=["dictation"])
@@ -114,7 +114,7 @@ def _first_error(exc: ValidationError) -> str:
 async def dictation(
     websocket: WebSocket,
     settings: Annotated[Settings, Depends(get_settings)],
-    asr: Annotated[ASRService, Depends(get_asr_service)],
+    asr_registry: Annotated[ASRRegistry, Depends(get_asr_registry)],
     llm: Annotated[LLMEditor, Depends(get_llm_editor)],
 ) -> None:
     await websocket.accept()
@@ -124,9 +124,14 @@ async def dictation(
         start = await _receive_start(conn, settings.dictation_start_timeout_s)
         if start is None:
             return
+        try:
+            asr_provider, asr = asr_registry.create(start.asr)
+        except ASRProviderUnavailable as exc:
+            raise ProtocolError("bad_message", str(exc)) from exc
         session = DictationSession(
             params=start,
             asr=asr,
+            asr_provider=asr_provider,
             llm=llm,
             send=conn.send,
             max_audio_s=settings.dictation_max_audio_s,

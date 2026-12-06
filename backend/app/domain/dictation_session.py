@@ -6,6 +6,7 @@ the `send` callback and is driven by the API layer (`app/api/dictation.py`).
 See docs/dictation-protocol.md.
 """
 
+import array
 import asyncio
 import contextlib
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -38,6 +39,7 @@ class DictationSession:
         *,
         params: StartMessage,
         asr: ASRService,
+        asr_provider: str,
         llm: LLMEditor,
         send: Send,
         max_audio_s: int,
@@ -45,6 +47,7 @@ class DictationSession:
         self.id: UUID = uuid4()
         self._params = params
         self._asr = asr
+        self._asr_provider = asr_provider
         self._llm = llm
         self._send = send
         self._max_audio_s = max_audio_s
@@ -52,7 +55,9 @@ class DictationSession:
 
         self._audio: asyncio.Queue[bytes | None] = asyncio.Queue()
         self._audio_bytes = 0
+        self._audio_peak = 0  # loudest sample (0 to 32768), logged to spot a silent mic
         self._audio_closed = False
+        self._partials = 0
         self._finals: list[str] = []
         self._revision = 0
         self._ai_text = ""
@@ -72,6 +77,7 @@ class DictationSession:
             ReadyMessage(
                 session_id=self.id,
                 segment_position=None,  # scratch sessions only, until documents exist
+                asr=self._asr_provider,
                 asr_model=self._asr.model_name,
                 max_duration_s=self._max_audio_s,
             )
@@ -88,6 +94,9 @@ class DictationSession:
         if self._audio_closed:
             return False
         self._audio_bytes += len(chunk)
+        if len(chunk) % 2 == 0 and chunk:
+            samples = array.array("h", chunk)
+            self._audio_peak = max(self._audio_peak, max(samples), -min(samples))
         self._audio.put_nowait(chunk)
         return self.speech_duration_ms >= self._max_audio_s * 1000
 
@@ -123,6 +132,8 @@ class DictationSession:
             "dictation_finished",
             speech_duration_ms=self.speech_duration_ms,
             finals=len(self._finals),
+            partials=self._partials,
+            audio_peak=self._audio_peak,
             edits=self._revision,
         )
 
@@ -165,6 +176,7 @@ class DictationSession:
                 self._audio_stream(), language=self._params.language
             ):
                 if not chunk.is_final:
+                    self._partials += 1
                     await self._send(TranscriptPartialMessage(text=chunk.text))
                     continue
                 index = len(self._finals)
