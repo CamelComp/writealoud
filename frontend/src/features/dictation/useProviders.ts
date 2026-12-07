@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { API_URL } from '../../lib/config'
 
-export interface AsrProvider {
+export interface Provider {
   id: string
   label: string
   model: string
@@ -10,27 +10,27 @@ export interface AsrProvider {
   reason: string | null
 }
 
-export interface AsrProviders {
+export interface Providers {
   /** Used when the client does not choose; what participants always get. */
   default: string | null
-  providers: AsrProvider[]
+  providers: Provider[]
 }
 
-/** The speech recognition services the backend offers (`GET /asr/providers`). */
-export function useAsrProviders(): AsrProviders | null {
-  const [data, setData] = useState<AsrProviders | null>(null)
+/** The speech recognition (`asr`) or text editing (`llm`) services the backend offers. */
+export function useProviders(kind: 'asr' | 'llm'): Providers | null {
+  const [data, setData] = useState<Providers | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch(`${API_URL}/asr/providers`, { signal: controller.signal })
+    fetch(`${API_URL}/${kind}/providers`, { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        setData((await res.json()) as AsrProviders)
+        setData((await res.json()) as Providers)
       })
       // Without the list, the selector stays hidden and the server's default is used.
       .catch(() => undefined)
     return () => controller.abort()
-  }, [])
+  }, [kind])
 
   return data
 }

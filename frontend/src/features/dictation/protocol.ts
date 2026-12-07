@@ -15,6 +15,8 @@ export interface StartMessage {
   style: string | null
   /** ASR provider id from `GET /asr/providers`; null = the server's default. */
   asr: string | null
+  /** LLM provider id from `GET /llm/providers`; null = the server's default. */
+  llm: string | null
   audio: { encoding: 'pcm_s16le'; sample_rate: 16000; channels: 1 }
 }
 
@@ -26,6 +28,8 @@ export interface ReadyMessage {
   segment_position: number | null
   asr: string
   asr_model: string
+  llm: string
+  llm_model: string
   max_duration_s: number
 }
 

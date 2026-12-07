@@ -4,6 +4,13 @@ import { startMicrophone, type StopMicrophone } from './audio/microphone'
 import type { ClientMessage, EditMessage, ErrorCode, Level, ServerMessage } from './protocol'
 import { PROTOCOL_VERSION } from './protocol'
 
+/** Provider ids from `GET /asr/providers` and `GET /llm/providers`; null = the server's default. */
+export interface StartOptions {
+  style?: string | null
+  asr?: string | null
+  llm?: string | null
+}
+
 export type DictationStatus = 'idle' | 'connecting' | 'recording' | 'finishing'
 
 export interface DictationState {
@@ -18,6 +25,8 @@ export interface DictationState {
   level: number
   /** ASR model the server is using for this session, from `ready`. */
   asrModel: string | null
+  /** LLM model editing the text in this session, from `ready`. */
+  llmModel: string | null
   error: string | null
 }
 
@@ -28,6 +37,7 @@ const INITIAL: DictationState = {
   edit: null,
   level: 0,
   asrModel: null,
+  llmModel: null,
   error: null,
 }
 
@@ -82,6 +92,7 @@ export function useDictation() {
           setState((s) => ({
             ...s,
             asrModel: message.asr_model,
+            llmModel: message.llm_model,
             status: s.status === 'connecting' ? 'recording' : s.status,
           }))
           break
@@ -112,7 +123,7 @@ export function useDictation() {
   )
 
   const start = useCallback(
-    async (level: Level, style: string | null = null, asr: string | null = null) => {
+    async (level: Level, { style = null, asr = null, llm = null }: StartOptions = {}) => {
       if (socket.current) return
       pending.current = []
       ready.current = false
@@ -132,6 +143,7 @@ export function useDictation() {
           level,
           style,
           asr,
+          llm,
           audio: { encoding: 'pcm_s16le', sample_rate: 16000, channels: 1 },
         })
       ws.onmessage = (event: MessageEvent<string>) =>

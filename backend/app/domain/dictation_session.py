@@ -4,6 +4,11 @@ Forwards audio to the ASR, relays its transcripts, asks the LLM to edit the text
 and runs a final edit pass on stop. Knows nothing about FastAPI: it talks to the client through
 the `send` callback and is driven by the API layer (`app/api/dictation.py`).
 See docs/dictation-protocol.md.
+
+Edit trigger (task 26.5, v1): after every ASR final, the LLM re-edits the whole session text. If
+an edit is still running when a final arrives, it is allowed to finish and one more edit runs
+right after with everything dictated so far: finals that arrive close together never leave the
+screen without an update. On stop, any running edit is dropped and the final pass runs.
 """
 
 import array
@@ -41,6 +46,7 @@ class DictationSession:
         asr: ASRService,
         asr_provider: str,
         llm: LLMEditor,
+        llm_provider: str,
         send: Send,
         max_audio_s: int,
     ) -> None:
@@ -49,6 +55,7 @@ class DictationSession:
         self._asr = asr
         self._asr_provider = asr_provider
         self._llm = llm
+        self._llm_provider = llm_provider
         self._send = send
         self._max_audio_s = max_audio_s
         self._log = log.bind(session_id=str(self.id))
@@ -63,6 +70,9 @@ class DictationSession:
         self._ai_text = ""
         self._asr_task: asyncio.Task[None] | None = None
         self._edit_task: asyncio.Task[None] | None = None
+        self._edit_pending = False
+        self._llm_input_tokens = 0
+        self._llm_output_tokens = 0
 
         self.failed = asyncio.Event()
         """Set after a fatal error was sent to the client; the caller must close the connection."""
@@ -79,6 +89,8 @@ class DictationSession:
                 segment_position=None,  # scratch sessions only, until documents exist
                 asr=self._asr_provider,
                 asr_model=self._asr.model_name,
+                llm=self._llm_provider,
+                llm_model=self._llm.model_name,
                 max_duration_s=self._max_audio_s,
             )
         )
@@ -87,6 +99,7 @@ class DictationSession:
             level=int(self._params.level),
             language=self._params.language,
             asr_model=self._asr.model_name,
+            llm_model=self._llm.model_name,
         )
 
     def push_audio(self, chunk: bytes) -> bool:
@@ -135,6 +148,8 @@ class DictationSession:
             partials=self._partials,
             audio_peak=self._audio_peak,
             edits=self._revision,
+            llm_input_tokens=self._llm_input_tokens,
+            llm_output_tokens=self._llm_output_tokens,
         )
 
     async def cancel(self) -> None:
@@ -186,20 +201,28 @@ class DictationSession:
                         index=index, text=chunk.text, start_ms=chunk.start_ms, end_ms=chunk.end_ms
                     )
                 )
-                await self._schedule_edit()
+                self._schedule_edit()
         except asyncio.CancelledError:
             raise
         except Exception:
             self._log.exception("asr_failed")
             await self._fail("asr_unavailable", "Speech recognition failed.")
 
-    async def _schedule_edit(self) -> None:
-        # Edit trigger v1: re-edit after every final, dropping any edit still in flight.
-        # The real policy is decided in task 26.5 and will live in domain/edit_trigger.py.
-        await self._cancel_edit()
-        self._edit_task = asyncio.create_task(self._edit(is_final=False))
+    def _schedule_edit(self) -> None:
+        if self._edit_task and not self._edit_task.done():
+            self._edit_pending = True  # picked up by the running loop when its edit lands
+            return
+        self._edit_task = asyncio.create_task(self._edit_loop())
+
+    async def _edit_loop(self) -> None:
+        while True:
+            self._edit_pending = False
+            await self._edit(is_final=False)
+            if not self._edit_pending:
+                return
 
     async def _cancel_edit(self) -> None:
+        self._edit_pending = False
         task, self._edit_task = self._edit_task, None
         if task and not task.done():
             task.cancel()
@@ -230,6 +253,17 @@ class DictationSession:
             return
         self._revision += 1
         self._ai_text = result.text
+        self._llm_input_tokens += result.input_tokens or 0
+        self._llm_output_tokens += result.output_tokens or 0
+        self._log.info(
+            "edit_done",
+            revision=self._revision,
+            is_final=is_final,
+            through_index=through_index,
+            latency_ms=result.latency_ms,
+            input_tokens=result.input_tokens,
+            output_tokens=result.output_tokens,
+        )
         message = EditMessage(
             revision=self._revision,
             text=result.text,

@@ -38,7 +38,9 @@ async def test_fake_asr_finalizes_pending_words_when_audio_ends() -> None:
 @pytest.mark.anyio
 async def test_fake_llm_cleans_fillers_repetitions_and_punctuates() -> None:
     result = await FakeLLMEditor().edit(
-        EditRequest(text="so i think uh they they need time\nis that right?", level=EditLevel.LIGHT)
+        EditRequest(
+            text="so i think uh they they need time\nis that right?", level=EditLevel.MINIMAL
+        )
     )
     assert result.text == "So I think they need time. Is that right?"
     assert result.prompt_version == "en/level-1.fake"

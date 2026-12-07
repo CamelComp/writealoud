@@ -1,3 +1,5 @@
+import asyncio
+import time
 from collections.abc import AsyncIterator, Iterator
 from typing import Any
 
@@ -11,9 +13,10 @@ from app.main import create_app
 from app.services.asr.base import TranscriptChunk
 from app.services.asr.fake import FakeASRService
 from app.services.asr.registry import ASRRegistry
-from app.services.factory import get_asr_registry, get_llm_editor
+from app.services.factory import get_asr_registry, get_llm_registry
 from app.services.llm.base import EditRequest, EditResult
 from app.services.llm.fake import FakeLLMEditor
+from app.services.llm.registry import LLMRegistry
 
 START: dict[str, Any] = {
     "type": "start",
@@ -42,6 +45,8 @@ class BrokenASR:
 
 
 class BrokenLLM:
+    model_name = "broken"
+
     async def edit(self, request: EditRequest) -> EditResult:
         raise RuntimeError("provider down")
 
@@ -52,7 +57,7 @@ def app() -> FastAPI:
     app.dependency_overrides[get_asr_registry] = lambda: ASRRegistry.single(
         FakeASRService(SCRIPT, ms_per_word=100)
     )
-    app.dependency_overrides[get_llm_editor] = lambda: FakeLLMEditor()
+    app.dependency_overrides[get_llm_registry] = lambda: LLMRegistry.single(FakeLLMEditor())
     return app
 
 
@@ -82,6 +87,8 @@ def test_full_session_streams_transcripts_and_edits(client: TestClient) -> None:
         assert ready["type"] == "ready"
         assert ready["asr"] == "fake"
         assert ready["asr_model"] == "fake"
+        assert ready["llm"] == "fake"
+        assert ready["llm_model"] == "fake"
         assert ready["segment_position"] is None
 
         for _ in range(13):  # 1.3 s of audio = 13 words = both scripted sentences
@@ -145,6 +152,7 @@ def test_cancel_skips_final_edit(client: TestClient) -> None:
         ({**START, "audio": {**START["audio"], "sample_rate": 48000}}, "unsupported_audio"),
         ({**START, "document_id": "6f1c2a9e-1b7d-4c55-9a43-0d2f5e8b7c10"}, "forbidden"),
         ({**START, "asr": "nope"}, "bad_message"),
+        ({**START, "llm": "nope"}, "bad_message"),
     ],
 )
 def test_invalid_start_is_rejected(client: TestClient, first: dict[str, Any], code: str) -> None:
@@ -227,7 +235,7 @@ def test_asr_failure_is_fatal(app: FastAPI) -> None:
 
 
 def test_llm_failure_keeps_transcript_flowing(app: FastAPI) -> None:
-    app.dependency_overrides[get_llm_editor] = BrokenLLM
+    app.dependency_overrides[get_llm_registry] = lambda: LLMRegistry.single(BrokenLLM())
     with TestClient(app) as client, client.websocket_connect("/ws/dictation") as ws:
         ws.send_json(START)
         ws.receive_json()
@@ -242,3 +250,44 @@ def test_llm_failure_keeps_transcript_flowing(app: FastAPI) -> None:
         e["code"] == "llm_unavailable" and not e["fatal"] for e in of_type(messages, "error")
     )
     assert messages[-1]["type"] == "done"
+
+
+class SlowLLM:
+    """Takes longer than the gap between finals, and records what it was asked to edit."""
+
+    model_name = "slow"
+
+    def __init__(self) -> None:
+        self.requests: list[str] = []
+
+    async def edit(self, request: EditRequest) -> EditResult:
+        self.requests.append(request.text)
+        await asyncio.sleep(0.4)
+        return EditResult(request.text.upper(), self.model_name, "en/level-2.test", 400)
+
+
+def test_edit_in_flight_finishes_and_one_more_follows(app: FastAPI) -> None:
+    # Three finals 100 ms apart while each edit takes 400 ms: the first edit is not cancelled,
+    # and a single follow-up edit covers the two finals that arrived meanwhile.
+    script = ("one", "two", "three")
+    slow = SlowLLM()
+    app.dependency_overrides[get_asr_registry] = lambda: ASRRegistry.single(
+        FakeASRService(script, ms_per_word=100)
+    )
+    app.dependency_overrides[get_llm_registry] = lambda: LLMRegistry.single(slow)
+    with TestClient(app) as client, client.websocket_connect("/ws/dictation") as ws:
+        ws.send_json(START)
+        ws.receive_json()
+        for _ in range(3):
+            ws.send_bytes(CHUNK)
+        time.sleep(1.2)  # let the live edits land before stopping
+        ws.send_json({"type": "stop"})
+        messages, code = receive_until_end(ws)
+
+    assert code == 1000
+    edits = of_type(messages, "edit")
+    live = [e for e in edits if not e["is_final"]]
+    assert [e["through_index"] for e in live] == [0, 2]
+    assert live[-1]["text"] == "ONE\nTWO\nTHREE"
+    assert slow.requests == ["one", "one\ntwo\nthree", "one\ntwo\nthree"]
+    assert edits[-1]["is_final"] is True

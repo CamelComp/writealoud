@@ -10,6 +10,8 @@ dependencies = [
     "pydantic-settings>=2.6",
     "structlog>=24.4",
     "websockets>=14",
+    "openai>=3.65.0",
+    "anthropic>=2.17.0",
 ]
 
 [dependency-groups]

@@ -7,12 +7,16 @@ always **without changing the meaning**:
 
 | Level | What the LLM may do                                 |
 | ----- | --------------------------------------------------- |
-| 1     | Light: punctuation and capitalization only          |
-| 2     | Medium: grammar and word choice                     |
-| 3     | Heavy: restructures sentences and paragraphs        |
+| 1     | Minimal: removes fillers and self-corrections, fixes grammar and second-language errors, punctuates; keeps the person's sentences |
+| 2     | Medium: also makes sentences read naturally; keeps the order of ideas |
+| 3     | Maximum: free to reorganize and rewrite                |
 
-> **Current state:** foundation only. ASR, LLM and TTS are **not** implemented yet, only their
-> interfaces in `backend/app/services/`.
+No level adds information or drops anything the person said once (draft of task 25.5, to be
+validated with the team).
+
+> **Current state:** live dictation works end to end on a test screen: ElevenLabs Scribe (ASR)
+> and OpenAI GPT-6 Luna (LLM), each with a selectable alternative and a no-cost fake. No login,
+> documents or TTS yet.
 
 Architecture and design decisions: [`docs/architecture.md`](docs/architecture.md). Dictation WebSocket protocol: [`docs/dictation-protocol.md`](docs/dictation-protocol.md).
 
@@ -87,11 +91,12 @@ uv run uvicorn app.main:app --reload        # http://localhost:8000/health
 
 - `GET /health`: `{"status": "ok", "version": "..."}`
 - `WS /ws/dictation`: live dictation, see [`docs/dictation-protocol.md`](docs/dictation-protocol.md).
-  With the default `ASR_ENABLED=fake` and `LLM_PROVIDER=fake` it runs without API keys.
+  With the default `ASR_ENABLED=fake` and `LLM_ENABLED=fake` it runs without API keys.
 - Interactive docs: http://localhost:8000/docs
 
 ```bash
 uv run pytest                               # tests
+uv run python scripts/try_edit.py           # the LLM editor on sample transcripts, all 3 levels
 uv run ruff check . && uv run ruff format --check .   # lint
 uv run ruff format .                        # format
 ```
@@ -130,13 +135,16 @@ npm run build               # outputs frontend/dist
 | `CORS_ORIGINS`         | Allowed origins, comma-separated                                |
 | `SUPABASE_URL`         | Supabase project URL                                            |
 | `SUPABASE_SECRET_KEY`  | Secret key `sb_secret_...` (backend only, never the frontend)   |
-| `OPENAI_API_KEY`       | AI provider (not used yet)                                      |
-| `ANTHROPIC_API_KEY`    | AI provider (not used yet)                                      |
 | `ASR_ENABLED`          | Speech recognition providers that may be used, comma-separated; the first is the default: `elevenlabs`, `assemblyai`, `fake` (default; no API calls) |
 | `ELEVENLABS_API_KEY`   | ElevenLabs key (Speech to Text permission), for `elevenlabs`    |
 | `ELEVENLABS_ASR_MODEL` | `scribe_v3_live` (default) or `scribe_v2_realtime`              |
 | `ASSEMBLYAI_API_KEY`   | AssemblyAI key, for `assemblyai`                                |
-| `LLM_PROVIDER`         | Editing adapter: `fake` (default; no API calls)                 |
+| `LLM_ENABLED`          | Text editing providers that may be used, comma-separated; the first is the default: `openai` (GPT-6 Luna), `anthropic` (Claude Haiku 5.5), `fake` (default; no API calls) |
+| `OPENAI_API_KEY`       | OpenAI key, for `openai`                                        |
+| `ANTHROPIC_API_KEY`    | Anthropic key, for `anthropic`                                  |
+| `OPENAI_LLM_MODEL`, `ANTHROPIC_LLM_MODEL` | Model ids: `gpt-6-luna`, `claude-haiku-5-5` (defaults) |
+| `LLM_PROMPT_VERSION`   | Prompt version in `backend/prompts/<language>/level-N.<version>.md` (default `v2`) |
+| `OPENAI_REASONING_EFFORT` | OpenAI reasoning effort for Minimal,Medium,Maximum (default `none,none,low`) |
 | `LOG_FORMAT`           | `json` (default, production) or `console`                       |
 | `LOG_LEVEL`            | `INFO`, `DEBUG`...                                              |
 | `PORT`                 | HTTP port (Render and Cloud Run set it automatically)           |

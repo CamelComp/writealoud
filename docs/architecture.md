@@ -83,7 +83,7 @@ backend/app/
 ├── domain/
 │   ├── dictation_messages.py  # protocol messages (Pydantic)
 │   ├── dictation_session.py
-│   ├── edit_trigger.py      # (planned, task 26.5)
+│   ├── edit_trigger.py      # (only if the task 26.5 trigger outgrows DictationSession)
 │   └── documents.py         # (planned)
 ├── repositories/            # (planned)
 │   ├── documents.py
@@ -91,7 +91,7 @@ backend/app/
 │   ├── events.py
 │   └── profiles.py
 └── services/
-    ├── factory.py           # builds the adapters from ASR_ENABLED / LLM_PROVIDER
+    ├── factory.py           # builds the adapters from ASR_ENABLED / LLM_ENABLED
     ├── asr/   base.py  + fake.py + <provider>.py
     ├── llm/   base.py  + fake.py + <provider>.py
     └── tts/   base.py  + <provider>.py      # only if TTS is server-side (task 34)
@@ -135,8 +135,14 @@ coordinates the providers:
                      ◀──  done
 ```
 
-- The **trigger policy** (when to re-edit, how much text may change) is its own module,
-  `edit_trigger.py`, decided in task 26.5.
+- The **trigger policy** (task 26.5), v1: re-edit the whole session text after every ASR final;
+  an edit already running finishes and one more follows with the newest text. It lives in
+  `DictationSession` while it is this simple; a module of its own (`edit_trigger.py`) if it grows.
+- **LLM** (tasks 24, 25): OpenAI GPT-6 Luna is the default, with reasoning off for Minimal and
+  Medium and `low` for Maximum (`OPENAI_REASONING_EFFORT`): without reasoning, Maximum broke the
+  rules on the speaker's "we" and on the unfinished last sentence. Claude Haiku 5.5 with thinking
+  off is the alternative, selectable on the test screen like the ASR. Prompts are versioned files,
+  one per language and level (`backend/prompts/en/level-N.v2.md`).
 - **Incremental editing** (task 27.5): the LLM gets the already edited text as context and returns
   only the part to update. Stale requests are cancelled when a newer one starts.
 - Every provider call records model name, prompt version and latency on the segment, for the
@@ -231,7 +237,6 @@ migration to a fresh database on each push. Moving providers is described in the
 | Topic                        | Task  | Affects                                  |
 | ---------------------------- | ----- | ---------------------------------------- |
 | Dictation WebSocket protocol | 22.5 (drafted in `docs/dictation-protocol.md`) | `api/dictation.py`, `useDictationSocket.ts` |
-| LLM provider                 | 24, 25 | `services/llm/`                          |
-| When to re-edit              | 26.5  | `domain/edit_trigger.py`                 |
+| When to re-edit (v1 decided: after every ASR final; revisit after real tests) | 26.5 | `domain/dictation_session.py` |
 | Login provider               | 15    | `core/auth.py`, `features/auth/`         |
 | TTS in browser or via API    | 34    | `services/tts/` (may not exist)          |

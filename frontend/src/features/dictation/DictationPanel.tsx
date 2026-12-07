@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import type { Level } from './protocol'
-import { useAsrProviders } from './useAsrProviders'
 import { useDictation } from './useDictation'
+import { useProviders, type Providers } from './useProviders'
 
 // Development screen to exercise the dictation flow end to end. The real writing screen is
 // designed in tasks 29–31; this one only has to be clear and accessible.
 
 const LEVELS: { value: Level; name: string; hint: string }[] = [
-  { value: 1, name: 'Light', hint: 'Punctuation and capitals only' },
-  { value: 2, name: 'Medium', hint: 'Also grammar and repetitions' },
-  { value: 3, name: 'Heavy', hint: 'May restructure sentences' },
+  { value: 1, name: 'Minimal', hint: 'Fixes grammar and slips, keeps your sentences' },
+  { value: 2, name: 'Medium', hint: 'Also makes sentences read naturally' },
+  { value: 3, name: 'Maximum', hint: 'May reorganize the whole text' },
 ]
 
 const STATUS_TEXT = {
@@ -22,10 +22,14 @@ const STATUS_TEXT = {
 export function DictationPanel() {
   const dictation = useDictation()
   const [level, setLevel] = useState<Level>(2)
-  // Test screen only: participants never choose the ASR (task 21), they get the server default.
-  const asrProviders = useAsrProviders()
+  // Test screen only: participants never choose the models (tasks 21, 25), they get the server
+  // defaults, so everyone in a study gets the same ones.
+  const asrProviders = useProviders('asr')
   const [asrChoice, setAsrChoice] = useState<string | null>(null)
   const asr = asrChoice ?? asrProviders?.default ?? null
+  const llmProviders = useProviders('llm')
+  const [llmChoice, setLlmChoice] = useState<string | null>(null)
+  const llm = llmChoice ?? llmProviders?.default ?? null
   const busy = dictation.status !== 'idle'
   const recording = dictation.status === 'recording' || dictation.status === 'connecting'
 
@@ -62,28 +66,24 @@ export function DictationPanel() {
           </div>
         </fieldset>
 
-        {asrProviders && asrProviders.providers.length > 0 && (
-          <label className="flex flex-col gap-2 text-sm font-medium text-slate-700">
-            Speech recognition
-            <select
-              value={asr ?? ''}
-              onChange={(event) => setAsrChoice(event.target.value)}
-              disabled={busy}
-              className="rounded-lg bg-white px-3 py-2 text-sm font-normal text-slate-900 ring-1 ring-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {asrProviders.providers.map((provider) => (
-                <option key={provider.id} value={provider.id} disabled={!provider.enabled}>
-                  {provider.label}
-                  {provider.enabled ? '' : ` (${provider.reason ?? 'unavailable'})`}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        <ProviderSelect
+          label="Speech recognition"
+          providers={asrProviders}
+          value={asr}
+          onChange={setAsrChoice}
+          disabled={busy}
+        />
+        <ProviderSelect
+          label="Text editing"
+          providers={llmProviders}
+          value={llm}
+          onChange={setLlmChoice}
+          disabled={busy}
+        />
 
         <button
           type="button"
-          onClick={() => (recording ? dictation.stop() : void dictation.start(level, null, asr))}
+          onClick={() => (recording ? dictation.stop() : void dictation.start(level, { asr, llm }))}
           disabled={dictation.status === 'finishing'}
           aria-pressed={recording}
           className={`rounded-full px-6 py-3 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:opacity-60 ${
@@ -141,7 +141,12 @@ export function DictationPanel() {
           </p>
         </article>
         <article className="flex min-h-48 flex-col gap-2 rounded-xl bg-white p-5 ring-1 ring-slate-200">
-          <h3 className="text-sm font-medium text-slate-500">Edited text</h3>
+          <h3 className="flex justify-between gap-3 text-sm font-medium text-slate-500">
+            Edited text
+            {dictation.llmModel && (
+              <span className="font-normal text-slate-400">{dictation.llmModel}</span>
+            )}
+          </h3>
           <p className="text-lg leading-relaxed whitespace-pre-wrap text-slate-900">
             {dictation.edit?.text}
           </p>
@@ -154,5 +159,39 @@ export function DictationPanel() {
         </article>
       </div>
     </section>
+  )
+}
+
+function ProviderSelect({
+  label,
+  providers,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: string
+  providers: Providers | null
+  value: string | null
+  onChange: (id: string) => void
+  disabled: boolean
+}) {
+  if (!providers || providers.providers.length === 0) return null
+  return (
+    <label className="flex flex-col gap-2 text-sm font-medium text-slate-700">
+      {label}
+      <select
+        value={value ?? ''}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
+        className="rounded-lg bg-white px-3 py-2 text-sm font-normal text-slate-900 ring-1 ring-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {providers.providers.map((provider) => (
+          <option key={provider.id} value={provider.id} disabled={!provider.enabled}>
+            {provider.label}
+            {provider.enabled ? '' : ` (${provider.reason ?? 'unavailable'})`}
+          </option>
+        ))}
+      </select>
+    </label>
   )
 }
