@@ -11,6 +11,15 @@ export interface StartOptions {
   llm?: string | null
 }
 
+/** What one recording produced, handed to the screen when the session ends. */
+export interface DictationResult {
+  rawTranscript: string
+  aiText: string
+  level: Level
+  /** The connection dropped before `done`: this is the text received so far. */
+  partial: boolean
+}
+
 export type DictationStatus = 'idle' | 'connecting' | 'recording' | 'finishing'
 
 export interface DictationState {
@@ -62,8 +71,15 @@ function microphoneErrorText(error: unknown): string {
 }
 
 /** One dictation session per recording, over the WebSocket of docs/dictation-protocol.md. */
-export function useDictation() {
+export function useDictation(onFinish?: (result: DictationResult) => void) {
   const [state, setState] = useState<DictationState>(INITIAL)
+  const finishRef = useRef(onFinish)
+  useEffect(() => {
+    finishRef.current = onFinish
+  })
+  /** This session's text, kept outside React state so socket callbacks always see the latest. */
+  const session = useRef({ finals: [] as string[], partial: '', edit: '' })
+  const sessionLevel = useRef<Level>(2)
   const socket = useRef<WebSocket | null>(null)
   const stopMic = useRef<StopMicrophone | null>(null)
   /** Audio captured before `ready`, sent as soon as the server is ready. */
@@ -98,12 +114,16 @@ export function useDictation() {
           break
         }
         case 'transcript.partial':
+          session.current.partial = message.text
           setState((s) => ({ ...s, partial: message.text }))
           break
         case 'transcript.final':
+          session.current.finals.push(message.text)
+          session.current.partial = ''
           setState((s) => ({ ...s, finals: [...s.finals, message.text], partial: '' }))
           break
         case 'edit':
+          session.current.edit = message.text
           setState((s) =>
             s.edit && message.revision <= s.edit.revision ? s : { ...s, edit: message },
           )
@@ -114,6 +134,18 @@ export function useDictation() {
           break
         case 'done':
           done.current = true
+          if (!message.cancelled) {
+            // A scratch session reports empty texts in `done` (protocol §5.6): use what streamed in.
+            const raw = message.raw_transcript || session.current.finals.join(' ')
+            const ai = message.ai_text || session.current.edit
+            if (raw || ai)
+              finishRef.current?.({
+                rawTranscript: raw,
+                aiText: ai,
+                level: sessionLevel.current,
+                partial: false,
+              })
+          }
           releaseMicrophone()
           setState((s) => ({ ...s, status: 'idle', partial: '' }))
           break
@@ -128,6 +160,8 @@ export function useDictation() {
       pending.current = []
       ready.current = false
       done.current = false
+      sessionLevel.current = level
+      session.current = { finals: [], partial: '', edit: '' }
       setState({ ...INITIAL, status: 'connecting' })
 
       const ws = new WebSocket(`${WS_URL}/ws/dictation`)
@@ -152,6 +186,16 @@ export function useDictation() {
         socket.current = null
         releaseMicrophone()
         const lost = !done.current
+        // Nothing said is lost: keep what arrived before the connection dropped.
+        const { finals, partial, edit } = session.current
+        const raw = [...finals, partial].filter(Boolean).join(' ')
+        if (lost && raw)
+          finishRef.current?.({
+            rawTranscript: raw,
+            aiText: edit,
+            level: sessionLevel.current,
+            partial: true,
+          })
         setState((s) => ({
           ...s,
           status: 'idle',

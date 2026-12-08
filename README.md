@@ -14,7 +14,8 @@ always **without changing the meaning**:
 No level adds information or drops anything the person said once (draft of task 25.5, to be
 validated with the team).
 
-> **Current state:** live dictation works end to end on a test screen: ElevenLabs Scribe (ASR)
+> **Current state:** live dictation works end to end on a first draft of the writing screen
+> (design context in [`PRODUCT.md`](PRODUCT.md)): ElevenLabs Scribe (ASR)
 > and OpenAI GPT-6 Luna (LLM), each with a selectable alternative and a no-cost fake. No login,
 > documents or TTS yet.
 
