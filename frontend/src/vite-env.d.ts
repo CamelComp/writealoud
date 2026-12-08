@@ -2,6 +2,9 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_URL?: string
+  readonly VITE_SILENCE_WARN_S?: string
+  readonly VITE_SILENCE_GRACE_S?: string
+  readonly VITE_SILENCE_VOLUME?: string
 }
 
 interface ImportMeta {

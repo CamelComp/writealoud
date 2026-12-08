@@ -35,6 +35,8 @@ while keeping authorship. Researchers use the same screen in the live CALICO 202
   action.
 - **Asking permission / connecting**: "Allow microphone access" hint next to the mic.
 - **Recording**: Listening… + timer + live volume, Stop is the mic button (red, large).
+- **Forgotten recording** (task 23.7): after 60 s without speech, a "Still recording?" banner with a
+  countdown and Keep recording; with no answer or speech in 15 s, it stops like Stop and says so.
 - **Processing**: after Stop, "Finishing the text…", mic disabled until done.
 - **Error**: inline alert that names the problem and the recovery; text so far is kept.
 - **Stopped with text**: actions enabled, level change offers re-edit.

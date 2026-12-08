@@ -1,7 +1,9 @@
-import { CircleAlert } from 'lucide-react'
+import { CircleAlert, MicOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Level } from '../dictation/protocol'
 import { useDictation } from '../dictation/useDictation'
+import { useSilenceStop } from '../dictation/useSilenceStop'
+import { SILENCE } from '../../lib/config'
 import type { ProviderChoice } from '../settings/useTestProviders'
 import { LevelPicker } from './LevelPicker'
 import { RecordDock } from './RecordDock'
@@ -19,6 +21,12 @@ export function WriteScreen({ providers }: { providers: ProviderChoice }) {
   const [notice, setNotice] = useState<string | null>(null)
 
   const { status, start, stop } = dictation
+  const silence = useSilenceStop({
+    recording: status === 'recording',
+    volume: dictation.level,
+    activity: `${dictation.finals.length}|${dictation.partial}`,
+    onStop: stop,
+  })
   const live = status === 'recording' || status === 'connecting'
   const toggle = useCallback(() => {
     if (live) stop()
@@ -66,6 +74,39 @@ export function WriteScreen({ providers }: { providers: ProviderChoice }) {
           </p>
         )}
 
+        {silence.stopsInS !== null && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line-strong bg-accent-soft px-4 py-3 text-ink"
+          >
+            <p className="flex-1">
+              <span className="font-semibold">Still recording?</span> We haven't heard anything for{' '}
+              {spokenDuration(SILENCE.warnS)}. Recording stops in{' '}
+              <span className="tabular-nums">{silence.stopsInS}</span> s.
+            </p>
+            <button
+              type="button"
+              onClick={silence.keepRecording}
+              className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-strong"
+            >
+              Keep recording
+            </button>
+          </div>
+        )}
+
+        {silence.stoppedForSilence && status !== 'recording' && (
+          <p
+            role="status"
+            className="flex items-start gap-2 rounded-xl border border-line bg-sunken px-4 py-3 text-ink-2"
+          >
+            <MicOff aria-hidden className="mt-0.5 size-5 shrink-0" />
+            <span>
+              Recording stopped after {spokenDuration(SILENCE.warnS + SILENCE.graceS)} of silence.
+              Your text is kept.
+            </span>
+          </p>
+        )}
+
         <TextPanes
           segments={draft.segments}
           live={{
@@ -99,6 +140,13 @@ export function WriteScreen({ providers }: { providers: ProviderChoice }) {
       />
     </main>
   )
+}
+
+/** 60 → "a minute", 90 → "90 seconds". */
+function spokenDuration(seconds: number): string {
+  if (seconds === 60) return 'a minute'
+  if (seconds % 60 === 0) return `${seconds / 60} minutes`
+  return `${seconds} seconds`
 }
 
 function useElapsedSeconds(running: boolean): number {

@@ -285,6 +285,10 @@ screen and can retry; a recovery path is part of task 44).
 | Time to receive `start`   | 10 s after connect   | close 1008 without a message |
 | Silence after `stop`      | server finishes within 15 s | `internal` if it cannot |
 
+The client also stops a forgotten recording on its own (task 23.7): after 60 s without speech it
+asks "Still recording?", and after 15 s more it sends `stop` as usual. These values are
+`VITE_SILENCE_*` settings of the frontend; the server sees an ordinary `stop`.
+
 | Close code | Meaning |
 | ---------- | ------- |
 | 1000       | Normal end after `done`. |
