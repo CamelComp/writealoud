@@ -57,19 +57,27 @@ while keeping authorship. Researchers use the same screen in the live CALICO 202
 - "Show: segment boundaries / notifications": left out; boundaries add noise while speaking.
 - Avatar: no login yet.
 
+## Looks (João, 2026-12-09)
+Two looks, chosen in Settings → Appearance and saved in the browser (`writealoud.look`; `?look=` in
+the address wins), applied as `data-look` on `<html>`: **Steno pad** (default, the direction below)
+and **Classic** (the 2026-12-07 draft that followed the mockup, kept exactly as it was). A third look,
+Montréal Métro (the roll's assignment: a green line with one station per recording), was built, tried
+and removed by João the same day in favour of Steno.
+
 ## Direction contract
-THESIS: A quiet academic writing desk where the spoken draft and the written text sit side by side and
-the AI's work is always visible; refuses the chat-bubble transcript and the single "magic" text box.
-OWN-WORLD: Cool white paper ground with faintly blue-tinted neutrals, one clear blue for selection and
-current state, a large red record button as the only loud object; Atkinson Hyperlegible Next for all
-text (legibility for L2 readers), generous line height, thin hairline borders, soft offset shadows only
-on the dock.
-STORY: The person understands how much the AI may change, speaks, sees their words land on the left and
-become clean prose on the right, and leaves with text they recognize as theirs.
-FIRST VIEWPORT: Header strip; level selector across the top of the work area; the two panes fill the
-middle (edited 3/5, original 2/5); the dock with the red mic centered sits at the bottom edge, always
-visible.
-FORM: pinned by João's mockup; seed: none (pinned) — "claro, calmo, acadêmico, muito espaço em branco,
-um azul de destaque, botão de microfone vermelho grande no centro embaixo".
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict,
-DESIGN.md, and every shipping raster carrying its provenance
+THESIS: The page is a stenographer's notebook: one rule splits it in two, what was said on one side
+and what it became on the other, each recording on the same row as its written version. Refuses the
+grey SaaS split-pane of two bordered boxes.
+OWN-WORLD: Steno pad lending type, palette, density and one move: pale green-tinted paper ground, a
+dark green cover band as the header with white type, near-black green ink, one plain dark green rule
+running the full height of the page under a double rule at the column heads, no cards or boxes
+around the text; Atkinson Hyperlegible Next; the red microphone stays the only red object.
+STORY: The person chooses a level, presses the red mic, watches their words land left of the rule and
+the written version form on the right, row by row, and leaves with text they recognize as theirs.
+FIRST VIEWPORT: Dark green header band (white wave mark, WriteAloud, tagline, Write/Settings/Help
+tabs); level selector and its hint across the top; column heads What you said | Edited text over a
+double rule; one shared scroll area split 1:1 by the centre rule, one row per recording; dock with
+the large red mic centred at the bottom, directly under the rule. Phone: same band, tabs, the rule in
+the left margin of the open tab.
+FORM: Steno pad, candidate 1 of 7 (Impeccable's pick, chosen by João over the assigned Métro), seed: seed:db88e4627a506185
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

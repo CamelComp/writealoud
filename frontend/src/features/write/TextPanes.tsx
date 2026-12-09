@@ -1,22 +1,20 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { DictationStatus } from '../dictation/useDictation'
+import { useLook } from '../../app/look'
+import { liveNote, useFollowScroll, type LiveText } from './liveText'
+import { StenoPage } from './StenoPanes'
+import { Paragraphs } from './Paragraphs'
 import type { Segment } from './useDocumentDraft'
 import { useMediaQuery } from './useMediaQuery'
 
-/** What the current recording has produced so far. */
-export interface LiveText {
-  status: DictationStatus
-  finals: string[]
-  partial: string
-  /** Edited text of this recording and the last final it covers (-1 = none yet). */
-  edited: string
-  editedThrough: number
-}
+export type { LiveText }
 
 type Pane = 'edited' | 'original'
 
 export function TextPanes({ segments, live }: { segments: Segment[]; live: LiveText }) {
   const narrow = useMediaQuery('(max-width: 767px)')
+  const look = useLook()
+  // Steno is one page split by a rule; Classic has two boxes.
+  const steno = look === 'steno'
   const [tab, setTab] = useState<Pane>('edited')
   const [unseen, setUnseen] = useState(false)
   const originalLength = segments.length + live.finals.length + live.partial.length
@@ -30,6 +28,8 @@ export function TextPanes({ segments, live }: { segments: Segment[]; live: LiveT
 
   const editedPane = <EditedText segments={segments} live={live} />
   const originalPane = <OriginalText segments={segments} live={live} />
+
+  if (!narrow && steno) return <StenoPage segments={segments} live={live} view="both" />
 
   if (!narrow) {
     return (
@@ -86,15 +86,28 @@ export function TextPanes({ segments, live }: { segments: Segment[]; live: LiveT
           </button>
         ))}
       </div>
-      <PaneFrame
-        id={`pane-${tab}`}
-        role="tabpanel"
-        labelledBy={`tab-${tab}`}
-        className="mt-3 flex-1"
-        muted={tab === 'original'}
-      >
-        {tab === 'edited' ? editedPane : originalPane}
-      </PaneFrame>
+      {steno ? (
+        <div className="mt-3 flex min-h-0 flex-1 flex-col">
+          <StenoPage
+            segments={segments}
+            live={live}
+            view={tab}
+            id={`pane-${tab}`}
+            role="tabpanel"
+            labelledBy={`tab-${tab}`}
+          />
+        </div>
+      ) : (
+        <PaneFrame
+          id={`pane-${tab}`}
+          role="tabpanel"
+          labelledBy={`tab-${tab}`}
+          className="mt-3 flex-1"
+          muted={tab === 'original'}
+        >
+          {tab === 'edited' ? editedPane : originalPane}
+        </PaneFrame>
+      )}
     </div>
   )
 }
@@ -116,14 +129,7 @@ function PaneFrame({
   muted?: boolean
   children: ReactNode
 }) {
-  const scroller = useRef<HTMLDivElement>(null)
-  const pinned = useRef(true)
-
-  // Follow new text while the reader is at the bottom; leave them alone when they scroll up.
-  useEffect(() => {
-    const el = scroller.current
-    if (el && pinned.current) el.scrollTop = el.scrollHeight
-  })
+  const scroller = useFollowScroll<HTMLDivElement>()
 
   return (
     <section
@@ -145,10 +151,6 @@ function PaneFrame({
       <div
         ref={scroller}
         tabIndex={0}
-        onScroll={(event) => {
-          const el = event.currentTarget
-          pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48
-        }}
         className="min-h-0 flex-1 overflow-y-auto px-6 pt-3 pb-6 focus-visible:outline-offset-[-2px] lg:px-8 lg:pb-8"
       >
         {children}
@@ -157,26 +159,8 @@ function PaneFrame({
   )
 }
 
-function Paragraphs({ text, className = '' }: { text: string; className?: string }) {
-  return (
-    <>
-      {text
-        .split(/\n{2,}/)
-        .filter((p) => p.trim())
-        .map((paragraph, i) => (
-          <p key={i} className={className}>
-            {paragraph}
-          </p>
-        ))}
-    </>
-  )
-}
-
 function EditedText({ segments, live }: { segments: Segment[]; live: LiveText }) {
   const recording = live.status !== 'idle'
-  const pending = [...live.finals.slice(live.editedThrough + 1), live.partial]
-    .filter(Boolean)
-    .join(' ')
 
   if (segments.length === 0 && !recording) {
     return (
@@ -206,15 +190,7 @@ function EditedText({ segments, live }: { segments: Segment[]; live: LiveText })
       {recording && (
         <div className="flex flex-col gap-5">
           {live.edited && <Paragraphs text={live.edited} />}
-          <p className="text-sm text-ink-3 italic">
-            {live.status === 'finishing'
-              ? 'Finishing the text…'
-              : live.status === 'connecting'
-                ? 'Getting ready…'
-                : pending
-                  ? 'Listening… your new words will be edited after a brief pause.'
-                  : 'Listening…'}
-          </p>
+          <p className="text-sm text-ink-3 italic">{liveNote(live)}</p>
         </div>
       )}
     </div>
