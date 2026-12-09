@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useT } from '../../app/i18n'
 import { useLook } from '../../app/look'
 import { liveNote, useFollowScroll, type LiveText } from './liveText'
 import { StenoPage } from './StenoPanes'
@@ -13,6 +14,7 @@ type Pane = 'edited' | 'original'
 export function TextPanes({ segments, live }: { segments: Segment[]; live: LiveText }) {
   const narrow = useMediaQuery('(max-width: 767px)')
   const look = useLook()
+  const t = useT()
   // Steno is one page split by a rule; Classic has two boxes.
   const steno = look === 'steno'
   const [tab, setTab] = useState<Pane>('edited')
@@ -35,10 +37,10 @@ export function TextPanes({ segments, live }: { segments: Segment[]; live: LiveT
     return (
       <div className="grid min-h-0 flex-1 grid-cols-5 gap-5">
         {/* Always: what was said on the left, what it became on the right. */}
-        <PaneFrame title="What you said" id="pane-original" className="col-span-2" muted>
+        <PaneFrame title={t.panes.said} id="pane-original" className="col-span-2" muted>
           {originalPane}
         </PaneFrame>
-        <PaneFrame title="Edited text" id="pane-edited" className="col-span-3">
+        <PaneFrame title={t.panes.edited} id="pane-edited" className="col-span-3">
           {editedPane}
         </PaneFrame>
       </div>
@@ -54,7 +56,7 @@ export function TextPanes({ segments, live }: { segments: Segment[]; live: LiveT
     <div className="flex min-h-0 flex-1 flex-col">
       <div
         role="tablist"
-        aria-label="Text versions"
+        aria-label={t.panes.tabs}
         className="flex gap-1 rounded-xl border border-line bg-sunken p-1"
         onKeyDown={(event) => {
           if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
@@ -76,11 +78,11 @@ export function TextPanes({ segments, live }: { segments: Segment[]; live: LiveT
             onClick={() => select(pane)}
             className="relative flex-1 rounded-lg px-3 py-2 text-sm font-semibold text-ink-2 aria-selected:bg-surface aria-selected:text-accent-strong aria-selected:shadow-(--shadow-pane)"
           >
-            {pane === 'edited' ? 'Edited' : 'What you said'}
+            {pane === 'edited' ? t.panes.editedTab : t.panes.said}
             {pane === 'original' && unseen && (
               <>
                 <span aria-hidden className="absolute top-2 ml-1 size-1.5 rounded-full bg-accent" />
-                <span className="sr-only"> (updated)</span>
+                <span className="sr-only"> {t.panes.updated}</span>
               </>
             )}
           </button>
@@ -160,16 +162,14 @@ function PaneFrame({
 }
 
 function EditedText({ segments, live }: { segments: Segment[]; live: LiveText }) {
+  const t = useT()
   const recording = live.status !== 'idle'
 
   if (segments.length === 0 && !recording) {
     return (
       <div className="flex h-full min-h-40 flex-col justify-center gap-2 text-center">
-        <p className="text-xl font-semibold text-ink">Your text will appear here.</p>
-        <p className="mx-auto max-w-sm text-ink-2">
-          Choose how much the AI may change, press the microphone and speak. Pause whenever you
-          like.
-        </p>
+        <p className="text-xl font-semibold text-ink">{t.panes.emptyTitle}</p>
+        <p className="mx-auto max-w-sm text-ink-2">{t.panes.emptyBody}</p>
       </div>
     )
   }
@@ -179,18 +179,14 @@ function EditedText({ segments, live }: { segments: Segment[]; live: LiveText })
       {segments.map((segment) => (
         <div key={segment.id} className="flex flex-col gap-5">
           <Paragraphs text={segment.aiText} />
-          {segment.incomplete && (
-            <p className="text-sm text-ink-3">
-              The connection dropped here, so this part may not be fully edited.
-            </p>
-          )}
+          {segment.incomplete && <p className="text-sm text-ink-3">{t.panes.dropped}</p>}
         </div>
       ))}
 
       {recording && (
         <div className="flex flex-col gap-5">
           {live.edited && <Paragraphs text={live.edited} />}
-          <p className="text-sm text-ink-3 italic">{liveNote(live)}</p>
+          <p className="text-sm text-ink-3 italic">{liveNote(live, t)}</p>
         </div>
       )}
     </div>
@@ -198,9 +194,10 @@ function EditedText({ segments, live }: { segments: Segment[]; live: LiveText })
 }
 
 function OriginalText({ segments, live }: { segments: Segment[]; live: LiveText }) {
+  const t = useT()
   const recording = live.status !== 'idle'
   if (segments.length === 0 && !recording) {
-    return <p className="text-ink-3">Your exact words appear here as you speak.</p>
+    return <p className="text-ink-3">{t.panes.emptySaid}</p>
   }
   return (
     <div className="flex flex-col gap-4 text-base leading-relaxed text-ink-2">

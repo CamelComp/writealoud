@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useT } from '../../app/i18n'
 import { liveNote, useFollowScroll, type LiveText } from './liveText'
 import { Paragraphs } from './Paragraphs'
 import type { Segment } from './useDocumentDraft'
@@ -34,6 +35,7 @@ export function StenoPage({
   role?: string
   labelledBy?: string
 }) {
+  const t = useT()
   const scroller = useFollowScroll<HTMLDivElement>()
   const recording = live.status !== 'idle'
   const cols = COLUMNS[view]
@@ -43,14 +45,11 @@ export function StenoPage({
     rows.push(
       <Row key="empty" view={view} cols={cols}>
         {{
-          said: <p className="text-ink-3">Your exact words appear here as you speak.</p>,
+          said: <p className="text-ink-3">{t.panes.emptySaid}</p>,
           edited: (
             <div className="flex flex-col gap-2">
-              <p className="text-xl font-extrabold text-ink">Your text will appear here.</p>
-              <p className="max-w-md text-ink-2">
-                Choose how much the AI may change, press the microphone and speak. Pause whenever
-                you like.
-              </p>
+              <p className="text-xl font-extrabold text-ink">{t.panes.emptyTitle}</p>
+              <p className="max-w-md text-ink-2">{t.panes.emptyBody}</p>
             </div>
           ),
         }}
@@ -65,19 +64,15 @@ export function StenoPage({
         {{
           said: (
             <p className={SAID}>
-              <span className="sr-only">Recording {n}, what you said: </span>
+              <span className="sr-only">{t.panes.saidOf(n)}</span>
               {segment.rawTranscript}
             </p>
           ),
           edited: (
             <div className={EDITED}>
-              <span className="sr-only">Recording {n}, edited:</span>
+              <span className="sr-only">{t.panes.editedOf(n)}</span>
               <Paragraphs text={segment.aiText} />
-              {segment.incomplete && (
-                <p className="text-sm text-ink-3">
-                  The connection dropped here, so this part may not be fully edited.
-                </p>
-              )}
+              {segment.incomplete && <p className="text-sm text-ink-3">{t.panes.dropped}</p>}
             </div>
           ),
         }}
@@ -97,7 +92,7 @@ export function StenoPage({
           edited: (
             <div className={EDITED}>
               {live.edited && <Paragraphs text={live.edited} />}
-              <p className="text-sm text-ink-3 italic">{liveNote(live)}</p>
+              <p className="text-sm text-ink-3 italic">{liveNote(live, t)}</p>
             </div>
           ),
         }}
@@ -108,7 +103,7 @@ export function StenoPage({
       <Row key="next" view={view} cols={cols} hidden>
         {{
           said: null,
-          edited: <p className="pt-0.5 text-sm text-ink-3">Press the microphone to add more.</p>,
+          edited: <p className="pt-0.5 text-sm text-ink-3">{t.panes.addMore}</p>,
         }}
       </Row>,
     )
@@ -119,20 +114,20 @@ export function StenoPage({
       id={id}
       role={role}
       aria-labelledby={labelledBy}
-      aria-label={labelledBy ? undefined : 'Your text'}
+      aria-label={labelledBy ? undefined : t.panes.yourText}
       className="flex min-h-0 flex-1 flex-col"
     >
       {view === 'both' && (
         <div className={`grid ${cols} border-b-4 border-double border-accent pb-2`}>
-          <h2 className="text-sm font-extrabold text-ink-2">What you said</h2>
+          <h2 className="text-sm font-extrabold text-ink-2">{t.panes.said}</h2>
           <span aria-hidden />
-          <h2 className="text-sm font-extrabold text-ink">Edited text</h2>
+          <h2 className="text-sm font-extrabold text-ink">{t.panes.edited}</h2>
         </div>
       )}
       <div
         ref={scroller}
         tabIndex={0}
-        aria-label={view === 'both' ? 'What you said and edited text, by recording' : undefined}
+        aria-label={view === 'both' ? t.panes.byRecording : undefined}
         className="min-h-0 flex-1 overflow-y-auto pt-5 pb-6 focus-visible:outline-offset-[-2px]"
       >
         <div className="relative min-h-full">

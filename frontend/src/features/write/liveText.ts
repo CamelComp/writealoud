@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import type { Messages } from '../../app/i18n'
 import type { DictationStatus } from '../dictation/useDictation'
 
 /** What the current recording has produced so far. */
@@ -12,13 +13,13 @@ export interface LiveText {
 }
 
 /** The muted line under the edited text while a recording is on. */
-export function liveNote(live: LiveText): string {
-  if (live.status === 'finishing') return 'Finishing the text…'
-  if (live.status === 'connecting') return 'Getting ready…'
+export function liveNote(live: LiveText, t: Messages): string {
+  if (live.status === 'finishing') return t.panes.finishing
+  if (live.status === 'connecting') return t.panes.gettingReady
   const pending = [...live.finals.slice(live.editedThrough + 1), live.partial]
     .filter(Boolean)
     .join(' ')
-  return pending ? 'Listening… your new words will be edited after a brief pause.' : 'Listening…'
+  return pending ? t.panes.listeningPending : t.panes.listening
 }
 
 /** Follow new text while the reader is at the bottom; leave them alone when they scroll up. */

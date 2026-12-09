@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { DictationError } from '../../app/i18n'
 import { WS_URL } from '../../lib/config'
 import { startMicrophone, type StopMicrophone } from './audio/microphone'
-import type { ClientMessage, EditMessage, ErrorCode, Level, ServerMessage } from './protocol'
+import type { ClientMessage, EditMessage, Level, ServerMessage } from './protocol'
 import { PROTOCOL_VERSION } from './protocol'
 
 /** Provider ids from `GET /asr/providers` and `GET /llm/providers`; null = the server's default. */
@@ -36,7 +37,8 @@ export interface DictationState {
   asrModel: string | null
   /** LLM model editing the text in this session, from `ready`. */
   llmModel: string | null
-  error: string | null
+  /** Shown in the current language by the screen (app/i18n, `errors`). */
+  error: DictationError | null
 }
 
 const INITIAL: DictationState = {
@@ -50,24 +52,10 @@ const INITIAL: DictationState = {
   error: null,
 }
 
-const ERROR_TEXT: Record<ErrorCode, string> = {
-  bad_message: 'Something went wrong talking to the server. Please try again.',
-  unsupported_protocol: 'This page is out of date. Reload it and try again.',
-  unsupported_audio: 'Your microphone audio could not be processed.',
-  unauthorized: 'Your session has expired. Sign in again.',
-  forbidden: 'This document is not available.',
-  limit_exceeded: 'You reached the maximum recording length. Your text so far is saved.',
-  asr_unavailable: 'Speech recognition is not responding. Please try again in a moment.',
-  llm_unavailable: 'Editing is lagging behind; your words are still being transcribed.',
-  internal: 'Something went wrong on our side. Please try again.',
-}
-
-function microphoneErrorText(error: unknown): string {
-  if (error instanceof DOMException && error.name === 'NotAllowedError')
-    return 'Microphone access was blocked. Allow it in your browser settings to dictate.'
-  if (error instanceof DOMException && error.name === 'NotFoundError')
-    return 'No microphone was found.'
-  return 'The microphone could not be started.'
+function microphoneError(error: unknown): DictationError {
+  if (error instanceof DOMException && error.name === 'NotAllowedError') return 'mic_blocked'
+  if (error instanceof DOMException && error.name === 'NotFoundError') return 'mic_missing'
+  return 'mic_failed'
 }
 
 /** One dictation session per recording, over the WebSocket of docs/dictation-protocol.md. */
@@ -129,7 +117,7 @@ export function useDictation(onFinish?: (result: DictationResult) => void) {
           )
           break
         case 'error':
-          setState((s) => ({ ...s, error: ERROR_TEXT[message.code] }))
+          setState((s) => ({ ...s, error: message.code }))
           if (message.fatal || message.code === 'limit_exceeded') releaseMicrophone()
           break
         case 'done':
@@ -200,7 +188,7 @@ export function useDictation(onFinish?: (result: DictationResult) => void) {
           ...s,
           status: 'idle',
           partial: '',
-          error: lost && !s.error ? 'The connection was lost. Your text so far is shown.' : s.error,
+          error: lost && !s.error ? 'connection_lost' : s.error,
         }))
       }
 
@@ -215,7 +203,7 @@ export function useDictation(onFinish?: (result: DictationResult) => void) {
       } catch (error) {
         done.current = true
         ws.close()
-        setState((s) => ({ ...s, status: 'idle', error: microphoneErrorText(error) }))
+        setState((s) => ({ ...s, status: 'idle', error: microphoneError(error) }))
       }
     },
     [handleMessage, releaseMicrophone, send],

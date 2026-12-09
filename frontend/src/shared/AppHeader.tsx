@@ -1,12 +1,13 @@
 import { CircleHelp, PenLine, Settings } from 'lucide-react'
+import { useT } from '../app/i18n'
 import { useLook } from '../app/look'
 import type { Route } from '../app/useHashRoute'
 import { LogoMark } from './Logo'
 
-const NAV: { route: Route; label: string; Icon: typeof PenLine }[] = [
-  { route: 'write', label: 'Write', Icon: PenLine },
-  { route: 'settings', label: 'Settings', Icon: Settings },
-  { route: 'help', label: 'Help', Icon: CircleHelp },
+const NAV: { route: Route; Icon: typeof PenLine }[] = [
+  { route: 'write', Icon: PenLine },
+  { route: 'settings', Icon: Settings },
+  { route: 'help', Icon: CircleHelp },
 ]
 
 // Classes per look. Classic is the first draft, kept as it was; Steno is the notebook's dark green
@@ -34,6 +35,7 @@ const STYLE = {
 
 export function AppHeader({ route }: { route: Route }) {
   const look = useLook()
+  const t = useT()
   const s = STYLE[look]
 
   return (
@@ -42,20 +44,18 @@ export function AppHeader({ route }: { route: Route }) {
         <a
           href="#/write"
           className={`flex items-center gap-3 rounded-md no-underline ${s.brand} ${s.focus}`}
-          aria-label="WriteAloud, go to Write"
+          aria-label={t.header.home}
         >
           <LogoMark className={`h-7 w-8 ${look === 'steno' ? 'text-white' : 'text-accent'}`} />
           <span className="flex flex-col leading-tight">
             <span className={`text-xl tracking-tight ${s.title}`}>WriteAloud</span>
-            <span className={`hidden text-sm sm:block ${s.tagline}`}>
-              You speak. You remain the author.
-            </span>
+            <span className={`hidden text-sm sm:block ${s.tagline}`}>{t.header.tagline}</span>
           </span>
         </a>
 
-        <nav aria-label="Main">
+        <nav aria-label={t.header.nav}>
           <ul className="flex items-center gap-1">
-            {NAV.map(({ route: target, label, Icon }) => {
+            {NAV.map(({ route: target, Icon }) => {
               const current = route === target
               return (
                 <li key={target}>
@@ -67,7 +67,7 @@ export function AppHeader({ route }: { route: Route }) {
                     } ${s.focus}`}
                   >
                     <Icon aria-hidden className="size-4" strokeWidth={2} />
-                    <span>{label}</span>
+                    <span>{t.header[target]}</span>
                   </a>
                 </li>
               )

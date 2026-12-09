@@ -1,6 +1,9 @@
 import { Copy, Download, Mic, Square, Trash2, Undo2, type LucideIcon } from 'lucide-react'
+import { useT } from '../../app/i18n'
 import type { DictationStatus } from '../dictation/useDictation'
 import type { Change } from './useDocumentDraft'
+
+export type CopyNotice = 'copied' | 'copyFailed'
 
 export function RecordDock({
   status,
@@ -28,17 +31,18 @@ export function RecordDock({
   onClear: () => void
   onCopy: () => void
   onDownload: () => void
-  /** Short confirmation such as "Copied", announced politely. */
-  notice: string | null
+  /** Short confirmation after Copy, announced politely. */
+  notice: CopyNotice | null
 }) {
+  const t = useT()
   const live = status === 'recording' || status === 'connecting'
   const busy = status !== 'idle'
   const undoLabel =
     lastChange === 'clear'
-      ? 'Undo clear'
+      ? t.dock.undoClear
       : lastChange === 'recording'
-        ? 'Undo last recording'
-        : 'Undo'
+        ? t.dock.undoRecording
+        : t.dock.undo
 
   return (
     <div className="border-t border-line bg-surface shadow-(--shadow-dock)">
@@ -50,7 +54,12 @@ export function RecordDock({
             onClick={onUndo}
             disabled={busy || lastChange === null}
           />
-          <DockButton Icon={Trash2} label="Clear" onClick={onClear} disabled={busy || !hasText} />
+          <DockButton
+            Icon={Trash2}
+            label={t.dock.clear}
+            onClick={onClear}
+            disabled={busy || !hasText}
+          />
         </div>
 
         <div className="flex flex-col items-center gap-1.5">
@@ -60,7 +69,7 @@ export function RecordDock({
             disabled={status === 'finishing'}
             aria-pressed={live}
             aria-keyshortcuts="Alt+R"
-            aria-label={live ? 'Stop dictating' : 'Start dictating'}
+            aria-label={live ? t.dock.stop : t.dock.start}
             className={`relative grid size-16 place-items-center rounded-full bg-record text-white shadow-(--shadow-record) transition-[background-color,transform] duration-150 hover:bg-record-strong active:scale-95 disabled:cursor-wait disabled:opacity-60 sm:size-[4.5rem] ${
               live ? 'outline-4 outline-offset-4 outline-record/25' : ''
             }`}
@@ -84,24 +93,24 @@ export function RecordDock({
               onClick={onDiscard}
               className="rounded px-1 text-xs text-ink-3 underline-offset-2 hover:text-ink hover:underline"
             >
-              Discard this recording
+              {t.dock.discard}
             </button>
           )}
         </div>
 
         <div className="flex flex-wrap justify-end gap-2">
           <span role="status" className="sr-only">
-            {notice}
+            {notice && t.dock[notice]}
           </span>
           <DockButton
             Icon={Copy}
-            label={notice === 'Copied' ? 'Copied' : 'Copy text'}
+            label={notice === 'copied' ? t.dock.copied : t.dock.copy}
             onClick={onCopy}
             disabled={!hasText}
           />
           <DockButton
             Icon={Download}
-            label="Download .txt"
+            label={t.dock.download}
             onClick={onDownload}
             disabled={!hasText}
           />
@@ -120,27 +129,26 @@ function StatusLine({
   volume: number
   elapsedS: number
 }) {
+  const t = useT()
   const time = `${String(Math.floor(elapsedS / 60)).padStart(2, '0')}:${String(elapsedS % 60).padStart(2, '0')}`
   return (
     <p role="status" className="flex h-5 items-center gap-2 text-sm whitespace-nowrap">
       {status === 'idle' && (
         <span className="text-ink-2">
-          Start dictating <span className="hidden text-ink-3 sm:inline">· Alt+R</span>
+          {t.dock.start} <span className="hidden text-ink-3 sm:inline">· Alt+R</span>
         </span>
       )}
-      {status === 'connecting' && (
-        <span className="text-ink-2">Allow the microphone if your browser asks</span>
-      )}
+      {status === 'connecting' && <span className="text-ink-2">{t.dock.allowMicrophone}</span>}
       {status === 'recording' && (
         <>
           <VolumeBars volume={volume} />
-          <span className="font-semibold text-record-text">Listening</span>
-          <span className="text-ink-2 tabular-nums" aria-label={`${elapsedS} seconds`}>
+          <span className="font-semibold text-record-text">{t.dock.listening}</span>
+          <span className="text-ink-2 tabular-nums" aria-label={t.dock.seconds(elapsedS)}>
             {time}
           </span>
         </>
       )}
-      {status === 'finishing' && <span className="text-ink-2">Finishing the text…</span>}
+      {status === 'finishing' && <span className="text-ink-2">{t.dock.finishing}</span>}
     </p>
   )
 }
