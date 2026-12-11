@@ -73,37 +73,11 @@
   --color-danger-ink: oklch(0.44 0.15 25);
   --color-danger-line: oklch(0.86 0.06 25);
 
-  /* Header band: plain surface in Classic, the notebook's cover colour in Steno. */
-  --color-band: oklch(1 0 0);
   --color-selection: oklch(0.86 0.08 258);
 
   --shadow-dock: 0 -1px 0 oklch(0.905 0.013 252), 0 -8px 24px -12px oklch(0.25 0.035 258 / 0.14);
   --shadow-record: 0 6px 18px -6px oklch(0.6 0.215 25 / 0.55);
   --shadow-pane: 0 1px 2px oklch(0.25 0.035 258 / 0.05);
-}
-
-/* Steno look (Settings → Appearance): a stenographer's notebook. Pale green-tinted paper, a dark
-   green cover band, and one plain rule splitting the page in two; red stays only for recording. */
-:root[data-look='steno'] {
-  --color-paper: oklch(0.972 0.014 150);
-  --color-surface: oklch(0.985 0.009 150);
-  --color-sunken: oklch(0.945 0.018 150);
-  --color-line: oklch(0.88 0.022 152);
-  --color-line-strong: oklch(0.77 0.03 155);
-
-  --color-ink: oklch(0.24 0.03 160);
-  --color-ink-2: oklch(0.39 0.03 160);
-  --color-ink-3: oklch(0.48 0.03 160);
-
-  --color-accent: oklch(0.47 0.08 158);
-  --color-accent-strong: oklch(0.38 0.07 160);
-  --color-accent-soft: oklch(0.925 0.035 152);
-
-  --color-band: oklch(0.34 0.055 162);
-  --color-selection: oklch(0.87 0.06 150);
-
-  --shadow-dock: 0 -1px 0 oklch(0.88 0.022 152);
-  --shadow-pane: none;
 }
 
 @layer base {

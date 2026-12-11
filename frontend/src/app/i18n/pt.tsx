@@ -7,16 +7,22 @@ export const pt: Messages = {
 
   header: {
     home: 'WriteAloud, ir para Escrever',
-    tagline: 'Você fala. A autoria continua sua.',
     nav: 'Principal',
     write: 'Escrever',
     settings: 'Configurações',
     help: 'Ajuda',
+    profile: 'Perfil',
   },
 
-  footer: {
-    tagline: 'A IA melhora a linguagem. As ideias são suas.',
-    motto: 'Sua fala. Suas palavras.',
+  profile: {
+    title: 'Perfil',
+    close: 'Fechar',
+    signedOut: 'Você não está conectado.',
+    soon: 'As contas chegam em breve. Até lá, o seu texto fica neste navegador.',
+    signIn: 'Entrar',
+    createAccount: 'Criar conta',
+    documents: 'Meus documentos',
+    version: (version) => `WriteAloud v${version}`,
   },
 
   settings: {
@@ -24,19 +30,6 @@ export const pt: Messages = {
     savedHere: 'Salvo só neste navegador.',
     language: 'Idioma',
     languageLabel: 'Idioma do site',
-    appearance: 'Aparência',
-    looks: {
-      steno: {
-        name: 'Bloco de estenografia',
-        description:
-          'O caderno de um estenógrafo: papel verde, a página dividida ao meio por uma linha.',
-      },
-      classic: {
-        name: 'Clássico',
-        description:
-          'O primeiro design: cabeçalho branco, detalhes em azul, duas caixas lado a lado.',
-      },
-    },
     testServices: 'Serviços de teste',
     testServicesIntro:
       'Só para desenvolvimento e para a equipe de pesquisa. Os participantes sempre usam os serviços padrão, para que todos num estudo usem os mesmos.',
@@ -92,17 +85,13 @@ export const pt: Messages = {
   },
 
   levelPicker: {
-    legend: 'Quanto a IA pode mudar o seu texto?',
-    aiChanges: 'Mudanças da IA',
-    during: (level) => (
-      <>
-        <span className="font-semibold text-ink">{level}</span> durante esta gravação.
-      </>
-    ),
-    appliesNext: (level) =>
-      `Vale para a próxima gravação. Seu texto até aqui está no nível ${level}.`,
-    reedit: (level) => `Reeditar no nível ${level}`,
-    comingSoon: 'Em breve',
+    legend: 'Nível da IA',
+    notYet: (level) => `Ainda não existe a versão ${level}.`,
+    generate: (level) => `Gerar versão ${level}`,
+    generateHint: 'Feita a partir do que você disse. As outras versões continuam como estão.',
+    generating: (level) => `Escrevendo a versão ${level}…`,
+    generateFailed: 'Não foi possível gerar esta versão.',
+    retry: 'Tentar de novo',
   },
 
   write: {
@@ -125,6 +114,7 @@ export const pt: Messages = {
   },
 
   dock: {
+    more: 'Mais ações',
     undo: 'Desfazer',
     undoClear: 'Desfazer limpeza',
     undoRecording: 'Desfazer última gravação',

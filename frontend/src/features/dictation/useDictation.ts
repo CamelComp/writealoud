@@ -15,6 +15,8 @@ export interface StartOptions {
 /** What one recording produced, handed to the screen when the session ends. */
 export interface DictationResult {
   rawTranscript: string
+  /** The transcript as the ASR closed it, one entry per final: what re-editing sends (POST /edit). */
+  finals: string[]
   aiText: string
   level: Level
   /** The connection dropped before `done`: this is the text received so far. */
@@ -129,6 +131,7 @@ export function useDictation(onFinish?: (result: DictationResult) => void) {
             if (raw || ai)
               finishRef.current?.({
                 rawTranscript: raw,
+                finals: session.current.finals,
                 aiText: ai,
                 level: sessionLevel.current,
                 partial: false,
@@ -180,6 +183,7 @@ export function useDictation(onFinish?: (result: DictationResult) => void) {
         if (lost && raw)
           finishRef.current?.({
             rawTranscript: raw,
+            finals: [...finals, partial].filter(Boolean),
             aiText: edit,
             level: sessionLevel.current,
             partial: true,

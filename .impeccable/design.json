@@ -1,67 +1,52 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-09T20:47:24+00:00",
+  "generatedAt": "2026-12-11T23:31:33+00:00",
   "title": "Design System: WriteAloud",
   "extensions": {
     "colorMeta": {
-      "pad-rule-green": {
+      "accent-blue": {
         "role": "primary",
-        "displayName": "Pad Rule Green",
-        "canonical": "oklch(0.47 0.08 158)",
+        "displayName": "Accent Blue",
+        "canonical": "oklch(0.52 0.19 260)",
         "tonalRamp": [
-          "oklch(0.15 0.012 158)",
-          "oklch(0.26 0.029 158)",
-          "oklch(0.38 0.050 158)",
-          "oklch(0.49 0.070 158)",
-          "oklch(0.61 0.070 158)",
-          "oklch(0.72 0.050 158)",
-          "oklch(0.84 0.029 158)",
-          "oklch(0.95 0.012 158)"
+          "oklch(0.15 0.052 260)",
+          "oklch(0.26 0.090 260)",
+          "oklch(0.38 0.131 260)",
+          "oklch(0.49 0.169 260)",
+          "oklch(0.61 0.169 260)",
+          "oklch(0.72 0.131 260)",
+          "oklch(0.84 0.090 260)",
+          "oklch(0.95 0.052 260)"
         ]
       },
-      "deep-rule-green": {
+      "accent-blue-deep": {
         "role": "primary",
-        "displayName": "Deep Rule Green",
-        "canonical": "oklch(0.38 0.07 160)",
+        "displayName": "Accent Blue Deep",
+        "canonical": "oklch(0.45 0.19 262)",
         "tonalRamp": [
-          "oklch(0.15 0.011 160)",
-          "oklch(0.26 0.026 160)",
-          "oklch(0.38 0.043 160)",
-          "oklch(0.49 0.061 160)",
-          "oklch(0.61 0.061 160)",
-          "oklch(0.72 0.043 160)",
-          "oklch(0.84 0.026 160)",
-          "oklch(0.95 0.011 160)"
+          "oklch(0.15 0.052 262)",
+          "oklch(0.26 0.090 262)",
+          "oklch(0.38 0.131 262)",
+          "oklch(0.49 0.169 262)",
+          "oklch(0.61 0.169 262)",
+          "oklch(0.72 0.131 262)",
+          "oklch(0.84 0.090 262)",
+          "oklch(0.95 0.052 262)"
         ]
       },
-      "pale-mint-wash": {
+      "accent-wash": {
         "role": "primary",
-        "displayName": "Pale Mint Wash",
-        "canonical": "oklch(0.925 0.035 152)",
+        "displayName": "Accent Wash",
+        "canonical": "oklch(0.955 0.025 258)",
         "tonalRamp": [
-          "oklch(0.15 0.005 152)",
-          "oklch(0.26 0.013 152)",
-          "oklch(0.38 0.022 152)",
-          "oklch(0.49 0.031 152)",
-          "oklch(0.61 0.031 152)",
-          "oklch(0.72 0.022 152)",
-          "oklch(0.84 0.013 152)",
-          "oklch(0.95 0.005 152)"
-        ]
-      },
-      "cover-board-green": {
-        "role": "primary",
-        "displayName": "Cover Board Green",
-        "canonical": "oklch(0.34 0.055 162)",
-        "tonalRamp": [
-          "oklch(0.15 0.008 162)",
-          "oklch(0.26 0.020 162)",
-          "oklch(0.38 0.034 162)",
-          "oklch(0.49 0.048 162)",
-          "oklch(0.61 0.048 162)",
-          "oklch(0.72 0.034 162)",
-          "oklch(0.84 0.020 162)",
-          "oklch(0.95 0.008 162)"
+          "oklch(0.15 0.007 258)",
+          "oklch(0.26 0.012 258)",
+          "oklch(0.38 0.017 258)",
+          "oklch(0.49 0.022 258)",
+          "oklch(0.61 0.022 258)",
+          "oklch(0.72 0.017 258)",
+          "oklch(0.84 0.012 258)",
+          "oklch(0.95 0.007 258)"
         ]
       },
       "record-red": {
@@ -69,14 +54,14 @@
         "displayName": "Record Red",
         "canonical": "oklch(0.6 0.215 25)",
         "tonalRamp": [
-          "oklch(0.15 0.032 25)",
-          "oklch(0.26 0.078 25)",
-          "oklch(0.38 0.133 25)",
-          "oklch(0.49 0.188 25)",
-          "oklch(0.61 0.188 25)",
-          "oklch(0.72 0.133 25)",
-          "oklch(0.84 0.078 25)",
-          "oklch(0.95 0.032 25)"
+          "oklch(0.15 0.059 25)",
+          "oklch(0.26 0.102 25)",
+          "oklch(0.38 0.149 25)",
+          "oklch(0.49 0.192 25)",
+          "oklch(0.61 0.192 25)",
+          "oklch(0.72 0.149 25)",
+          "oklch(0.84 0.102 25)",
+          "oklch(0.95 0.059 25)"
         ]
       },
       "record-red-deep": {
@@ -84,14 +69,14 @@
         "displayName": "Record Red Deep",
         "canonical": "oklch(0.53 0.21 25)",
         "tonalRamp": [
-          "oklch(0.15 0.032 25)",
-          "oklch(0.26 0.077 25)",
-          "oklch(0.38 0.130 25)",
-          "oklch(0.49 0.183 25)",
-          "oklch(0.61 0.183 25)",
-          "oklch(0.72 0.130 25)",
-          "oklch(0.84 0.077 25)",
-          "oklch(0.95 0.032 25)"
+          "oklch(0.15 0.057 25)",
+          "oklch(0.26 0.099 25)",
+          "oklch(0.38 0.145 25)",
+          "oklch(0.49 0.187 25)",
+          "oklch(0.61 0.187 25)",
+          "oklch(0.72 0.145 25)",
+          "oklch(0.84 0.099 25)",
+          "oklch(0.95 0.057 25)"
         ]
       },
       "record-red-text": {
@@ -99,194 +84,194 @@
         "displayName": "Record Red Text",
         "canonical": "oklch(0.5 0.19 25)",
         "tonalRamp": [
-          "oklch(0.15 0.028 25)",
-          "oklch(0.26 0.069 25)",
-          "oklch(0.38 0.118 25)",
-          "oklch(0.49 0.166 25)",
-          "oklch(0.61 0.166 25)",
-          "oklch(0.72 0.118 25)",
-          "oklch(0.84 0.069 25)",
-          "oklch(0.95 0.028 25)"
+          "oklch(0.15 0.052 25)",
+          "oklch(0.26 0.090 25)",
+          "oklch(0.38 0.131 25)",
+          "oklch(0.49 0.169 25)",
+          "oklch(0.61 0.169 25)",
+          "oklch(0.72 0.131 25)",
+          "oklch(0.84 0.090 25)",
+          "oklch(0.95 0.052 25)"
         ]
       },
-      "green-tint-paper": {
+      "cool-paper": {
         "role": "neutral",
-        "displayName": "Green-Tint Paper",
-        "canonical": "oklch(0.972 0.014 150)",
+        "displayName": "Cool Paper",
+        "canonical": "oklch(0.982 0.005 250)",
         "tonalRamp": [
-          "oklch(0.15 0.003 150)",
-          "oklch(0.26 0.007 150)",
-          "oklch(0.38 0.012 150)",
-          "oklch(0.49 0.017 150)",
-          "oklch(0.61 0.017 150)",
-          "oklch(0.72 0.012 150)",
-          "oklch(0.84 0.007 150)",
-          "oklch(0.95 0.003 150)"
+          "oklch(0.15 0.003 250)",
+          "oklch(0.26 0.005 250)",
+          "oklch(0.38 0.007 250)",
+          "oklch(0.49 0.009 250)",
+          "oklch(0.61 0.009 250)",
+          "oklch(0.72 0.007 250)",
+          "oklch(0.84 0.005 250)",
+          "oklch(0.95 0.003 250)"
         ]
       },
-      "leaf-surface": {
+      "white-surface": {
         "role": "neutral",
-        "displayName": "Leaf Surface",
-        "canonical": "oklch(0.985 0.009 150)",
+        "displayName": "White Surface",
+        "canonical": "oklch(1 0 0)",
         "tonalRamp": [
-          "oklch(0.15 0.003 150)",
-          "oklch(0.26 0.007 150)",
-          "oklch(0.38 0.012 150)",
-          "oklch(0.49 0.017 150)",
-          "oklch(0.61 0.017 150)",
-          "oklch(0.72 0.012 150)",
-          "oklch(0.84 0.007 150)",
-          "oklch(0.95 0.003 150)"
+          "oklch(0.15 0.003 0)",
+          "oklch(0.26 0.005 0)",
+          "oklch(0.38 0.007 0)",
+          "oklch(0.49 0.009 0)",
+          "oklch(0.61 0.009 0)",
+          "oklch(0.72 0.007 0)",
+          "oklch(0.84 0.005 0)",
+          "oklch(0.95 0.003 0)"
         ]
       },
-      "pressed-paper": {
+      "sunken": {
         "role": "neutral",
-        "displayName": "Pressed Paper",
-        "canonical": "oklch(0.945 0.018 150)",
+        "displayName": "Sunken",
+        "canonical": "oklch(0.962 0.009 250)",
         "tonalRamp": [
-          "oklch(0.15 0.003 150)",
-          "oklch(0.26 0.007 150)",
-          "oklch(0.38 0.012 150)",
-          "oklch(0.49 0.017 150)",
-          "oklch(0.61 0.017 150)",
-          "oklch(0.72 0.012 150)",
-          "oklch(0.84 0.007 150)",
-          "oklch(0.95 0.003 150)"
+          "oklch(0.15 0.003 250)",
+          "oklch(0.26 0.005 250)",
+          "oklch(0.38 0.007 250)",
+          "oklch(0.49 0.009 250)",
+          "oklch(0.61 0.009 250)",
+          "oklch(0.72 0.007 250)",
+          "oklch(0.84 0.005 250)",
+          "oklch(0.95 0.003 250)"
         ]
       },
-      "faint-ruling": {
+      "hairline": {
         "role": "neutral",
-        "displayName": "Faint Ruling",
-        "canonical": "oklch(0.88 0.022 152)",
+        "displayName": "Hairline",
+        "canonical": "oklch(0.905 0.013 252)",
         "tonalRamp": [
-          "oklch(0.15 0.003 152)",
-          "oklch(0.26 0.008 152)",
-          "oklch(0.38 0.014 152)",
-          "oklch(0.49 0.019 152)",
-          "oklch(0.61 0.019 152)",
-          "oklch(0.72 0.014 152)",
-          "oklch(0.84 0.008 152)",
-          "oklch(0.95 0.003 152)"
+          "oklch(0.15 0.004 252)",
+          "oklch(0.26 0.006 252)",
+          "oklch(0.38 0.009 252)",
+          "oklch(0.49 0.012 252)",
+          "oklch(0.61 0.012 252)",
+          "oklch(0.72 0.009 252)",
+          "oklch(0.84 0.006 252)",
+          "oklch(0.95 0.004 252)"
         ]
       },
-      "pencil-ruling": {
+      "hairline-strong": {
         "role": "neutral",
-        "displayName": "Pencil Ruling",
-        "canonical": "oklch(0.77 0.03 155)",
+        "displayName": "Hairline Strong",
+        "canonical": "oklch(0.82 0.018 252)",
         "tonalRamp": [
-          "oklch(0.15 0.004 155)",
-          "oklch(0.26 0.011 155)",
-          "oklch(0.38 0.019 155)",
-          "oklch(0.49 0.026 155)",
-          "oklch(0.61 0.026 155)",
-          "oklch(0.72 0.019 155)",
-          "oklch(0.84 0.011 155)",
-          "oklch(0.95 0.004 155)"
+          "oklch(0.15 0.005 252)",
+          "oklch(0.26 0.009 252)",
+          "oklch(0.38 0.012 252)",
+          "oklch(0.49 0.016 252)",
+          "oklch(0.61 0.016 252)",
+          "oklch(0.72 0.012 252)",
+          "oklch(0.84 0.009 252)",
+          "oklch(0.95 0.005 252)"
         ]
       },
-      "green-black-ink": {
+      "ink": {
         "role": "neutral",
-        "displayName": "Green-Black Ink",
-        "canonical": "oklch(0.24 0.03 160)",
+        "displayName": "Ink",
+        "canonical": "oklch(0.25 0.035 258)",
         "tonalRamp": [
-          "oklch(0.15 0.004 160)",
-          "oklch(0.26 0.011 160)",
-          "oklch(0.38 0.019 160)",
-          "oklch(0.49 0.026 160)",
-          "oklch(0.61 0.026 160)",
-          "oklch(0.72 0.019 160)",
-          "oklch(0.84 0.011 160)",
-          "oklch(0.95 0.004 160)"
+          "oklch(0.15 0.010 258)",
+          "oklch(0.26 0.017 258)",
+          "oklch(0.38 0.024 258)",
+          "oklch(0.49 0.031 258)",
+          "oklch(0.61 0.031 258)",
+          "oklch(0.72 0.024 258)",
+          "oklch(0.84 0.017 258)",
+          "oklch(0.95 0.010 258)"
         ]
       },
-      "faded-ink": {
+      "ink-secondary": {
         "role": "neutral",
-        "displayName": "Faded Ink",
-        "canonical": "oklch(0.39 0.03 160)",
+        "displayName": "Ink Secondary",
+        "canonical": "oklch(0.43 0.035 258)",
         "tonalRamp": [
-          "oklch(0.15 0.004 160)",
-          "oklch(0.26 0.011 160)",
-          "oklch(0.38 0.019 160)",
-          "oklch(0.49 0.026 160)",
-          "oklch(0.61 0.026 160)",
-          "oklch(0.72 0.019 160)",
-          "oklch(0.84 0.011 160)",
-          "oklch(0.95 0.004 160)"
+          "oklch(0.15 0.010 258)",
+          "oklch(0.26 0.017 258)",
+          "oklch(0.38 0.024 258)",
+          "oklch(0.49 0.031 258)",
+          "oklch(0.61 0.031 258)",
+          "oklch(0.72 0.024 258)",
+          "oklch(0.84 0.017 258)",
+          "oklch(0.95 0.010 258)"
         ]
       },
-      "margin-ink": {
+      "ink-muted": {
         "role": "neutral",
-        "displayName": "Margin Ink",
-        "canonical": "oklch(0.48 0.03 160)",
+        "displayName": "Ink Muted",
+        "canonical": "oklch(0.52 0.04 258)",
         "tonalRamp": [
-          "oklch(0.15 0.004 160)",
-          "oklch(0.26 0.011 160)",
-          "oklch(0.38 0.019 160)",
-          "oklch(0.49 0.026 160)",
-          "oklch(0.61 0.026 160)",
-          "oklch(0.72 0.019 160)",
-          "oklch(0.84 0.011 160)",
-          "oklch(0.95 0.004 160)"
+          "oklch(0.15 0.011 258)",
+          "oklch(0.26 0.019 258)",
+          "oklch(0.38 0.028 258)",
+          "oklch(0.49 0.036 258)",
+          "oklch(0.61 0.036 258)",
+          "oklch(0.72 0.028 258)",
+          "oklch(0.84 0.019 258)",
+          "oklch(0.95 0.011 258)"
         ]
       },
-      "selection-mint": {
+      "selection-blue": {
         "role": "neutral",
-        "displayName": "Selection Mint",
-        "canonical": "oklch(0.87 0.06 150)",
+        "displayName": "Selection Blue",
+        "canonical": "oklch(0.86 0.08 258)",
         "tonalRamp": [
-          "oklch(0.15 0.009 150)",
-          "oklch(0.26 0.022 150)",
-          "oklch(0.38 0.037 150)",
-          "oklch(0.49 0.052 150)",
-          "oklch(0.61 0.052 150)",
-          "oklch(0.72 0.037 150)",
-          "oklch(0.84 0.022 150)",
-          "oklch(0.95 0.009 150)"
+          "oklch(0.15 0.022 258)",
+          "oklch(0.26 0.038 258)",
+          "oklch(0.38 0.055 258)",
+          "oklch(0.49 0.071 258)",
+          "oklch(0.61 0.071 258)",
+          "oklch(0.72 0.055 258)",
+          "oklch(0.84 0.038 258)",
+          "oklch(0.95 0.022 258)"
         ]
       },
       "danger-ink": {
-        "role": "neutral",
+        "role": "error",
         "displayName": "Danger Ink",
         "canonical": "oklch(0.44 0.15 25)",
         "tonalRamp": [
-          "oklch(0.15 0.022 25)",
-          "oklch(0.26 0.055 25)",
-          "oklch(0.38 0.093 25)",
-          "oklch(0.49 0.131 25)",
-          "oklch(0.61 0.131 25)",
-          "oklch(0.72 0.093 25)",
-          "oklch(0.84 0.055 25)",
-          "oklch(0.95 0.022 25)"
+          "oklch(0.15 0.041 25)",
+          "oklch(0.26 0.071 25)",
+          "oklch(0.38 0.104 25)",
+          "oklch(0.49 0.134 25)",
+          "oklch(0.61 0.134 25)",
+          "oklch(0.72 0.104 25)",
+          "oklch(0.84 0.071 25)",
+          "oklch(0.95 0.041 25)"
         ]
       },
       "danger-wash": {
-        "role": "neutral",
+        "role": "error",
         "displayName": "Danger Wash",
         "canonical": "oklch(0.97 0.018 25)",
         "tonalRamp": [
-          "oklch(0.15 0.003 25)",
-          "oklch(0.26 0.007 25)",
+          "oklch(0.15 0.005 25)",
+          "oklch(0.26 0.009 25)",
           "oklch(0.38 0.012 25)",
-          "oklch(0.49 0.017 25)",
-          "oklch(0.61 0.017 25)",
+          "oklch(0.49 0.016 25)",
+          "oklch(0.61 0.016 25)",
           "oklch(0.72 0.012 25)",
-          "oklch(0.84 0.007 25)",
-          "oklch(0.95 0.003 25)"
+          "oklch(0.84 0.009 25)",
+          "oklch(0.95 0.005 25)"
         ]
       },
       "danger-line": {
-        "role": "neutral",
+        "role": "error",
         "displayName": "Danger Line",
         "canonical": "oklch(0.86 0.06 25)",
         "tonalRamp": [
-          "oklch(0.15 0.009 25)",
-          "oklch(0.26 0.022 25)",
-          "oklch(0.38 0.037 25)",
-          "oklch(0.49 0.052 25)",
-          "oklch(0.61 0.052 25)",
-          "oklch(0.72 0.037 25)",
-          "oklch(0.84 0.022 25)",
-          "oklch(0.95 0.009 25)"
+          "oklch(0.15 0.016 25)",
+          "oklch(0.26 0.028 25)",
+          "oklch(0.38 0.041 25)",
+          "oklch(0.49 0.053 25)",
+          "oklch(0.61 0.053 25)",
+          "oklch(0.72 0.041 25)",
+          "oklch(0.84 0.028 25)",
+          "oklch(0.95 0.016 25)"
         ]
       }
     },
@@ -295,48 +280,58 @@
         "displayName": "Display",
         "purpose": "Page titles on Settings and Help."
       },
-      "headline": {
-        "displayName": "Headline",
-        "purpose": "The empty-page prompt; the wordmark at 700."
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "WriteAloud in the header, centred on the logo mark."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Section headings in Settings and Help."
+        "purpose": "Section headings; the 'no version yet' prompt."
       },
       "body-written": {
         "displayName": "Body, written",
-        "purpose": "The edited text; 1.125rem on phones, 1.25rem from 1024px, max 68ch."
+        "purpose": "The edited text: the largest running text, max 68ch."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "What was said, help steps, settings copy."
+        "purpose": "What was said; help and settings copy."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Buttons, nav, level options, hints, status, footer (500–600)."
+        "purpose": "Pane titles, level tabs, nav, buttons, menu items, hints."
       },
-      "column-head": {
-        "displayName": "Column head",
-        "purpose": "\"What you said\" and \"Edited text\" above the double rule."
+      "status": {
+        "displayName": "Status",
+        "purpose": "The line under the mic and the copy notice."
       }
     },
     "shadows": [
       {
-        "name": "dock-hairline",
-        "value": "0 -1px 0 oklch(0.88 0.022 152)",
-        "purpose": "The dock's top edge: a ruled line, not a lift."
+        "name": "pane",
+        "value": "0 1px 2px oklch(0.25 0.035 258 / 0.05)",
+        "purpose": "The edited pane's faint lift."
       },
       {
-        "name": "record-glow",
+        "name": "dock",
+        "value": "0 -1px 0 oklch(0.905 0.013 252), 0 -8px 24px -12px oklch(0.25 0.035 258 / 0.14)",
+        "purpose": "The dock's top edge."
+      },
+      {
+        "name": "record",
         "value": "0 6px 18px -6px oklch(0.6 0.215 25 / 0.55)",
-        "purpose": "Under the microphone button only."
+        "purpose": "Glow under the microphone only."
+      },
+      {
+        "name": "floating",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Menus and tooltips (shadow-lg); the drawer uses shadow-xl."
       }
     ],
     "motion": [
       {
         "name": "color-change",
         "value": "150ms",
-        "purpose": "Hover and selection color transitions on every control."
+        "purpose": "Hover, selection and tooltip opacity transitions."
       },
       {
         "name": "record-press",
@@ -361,7 +356,8 @@
       },
       {
         "name": "md",
-        "value": "768px"
+        "value": "768px",
+        "purpose": "Below it: one pane with What you said / Edited tabs."
       },
       {
         "name": "lg",
@@ -374,118 +370,112 @@
       "name": "Record Button",
       "kind": "button",
       "refersTo": "button-record",
-      "description": "The large red microphone centred in the dock under the rule; the only red, the only shadow.",
-      "html": "<button class=\"ds-record\" aria-label=\"Start dictating\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/><line x1=\"12\" x2=\"12\" y1=\"19\" y2=\"22\"/></svg></button>",
-      "css": ".ds-record { display: grid; place-items: center; width: 64px; height: 64px; border: none; border-radius: 9999px; background: oklch(0.6 0.215 25); color: #fff; box-shadow: 0 6px 18px -6px oklch(0.6 0.215 25 / 0.55); cursor: pointer; transition: background-color 150ms, transform 150ms; } .ds-record:hover { background: oklch(0.53 0.21 25); } .ds-record:active { transform: scale(0.95); } .ds-record:focus-visible { outline: 2px solid oklch(0.47 0.08 158); outline-offset: 2px; }"
-    },
-    {
-      "name": "Dock Button",
-      "kind": "button",
-      "refersTo": "button-secondary",
-      "description": "Quiet outlined button for Undo, Clear, Copy text and Download .txt.",
-      "html": "<button class=\"ds-btn-secondary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/></svg><span>Copy text</span></button>",
-      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid oklch(0.77 0.03 155); border-radius: 12px; background: oklch(0.985 0.009 150); color: oklch(0.24 0.03 160); font-family: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background-color 150ms, border-color 150ms; } .ds-btn-secondary:hover { background: oklch(0.945 0.018 150); border-color: oklch(0.48 0.03 160); } .ds-btn-secondary:focus-visible { outline: 2px solid oklch(0.47 0.08 158); outline-offset: 2px; } .ds-btn-secondary:disabled { border-color: oklch(0.88 0.022 152); color: oklch(0.48 0.03 160); cursor: not-allowed; }"
+      "description": "The red microphone centred in the dock; the only red, the only glow.",
+      "html": "<button class=\"ds-record\" aria-label=\"Start dictating\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/><line x1=\"12\" x2=\"12\" y1=\"19\" y2=\"22\"/></svg></button>",
+      "css": ".ds-record { display: grid; place-items: center; width: 56px; height: 56px; border: none; border-radius: 9999px; background: var(--color-record, oklch(0.6 0.215 25)); color: #fff; box-shadow: 0 6px 18px -6px oklch(0.6 0.215 25 / 0.55); cursor: pointer; transition: background-color 150ms, transform 150ms; } .ds-record:hover { background: var(--color-record-strong, oklch(0.53 0.21 25)); } .ds-record:active { transform: scale(0.95); } .ds-record:focus-visible { outline: 2px solid var(--color-accent, oklch(0.52 0.19 260)); outline-offset: 2px; }"
     },
     {
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Rare filled green button for the one action a banner asks for (Keep recording).",
-      "html": "<button class=\"ds-btn-primary\">Keep recording</button>",
-      "css": ".ds-btn-primary { padding: 8px 16px; border: none; border-radius: 12px; background: oklch(0.47 0.08 158); color: #fff; font-family: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background-color 150ms; } .ds-btn-primary:hover { background: oklch(0.38 0.07 160); } .ds-btn-primary:focus-visible { outline: 2px solid oklch(0.47 0.08 158); outline-offset: 2px; }"
+      "description": "The rare filled blue action: Generate … version, Keep recording.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/></svg>Generate Maximum version</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-sans, 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif); font-size: 0.875rem; font-weight: 600; color: #fff; background: var(--color-accent, oklch(0.52 0.19 260)); border: none; border-radius: 12px; padding: 8px 16px; cursor: pointer; transition: background-color 150ms; } .ds-btn-primary:hover { background: var(--color-accent-strong, oklch(0.45 0.19 262)); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-accent, oklch(0.52 0.19 260)); outline-offset: 2px; }"
     },
     {
-      "name": "Level Picker",
-      "kind": "chip",
-      "refersTo": "segmented-option",
-      "description": "Segmented control for how much the AI may change the text.",
-      "html": "<div class=\"ds-seg\" role=\"radiogroup\" aria-label=\"AI changes\"><button class=\"ds-seg-opt\" role=\"radio\" aria-checked=\"false\">Minimal</button><button class=\"ds-seg-opt\" role=\"radio\" aria-checked=\"true\">Medium</button><button class=\"ds-seg-opt\" role=\"radio\" aria-checked=\"false\">Maximum</button></div>",
-      "css": ".ds-seg { display: inline-flex; padding: 4px; border: 1px solid oklch(0.88 0.022 152); border-radius: 12px; background: oklch(0.945 0.018 150); } .ds-seg-opt { padding: 6px 16px; border: none; border-radius: 8px; background: transparent; color: oklch(0.39 0.03 160); font-family: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: color 150ms; } .ds-seg-opt:hover { color: oklch(0.24 0.03 160); } .ds-seg-opt[aria-checked='true'] { background: oklch(0.985 0.009 150); color: oklch(0.38 0.07 160); } .ds-seg-opt:focus-visible { outline: 2px solid oklch(0.47 0.08 158); outline-offset: 1px; }"
+      "name": "Icon Button",
+      "kind": "button",
+      "refersTo": "button-icon",
+      "description": "Quiet square icon button: the dock's ⋯ menu, close buttons.",
+      "html": "<button class=\"ds-btn-icon\" aria-label=\"More actions\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/></svg></button>",
+      "css": ".ds-btn-icon { display: grid; place-items: center; width: 36px; height: 36px; border: none; border-radius: 8px; background: transparent; color: var(--color-ink-2, oklch(0.43 0.035 258)); cursor: pointer; transition: background-color 150ms, color 150ms; } .ds-btn-icon:hover { background: var(--color-sunken, oklch(0.962 0.009 250)); color: var(--color-ink, oklch(0.25 0.035 258)); } .ds-btn-icon:focus-visible { outline: 2px solid var(--color-accent, oklch(0.52 0.19 260)); outline-offset: 2px; }"
     },
     {
       "name": "Header Navigation",
       "kind": "nav",
-      "refersTo": "nav-tab-current",
-      "description": "Tabs on the dark green cover band; the current one is a white chip.",
-      "html": "<nav class=\"ds-band\"><a class=\"ds-tab\" aria-current=\"page\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20h9\"/><path d=\"M16.38 3.62a1 1 0 0 1 3 3L7.37 18.64a2 2 0 0 1-.86.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.86z\"/></svg>Write</a><a class=\"ds-tab\" href=\"#\">Settings</a><a class=\"ds-tab\" href=\"#\">Help</a></nav>",
-      "css": ".ds-band { display: flex; gap: 4px; padding: 12px 16px; background: oklch(0.34 0.055 162); } .ds-tab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; color: rgb(255 255 255 / 0.85); font-family: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; text-decoration: none; transition: background-color 150ms, color 150ms; } .ds-tab:hover { background: rgb(255 255 255 / 0.1); color: #fff; } .ds-tab[aria-current='page'] { background: #fff; color: oklch(0.34 0.055 162); } .ds-tab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }"
+      "refersTo": "nav-tab",
+      "description": "Write / Settings / Help tabs, then the profile button after a hairline divider.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-tab ds-nav-current\" href=\"#\">Write</a><a class=\"ds-nav-tab\" href=\"#\">Settings</a><a class=\"ds-nav-tab\" href=\"#\">Help</a><span class=\"ds-nav-divider\"></span><button class=\"ds-nav-profile\" aria-label=\"Profile\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 20a6 6 0 0 0-12 0\"/><circle cx=\"12\" cy=\"10\" r=\"4\"/><circle cx=\"12\" cy=\"12\" r=\"10\"/></svg></button></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: 4px; font-family: var(--font-sans, 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif); } .ds-nav-tab { padding: 8px 12px; border-radius: 8px; font-size: 0.875rem; font-weight: 500; color: var(--color-ink-2, oklch(0.43 0.035 258)); text-decoration: none; transition: background-color 150ms, color 150ms; } .ds-nav-tab:hover { background: var(--color-sunken, oklch(0.962 0.009 250)); color: var(--color-ink, oklch(0.25 0.035 258)); } .ds-nav-current, .ds-nav-current:hover { background: var(--color-accent-soft, oklch(0.955 0.025 258)); color: var(--color-accent-strong, oklch(0.45 0.19 262)); } .ds-nav-tab:focus-visible, .ds-nav-profile:focus-visible { outline: 2px solid var(--color-accent, oklch(0.52 0.19 260)); outline-offset: 2px; } .ds-nav-divider { width: 1px; height: 24px; margin: 0 4px; background: var(--color-line, oklch(0.905 0.013 252)); } .ds-nav-profile { display: grid; place-items: center; width: 36px; height: 36px; border: none; border-radius: 9999px; background: transparent; color: var(--color-ink-2, oklch(0.43 0.035 258)); cursor: pointer; } .ds-nav-profile:hover { background: var(--color-sunken, oklch(0.962 0.009 250)); color: var(--color-ink, oklch(0.25 0.035 258)); }"
+    },
+    {
+      "name": "Level Tabs",
+      "kind": "custom",
+      "refersTo": "level-tab",
+      "description": "One tab per AI level in the edited pane's title row; a straight blue underline on the open one, '+' on a level without a version, the hint in a tooltip.",
+      "html": "<div class=\"ds-levels\"><span class=\"ds-level ds-level-missing\">+ Minimal</span><span class=\"ds-level ds-level-current\">Medium</span><span class=\"ds-level-wrap\"><span class=\"ds-level\">Maximum</span><span class=\"ds-tooltip\" role=\"tooltip\">May reorganize and rewrite the text.</span></span></div>",
+      "css": ".ds-levels { display: flex; gap: 4px; font-family: var(--font-sans, 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif); padding-bottom: 56px; } .ds-level { display: inline-block; padding: 4px 10px; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; font-size: 0.875rem; font-weight: 600; color: var(--color-ink-2, oklch(0.43 0.035 258)); cursor: pointer; transition: color 150ms; } .ds-level:hover { color: var(--color-ink, oklch(0.25 0.035 258)); } .ds-level-current { color: var(--color-accent-strong, oklch(0.45 0.19 262)); border-bottom-color: var(--color-accent, oklch(0.52 0.19 260)); } .ds-level-missing { color: var(--color-ink-3, oklch(0.52 0.04 258)); } .ds-level-wrap { position: relative; } .ds-tooltip { position: absolute; top: 100%; right: 0; margin-top: 8px; width: 224px; padding: 8px 12px; border-radius: 8px; background: var(--color-ink, oklch(0.25 0.035 258)); color: #fff; font-size: 0.875rem; font-weight: 400; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1); }"
+    },
+    {
+      "name": "Text Pane",
+      "kind": "card",
+      "refersTo": "pane",
+      "description": "The Edited text sheet: white, hairline border, 16px corners, title row with the level tabs on the right.",
+      "html": "<section class=\"ds-pane\"><div class=\"ds-pane-head\"><h2>Edited text</h2><span class=\"ds-pane-tabs\">Minimal · <b>Medium</b> · Maximum</span></div><p class=\"ds-pane-text\">So I think the main point is that students need more time to write when they write in a second language.</p></section>",
+      "css": ".ds-pane { font-family: var(--font-sans, 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif); max-width: 560px; border: 1px solid var(--color-line, oklch(0.905 0.013 252)); border-radius: 16px; background: var(--color-surface, #fff); box-shadow: 0 1px 2px oklch(0.25 0.035 258 / 0.05); padding: 20px 32px 32px; } .ds-pane-head { display: flex; align-items: center; justify-content: space-between; } .ds-pane-head h2 { margin: 0; font-size: 0.875rem; font-weight: 600; color: var(--color-ink-2, oklch(0.43 0.035 258)); } .ds-pane-tabs { font-size: 0.875rem; color: var(--color-ink-2, oklch(0.43 0.035 258)); } .ds-pane-tabs b { color: var(--color-accent-strong, oklch(0.45 0.19 262)); } .ds-pane-text { margin: 12px 0 0; font-size: 1.25rem; line-height: 1.7; color: var(--color-ink, oklch(0.25 0.035 258)); max-width: 68ch; }"
+    },
+    {
+      "name": "Dock Menu",
+      "kind": "custom",
+      "refersTo": "menu",
+      "description": "The ⋯ menu with the secondary actions, opening upward from the dock.",
+      "html": "<ul class=\"ds-menu\" role=\"menu\"><li><button role=\"menuitem\">Undo</button></li><li><button role=\"menuitem\">Clear</button></li><li><button role=\"menuitem\">Copy text</button></li><li><button role=\"menuitem\" disabled>Download .txt</button></li></ul>",
+      "css": ".ds-menu { list-style: none; margin: 0; font-family: var(--font-sans, 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif); min-width: 208px; padding: 4px; border: 1px solid var(--color-line, oklch(0.905 0.013 252)); border-radius: 12px; background: var(--color-surface, #fff); box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); } .ds-menu button { width: 100%; text-align: left; padding: 8px 12px; border: none; border-radius: 8px; background: transparent; font: inherit; font-size: 0.875rem; font-weight: 500; color: var(--color-ink, oklch(0.25 0.035 258)); cursor: pointer; } .ds-menu button:hover { background: var(--color-sunken, oklch(0.962 0.009 250)); } .ds-menu button:focus-visible { outline: 2px solid var(--color-accent, oklch(0.52 0.19 260)); outline-offset: 2px; } .ds-menu button:disabled { color: var(--color-ink-3, oklch(0.52 0.04 258)); cursor: not-allowed; background: transparent; }"
+    },
+    {
+      "name": "Profile Drawer",
+      "kind": "custom",
+      "refersTo": "drawer",
+      "description": "Side drawer from the profile button: account options (disabled until login) and the app version at the bottom.",
+      "html": "<aside class=\"ds-drawer\"><header><b>Profile</b></header><p>You are not signed in.</p><button disabled>Sign in</button><button disabled>Create account</button><footer>WriteAloud v0.1.0</footer></aside>",
+      "css": ".ds-drawer { font-family: var(--font-sans, 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif); display: flex; flex-direction: column; width: 320px; height: 360px; border-left: 1px solid var(--color-line, oklch(0.905 0.013 252)); background: var(--color-surface, #fff); color: var(--color-ink, oklch(0.25 0.035 258)); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1); } .ds-drawer header { padding: 16px 20px; border-bottom: 1px solid var(--color-line, oklch(0.905 0.013 252)); } .ds-drawer p { margin: 0; padding: 20px 20px 8px; font-weight: 600; } .ds-drawer button { margin: 0 8px; padding: 10px 12px; text-align: left; border: none; border-radius: 8px; background: transparent; font: inherit; font-weight: 500; color: var(--color-ink-3, oklch(0.52 0.04 258)); cursor: not-allowed; } .ds-drawer footer { margin-top: auto; padding: 16px 20px; border-top: 1px solid var(--color-line, oklch(0.905 0.013 252)); font-size: 0.875rem; color: var(--color-ink-3, oklch(0.52 0.04 258)); }"
     },
     {
       "name": "Select",
       "kind": "input",
       "refersTo": "select",
-      "description": "Native select with its label above (language, test services).",
-      "html": "<label class=\"ds-field\">Site language<select class=\"ds-select\"><option>English</option><option lang=\"fr\">Français</option><option lang=\"pt\">Português</option></select></label>",
-      "css": ".ds-field { display: flex; flex-direction: column; gap: 8px; max-width: 20rem; color: oklch(0.24 0.03 160); font-family: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; } .ds-select { padding: 8px 12px; border: 1px solid oklch(0.77 0.03 155); border-radius: 8px; background: oklch(0.985 0.009 150); color: oklch(0.24 0.03 160); font-family: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif; font-size: 1rem; } .ds-select:focus-visible { outline: 2px solid oklch(0.47 0.08 158); outline-offset: 2px; }"
-    },
-    {
-      "name": "Choice Card",
-      "kind": "card",
-      "refersTo": "choice-card-selected",
-      "description": "Radio card in Settings → Appearance; selected gets the rule-green border and mint wash.",
-      "html": "<label class=\"ds-card\"><input type=\"radio\" name=\"look\" checked><span><strong>Steno pad</strong><small>A stenographer's notebook: green paper, the page split in two by one rule.</small></span></label>",
-      "css": ".ds-card { display: flex; gap: 16px; max-width: 22rem; padding: 16px; border: 1px solid oklch(0.88 0.022 152); border-radius: 12px; background: oklch(0.985 0.009 150); color: oklch(0.24 0.03 160); font-family: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: border-color 150ms; } .ds-card:hover { border-color: oklch(0.77 0.03 155); } .ds-card:has(input:checked) { border-color: oklch(0.47 0.08 158); background: oklch(0.925 0.035 152); } .ds-card input { accent-color: oklch(0.47 0.08 158); margin-top: 4px; } .ds-card span { display: flex; flex-direction: column; gap: 4px; } .ds-card small { color: oklch(0.39 0.03 160); font-size: 0.875rem; }"
-    },
-    {
-      "name": "The Pad",
-      "kind": "custom",
-      "refersTo": null,
-      "description": "Signature: column heads over a double rule, one full-height centre rule, said and edited on the same row.",
-      "html": "<div class=\"ds-pad\"><div class=\"ds-pad-heads\"><span>What you said</span><span></span><span class=\"ds-strong\">Edited text</span></div><div class=\"ds-pad-row\"><p class=\"ds-said\">So, uh, it was founded in 1903. It is one of the, the most important clubs.</p><span class=\"ds-rule\"></span><p class=\"ds-edited\">It was founded in 1903 and is one of the most important clubs.</p></div></div>",
-      "css": ".ds-pad { background: oklch(0.972 0.014 150); padding: 16px; font-family: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif; } .ds-pad-heads, .ds-pad-row { display: grid; grid-template-columns: minmax(0,1fr) 3rem minmax(0,1fr); } .ds-pad-heads { padding-bottom: 8px; border-bottom: 4px double oklch(0.47 0.08 158); font-size: 0.875rem; font-weight: 800; color: oklch(0.39 0.03 160); } .ds-strong { color: oklch(0.24 0.03 160); } .ds-rule { justify-self: center; width: 2px; background: oklch(0.47 0.08 158); } .ds-said { margin: 20px 0 32px; font-size: 1rem; line-height: 1.625; color: oklch(0.39 0.03 160); } .ds-edited { margin: 20px 0 32px; font-size: 1.25rem; line-height: 1.7; color: oklch(0.24 0.03 160); }"
+      "description": "Settings selects: site language, test providers.",
+      "html": "<label class=\"ds-field\">Site language<select class=\"ds-select\"><option>English</option><option>Français</option><option>Português</option></select></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 8px; max-width: 320px; font-family: var(--font-sans, 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif); font-size: 0.875rem; font-weight: 500; color: var(--color-ink, oklch(0.25 0.035 258)); } .ds-select { padding: 8px 12px; border: 1px solid var(--color-line-strong, oklch(0.82 0.018 252)); border-radius: 8px; background: var(--color-surface, #fff); font: inherit; font-size: 1rem; font-weight: 400; color: var(--color-ink, oklch(0.25 0.035 258)); } .ds-select:focus-visible { outline: 2px solid var(--color-accent, oklch(0.52 0.19 260)); outline-offset: 2px; }"
     }
   ],
   "narrative": {
-    "northStar": "The Stenographer's Pad",
-    "overview": "WriteAloud is a stenographer's notebook. One green rule splits the page in two: what the person said goes on the left, and the written version it became goes on the right, on the same row. Everything else serves that one move. The paper is a pale green tint, the cover is a dark green band across the top, the ink is a near-black green, and nothing wraps the text in boxes or cards. The page *is* the interface.\n\nThe tool is used to write, often by people working in their second language, sometimes on a projector in a live demo. So it is calm and legible before it is expressive. Type is Atkinson Hyperlegible Next everywhere, at generous sizes and line heights. The only loud object is the large red microphone at the bottom, sitting right under the rule. While someone speaks, the text arriving on the page is the only motion that matters.\n\nIt deliberately rejects the grey SaaS split pane: two bordered boxes side by side, a blue accent, soft card shadows. That was the first draft, and it is still selectable as **Classic** (see Colors → Classic), but it is not the system.",
+    "northStar": "The Quiet Desk",
+    "overview": "WriteAloud is a calm writing desk with two sheets on it: on the left, what the person said; on the right, the written version it became. The page is a cool, almost white paper; the two sheets are white panes with a hairline edge; the ink is a deep blue-grey. One blue marks what is selected or can be pressed, and one red marks recording. Nothing else competes with the text.\n\nThe tool is used to write, often by people working in their second language, sometimes on a projector in a live demo. So it is legible before it is expressive. Type is Atkinson Hyperlegible Next everywhere, at generous sizes and line heights. The loudest object is the red microphone at the bottom centre; everything that is not writing, recording or reading the result is one click away rather than on screen (secondary actions in a \"⋯\" menu, account options in a side drawer, the level hints in tooltips).",
     "keyCharacteristics": [
-      "One full-height vertical rule (2px, Pad Rule Green) divides the page, under a double rule at the column heads.",
-      "Each recording is one row: the spoken words line up with the paragraph they produced.",
-      "Flat paper: no cards and no pane shadows. Depth comes only from the header band and the dock's hairline.",
-      "Three inks for three levels of voice: the written text, what was said, and the margin notes.",
-      "Red means recording, and nothing else."
+      "Two panes, always in the same order: What you said (left, muted, 2/5) and Edited text (right, white, 3/5).",
+      "The edited pane carries its versions: one tab per AI level, in its title row, aligned right.",
+      "One blue accent for selection and primary actions; red only for recording.",
+      "A short, quiet chrome: a header with the logo and nav, a slim dock with the mic, no footer."
     ],
     "rules": [
       {
         "name": "The One Red Rule",
-        "body": "Saturated red belongs to recording: the mic, \"Listening\" and the volume bars. Errors use the muted danger tones; nothing decorative is ever red.",
+        "body": "Saturated red belongs to recording: the mic, \"Listening\" and the volume bars. Errors use the muted danger tones; nothing decorative is red.",
         "section": "colors"
       },
       {
-        "name": "The Steno First Rule",
-        "body": "New screens are designed in Steno. They must still work in Classic because they share tokens, but they are never designed from it.",
+        "name": "The One Blue Rule",
+        "body": "Blue means \"selected\" or \"the thing to press\". It is never decoration.",
         "section": "colors"
       },
       {
         "name": "The Written Text Is Biggest Rule",
-        "body": "On the writing screen, nothing outranks the edited text in size except the empty-state prompt. Labels and chrome stay at 0.875rem.",
+        "body": "On the writing screen nothing outranks the edited text in size except the empty-state prompt.",
         "section": "typography"
-      },
-      {
-        "name": "The Same Row Rule",
-        "body": "Each recording is one row. The words someone said always sit at the height of the paragraph they became; nothing reflows one column independently of the other.",
-        "section": "layout"
-      },
-      {
-        "name": "The Flat Paper Rule",
-        "body": "Only the microphone casts a shadow. Anything else that seems to need one gets a hairline or a tonal step instead.",
-        "section": "elevation"
       }
     ],
     "dos": [
-      "Do keep one vertical rule (2px, Pad Rule Green) as the only divider between what was said and what was written, running the full height of the page.",
-      "Do align each recording's spoken words with its edited paragraph on the same row.",
-      "Do set the edited text larger than everything else on the writing screen (1.25rem, line height 1.7, max 68ch from 1024px).",
-      "Do use the three inks for three voices: Green-Black for written text, Faded for what was said, Margin for notes and placeholders.",
-      "Do keep transitions at 150ms on color only, and honor `prefers-reduced-motion` (every animation and transition is cut to 0.01ms).",
-      "Do design new screens in Steno and check them in Classic."
+      "**Do** keep What you said on the left and Edited text on the right, at every size.",
+      "**Do** keep the edited text the largest running text (1.25rem, line height 1.7, max 68ch from 1024px).",
+      "**Do** put secondary actions behind one click (menu, drawer, tooltip) rather than adding buttons around the text.",
+      "**Do** keep transitions at 150ms on color and opacity only, and honor `prefers-reduced-motion`."
     ],
     "donts": [
-      "Don't put the text in bordered boxes, cards or panes with shadows. That is the grey SaaS split pane this system replaced.",
-      "Don't use saturated red for anything but recording (mic, \"Listening\", volume bars); errors use the muted danger tones.",
-      "Don't add a second typeface; hierarchy comes from Atkinson Hyperlegible Next's size and weight.",
-      "Don't show raw, not-yet-edited words in the edited column; they stay on the said side, and the edited side gets the muted \"Listening…\" line.",
-      "Don't add shadows other than the dock hairline and the mic's glow."
+      "**Don't** use saturated red for anything but recording.",
+      "**Don't** add a second typeface or a second accent color.",
+      "**Don't** show raw, not-yet-edited words in the edited pane; the muted \"Listening…\" line says they are coming.",
+      "**Don't** add a footer or tagline back; the header and the dock are the whole chrome."
     ]
   }
 }

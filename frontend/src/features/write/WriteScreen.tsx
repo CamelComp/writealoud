@@ -6,10 +6,11 @@ import { useDictation } from '../dictation/useDictation'
 import { useSilenceStop } from '../dictation/useSilenceStop'
 import { SILENCE } from '../../lib/config'
 import type { ProviderChoice } from '../settings/useTestProviders'
-import { LevelPicker } from './LevelPicker'
+import { LevelTabs, MissingVersion } from './LevelTabs'
 import { RecordDock, type CopyNotice } from './RecordDock'
 import { TextPanes } from './TextPanes'
-import { joinText, useDocumentDraft } from './useDocumentDraft'
+import { isComplete, joinText, useDocumentDraft } from './useDocumentDraft'
+import { useVersionFill } from './useVersionFill'
 
 // The writing screen (tasks 29–31): choose a level, dictate, watch the text being edited, record
 // again to add more. Flow and states: .impeccable/surfaces/frontend-src-features-write-writescreen-tsx.md
@@ -47,8 +48,18 @@ export function WriteScreen({ providers }: { providers: ProviderChoice }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [toggle])
 
-  const editedText = joinText(draft.segments, (s) => s.aiText)
-  const lastLevel = draft.segments.at(-1)?.level ?? null
+  // Versions (one tab per level): the open tab is the version on screen and the next recording's
+  // level. Missing texts of the versions the person has are filled in the background.
+  const versions = useVersionFill({
+    segments: draft.segments,
+    levels: draft.levels,
+    llm: providers.llm,
+    onText: draft.setVersion,
+  })
+  const hasText = draft.segments.length > 0
+  const hasVersion = draft.levels.includes(level)
+  const generating = hasVersion && !isComplete(draft.segments, level) && !versions.failed
+  const editedText = joinText(draft.segments, (s) => s.versions[level] ?? '')
 
   const flash = (message: CopyNotice) => {
     setNotice(message)
@@ -59,13 +70,6 @@ export function WriteScreen({ providers }: { providers: ProviderChoice }) {
     <main id="write-main" className="flex min-h-0 flex-1 flex-col">
       <h1 className="sr-only">{t.write.title}</h1>
       <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-4 px-4 pt-4 pb-4 sm:px-6 lg:gap-5 lg:pt-6">
-        <LevelPicker
-          level={level}
-          onChange={setLevel}
-          locked={status !== 'idle'}
-          reeditFrom={lastLevel !== null && lastLevel !== level ? lastLevel : null}
-        />
-
         {dictation.error && (
           <p
             role="alert"
@@ -75,6 +79,23 @@ export function WriteScreen({ providers }: { providers: ProviderChoice }) {
             {/* An error code newer than this page falls back to the generic text. */}
             <span>{t.errors[dictation.error] ?? t.errors.internal}</span>
           </p>
+        )}
+
+        {versions.failed && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-danger-ink"
+          >
+            <CircleAlert aria-hidden className="size-5 shrink-0" />
+            <p className="flex-1">{t.levelPicker.generateFailed}</p>
+            <button
+              type="button"
+              onClick={versions.retry}
+              className="rounded-xl border border-danger-line bg-surface px-4 py-2 text-sm font-semibold text-danger-ink transition-colors duration-150 hover:bg-danger-soft"
+            >
+              {t.levelPicker.retry}
+            </button>
+          </div>
         )}
 
         {silence.stopsInS !== null && (
@@ -116,6 +137,21 @@ export function WriteScreen({ providers }: { providers: ProviderChoice }) {
             edited: dictation.edit?.text ?? '',
             editedThrough: dictation.edit?.through_index ?? -1,
           }}
+          level={level}
+          generating={generating}
+          levelTabs={
+            <LevelTabs
+              level={level}
+              onChange={setLevel}
+              locked={status !== 'idle'}
+              hasVersion={hasText ? (option) => draft.levels.includes(option) : null}
+            />
+          }
+          editedOverride={
+            status === 'idle' && hasText && !hasVersion ? (
+              <MissingVersion level={level} onGenerate={() => draft.addLevel(level)} />
+            ) : null
+          }
         />
       </div>
 

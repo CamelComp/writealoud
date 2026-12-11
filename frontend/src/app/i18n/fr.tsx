@@ -7,16 +7,22 @@ export const fr: Messages = {
 
   header: {
     home: 'WriteAloud, aller à Écrire',
-    tagline: 'Vous parlez. Vous restez l’auteur.',
     nav: 'Principal',
     write: 'Écrire',
     settings: 'Paramètres',
     help: 'Aide',
+    profile: 'Profil',
   },
 
-  footer: {
-    tagline: 'L’IA améliore la langue. Les idées viennent de vous.',
-    motto: 'Votre voix. Vos mots.',
+  profile: {
+    title: 'Profil',
+    close: 'Fermer',
+    signedOut: 'Vous n’êtes pas connecté.',
+    soon: 'Les comptes arrivent bientôt. D’ici là, votre texte reste dans ce navigateur.',
+    signIn: 'Se connecter',
+    createAccount: 'Créer un compte',
+    documents: 'Mes documents',
+    version: (version) => `WriteAloud v${version}`,
   },
 
   settings: {
@@ -24,19 +30,6 @@ export const fr: Messages = {
     savedHere: 'Enregistré dans ce navigateur uniquement.',
     language: 'Langue',
     languageLabel: 'Langue du site',
-    appearance: 'Apparence',
-    looks: {
-      steno: {
-        name: 'Bloc sténo',
-        description:
-          'Le carnet d’un sténographe\u00a0: papier vert, la page coupée en deux par un trait.',
-      },
-      classic: {
-        name: 'Classique',
-        description:
-          'Le premier design\u00a0: en-tête blanc, touches de bleu, deux cadres côte à côte.',
-      },
-    },
     testServices: 'Services de test',
     testServicesIntro:
       'Réservé au développement et à l’équipe de recherche. Les participants utilisent toujours les services par défaut, pour que tous ceux d’une même étude aient les mêmes.',
@@ -93,17 +86,13 @@ export const fr: Messages = {
   },
 
   levelPicker: {
-    legend: 'À quel point l’IA peut-elle modifier votre texte\u00a0?',
-    aiChanges: 'Modifs de l’IA',
-    during: (level) => (
-      <>
-        <span className="font-semibold text-ink">{level}</span> pendant cet enregistrement.
-      </>
-    ),
-    appliesNext: (level) =>
-      `S’applique au prochain enregistrement. Votre texte actuel est au niveau ${level}.`,
-    reedit: (level) => `Réviser au niveau ${level}`,
-    comingSoon: 'Bientôt disponible',
+    legend: 'Niveau de l’IA',
+    notYet: (level) => `La version ${level} n’existe pas encore.`,
+    generate: (level) => `Générer la version ${level}`,
+    generateHint: 'Faite à partir de ce que vous avez dit. Vos autres versions ne changent pas.',
+    generating: (level) => `Rédaction de la version ${level}…`,
+    generateFailed: 'Cette version n’a pas pu être générée.',
+    retry: 'Réessayer',
   },
 
   write: {
@@ -128,6 +117,7 @@ export const fr: Messages = {
   },
 
   dock: {
+    more: 'Plus d’actions',
     undo: 'Annuler',
     undoClear: 'Annuler l’effacement',
     undoRecording: 'Annuler le dernier enregistrement',

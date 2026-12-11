@@ -13,16 +13,22 @@ export const en = {
 
   header: {
     home: 'WriteAloud, go to Write',
-    tagline: 'You speak. You remain the author.',
     nav: 'Main',
     write: 'Write',
     settings: 'Settings',
     help: 'Help',
+    profile: 'Profile',
   },
 
-  footer: {
-    tagline: 'AI improves the language. You provide the ideas.',
-    motto: 'Your speech. Your words.',
+  profile: {
+    title: 'Profile',
+    close: 'Close',
+    signedOut: 'You are not signed in.',
+    soon: 'Accounts are coming soon. Until then, your text stays in this browser.',
+    signIn: 'Sign in',
+    createAccount: 'Create account',
+    documents: 'My documents',
+    version: (version: string) => `WriteAloud v${version}`,
   },
 
   settings: {
@@ -30,17 +36,6 @@ export const en = {
     savedHere: 'Saved in this browser only.',
     language: 'Language',
     languageLabel: 'Site language',
-    appearance: 'Appearance',
-    looks: {
-      steno: {
-        name: 'Steno pad',
-        description: "A stenographer's notebook: green paper, the page split in two by one rule.",
-      },
-      classic: {
-        name: 'Classic',
-        description: 'The first design: white header, blue accents, two side-by-side boxes.',
-      },
-    },
     testServices: 'Test services',
     testServicesIntro:
       'For development and the research team only. Participants always use the default services, so everyone in a study gets the same ones.',
@@ -97,16 +92,13 @@ export const en = {
   },
 
   levelPicker: {
-    legend: 'How much may the AI change your text?',
-    aiChanges: 'AI changes',
-    during: (level: string): ReactNode => (
-      <>
-        <span className="font-semibold text-ink">{level}</span> during this recording.
-      </>
-    ),
-    appliesNext: (level: string) => `Applies to your next recording. Your text so far is ${level}.`,
-    reedit: (level: string) => `Re-edit with ${level}`,
-    comingSoon: 'Coming soon',
+    legend: 'AI level',
+    notYet: (level: string) => `There is no ${level} version yet.`,
+    generate: (level: string) => `Generate ${level} version`,
+    generateHint: 'Made from what you said. Your other versions stay as they are.',
+    generating: (level: string) => `Writing the ${level} version…`,
+    generateFailed: 'This version could not be generated.',
+    retry: 'Try again',
   },
 
   write: {
@@ -130,6 +122,7 @@ export const en = {
   },
 
   dock: {
+    more: 'More actions',
     undo: 'Undo',
     undoClear: 'Undo clear',
     undoRecording: 'Undo last recording',

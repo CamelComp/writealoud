@@ -29,8 +29,8 @@ speaking, without help, and recognizing every idea in it as their own.
 Other dictation tools either type exactly what was said or rewrite freely. WriteAloud makes the
 amount of AI intervention an explicit, visible choice (three levels), never adds or drops
 information, and keeps the original speech side by side with the edited text so the person (and the
-research team) can always see what the AI changed. Tagline from the design reference: "You speak.
-You remain the author." Footer line: "AI improves the language. You provide the ideas."
+research team) can always see what the AI changed. The same text can be read at more than one level
+(one tab per level), so the person can compare what each level did to their words.
 
 ## Operating Context
 
@@ -54,7 +54,8 @@ You remain the author." Footer line: "AI improves the language. You provide the 
 ## Capabilities and Constraints
 
 - Working today: live dictation over WebSocket, live transcript, incremental re-editing at the 3
-  levels, a provisional test screen with provider selectors.
+  levels, versions of the same text at other levels (`POST /edit`), interface in English, French
+  and Portuguese, a test-only provider selector in Settings.
 - In scope, not built yet: documents (create, reopen, export as copy/.txt, maybe .docx), manual
   editing with a way back to the AI version, listening to the text (TTS), text styles and formats,
   style from an example text, login, consent, researcher view with CSV export.
@@ -67,8 +68,9 @@ You remain the author." Footer line: "AI improves the language. You provide the 
 
 ## Brand Commitments
 
-- Name **WriteAloud**, tagline **"You speak. You remain the author."**, footer line **"AI improves
-  the language. You provide the ideas."**
+- Name **WriteAloud**, shown with the sound-wave mark and no tagline. The design reference's tagline
+  ("You speak. You remain the author.") and footer line were removed from the screens by João on
+  2026-12-11; they may still serve as copy elsewhere (help, demo).
 - Binding visual reference chosen by João: `docs/design/reference/write-mockup.jpeg`. Use it for
   layout, hierarchy and tone (light, calm, academic, plenty of white space, one blue accent, a large
   red microphone button centered at the bottom), not as a pixel copy. Where it conflicts with

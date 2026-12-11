@@ -96,7 +96,7 @@ Must be the first message. Audio sent before `start` is a protocol error.
 | `audio`       | object          | Must match section 3. Present so a future format can be negotiated. |
 
 Level, style and language are fixed for the whole session. Changing them on text that was already
-dictated is a separate REST call (re-edit, task 27), not part of this protocol.
+dictated is a separate REST call (`POST /edit`, task 27, section 10), not part of this protocol.
 
 ### 4.2 Audio (binary frame)
 
@@ -345,7 +345,28 @@ scripted transcript at speaking pace (a partial every ~300 ms of audio received,
 few seconds). With `LLM_ENABLED=fake` the editor capitalizes and punctuates the text without
 calling any API. Together they let the whole flow run with no API keys and no cost.
 
-## 10. Open points
+## 10. Re-editing without audio: `POST /edit`
+
+The writing screen keeps the text of each recording at every level the person has (one tab per
+level). To make a level that doesn't exist yet, and to bring a new recording to the levels it wasn't
+recorded at, it sends each recording's transcript again, as the session sends it to the LLM: the
+finals joined with line breaks. One request per recording; nothing is stored (until task 36).
+
+```
+POST /edit
+{"text": "so i think uh the the point
+and that is all", "level": 3, "language": "en",
+ "style": null, "llm": null}
+
+200 {"text": "So I think the point. And that is all.", "llm": "fake", "model": "fake",
+     "prompt_version": "en/level-3.fake", "latency_ms": 310}
+```
+
+`text` is 1 to 20,000 characters, `level` 1 to 3, `llm` follows the same rules as in `start`.
+Errors: `422` for an invalid body, `400 {"detail": "bad_message"}` for an unknown or disabled
+provider, `502 {"detail": "llm_unavailable"}` when the model fails.
+
+## 11. Open points
 
 | Point | Decided in |
 | ----- | ---------- |

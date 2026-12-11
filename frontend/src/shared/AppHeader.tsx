@@ -1,8 +1,9 @@
-import { CircleHelp, PenLine, Settings } from 'lucide-react'
+import { CircleHelp, CircleUserRound, PenLine, Settings } from 'lucide-react'
+import { useState } from 'react'
 import { useT } from '../app/i18n'
-import { useLook } from '../app/look'
 import type { Route } from '../app/useHashRoute'
 import { LogoMark } from './Logo'
+import { ProfileDrawer } from './ProfileDrawer'
 
 const NAV: { route: Route; Icon: typeof PenLine }[] = [
   { route: 'write', Icon: PenLine },
@@ -10,47 +11,23 @@ const NAV: { route: Route; Icon: typeof PenLine }[] = [
   { route: 'help', Icon: CircleHelp },
 ]
 
-// Classes per look. Classic is the first draft, kept as it was; Steno is the notebook's dark green
-// cover.
-const STYLE = {
-  classic: {
-    header: 'border-b border-line bg-surface',
-    brand: 'text-ink',
-    tagline: 'text-ink-2',
-    title: 'font-bold',
-    current: 'bg-accent-soft text-accent-strong',
-    other: 'text-ink-2 hover:bg-sunken hover:text-ink',
-    focus: '',
-  },
-  steno: {
-    header: 'bg-band text-white',
-    brand: 'text-white',
-    tagline: 'text-white/80',
-    title: 'font-bold',
-    current: 'bg-white text-band',
-    other: 'text-white/85 hover:bg-white/10 hover:text-white',
-    focus: 'focus-visible:outline-white',
-  },
-}
+const ITEM =
+  'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium no-underline transition-colors duration-150'
 
 export function AppHeader({ route }: { route: Route }) {
-  const look = useLook()
   const t = useT()
-  const s = STYLE[look]
+  const [profileOpen, setProfileOpen] = useState(false)
 
   return (
-    <header className={s.header}>
+    <header className="border-b border-line bg-surface">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-6 lg:py-4">
         <a
           href="#/write"
-          className={`flex items-center gap-3 rounded-md no-underline ${s.brand} ${s.focus}`}
+          className="flex items-center gap-3 rounded-md text-ink no-underline"
           aria-label={t.header.home}
         >
-          <LogoMark className={`h-7 w-8 ${look === 'steno' ? 'text-white' : 'text-accent'}`} />
-          <span className="flex flex-col leading-tight">
-            <span className={`text-xl tracking-tight ${s.title}`}>WriteAloud</span>
-            <span className={`hidden text-sm sm:block ${s.tagline}`}>{t.header.tagline}</span>
-          </span>
+          <LogoMark className="h-7 w-8 text-accent" />
+          <span className="text-xl leading-none font-bold tracking-tight">WriteAloud</span>
         </a>
 
         <nav aria-label={t.header.nav}>
@@ -62,9 +39,11 @@ export function AppHeader({ route }: { route: Route }) {
                   <a
                     href={`#/${target}`}
                     aria-current={current ? 'page' : undefined}
-                    className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium no-underline transition-colors duration-150 ${
-                      current ? s.current : s.other
-                    } ${s.focus}`}
+                    className={`${ITEM} ${
+                      current
+                        ? 'bg-accent-soft text-accent-strong'
+                        : 'text-ink-2 hover:bg-sunken hover:text-ink'
+                    }`}
                   >
                     <Icon aria-hidden className="size-4" strokeWidth={2} />
                     <span>{t.header[target]}</span>
@@ -72,9 +51,23 @@ export function AppHeader({ route }: { route: Route }) {
                 </li>
               )
             })}
+            <li className="ml-1 border-l border-line pl-2">
+              <button
+                type="button"
+                onClick={() => setProfileOpen(true)}
+                aria-haspopup="dialog"
+                aria-expanded={profileOpen}
+                aria-label={t.header.profile}
+                title={t.header.profile}
+                className="grid size-9 place-items-center rounded-full text-ink-2 transition-colors duration-150 hover:bg-sunken hover:text-ink"
+              >
+                <CircleUserRound aria-hidden className="size-6" strokeWidth={1.75} />
+              </button>
+            </li>
           </ul>
         </nav>
       </div>
+      <ProfileDrawer open={profileOpen} onClose={() => setProfileOpen(false)} />
     </header>
   )
 }

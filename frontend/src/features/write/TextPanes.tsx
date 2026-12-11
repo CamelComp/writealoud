@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useT } from '../../app/i18n'
-import { useLook } from '../../app/look'
 import { liveNote, useFollowScroll, type LiveText } from './liveText'
-import { StenoPage } from './StenoPanes'
 import { Paragraphs } from './Paragraphs'
+import type { Level } from '../dictation/protocol'
 import type { Segment } from './useDocumentDraft'
 import { useMediaQuery } from './useMediaQuery'
 
@@ -11,12 +10,27 @@ export type { LiveText }
 
 type Pane = 'edited' | 'original'
 
-export function TextPanes({ segments, live }: { segments: Segment[]; live: LiveText }) {
+export function TextPanes({
+  segments,
+  live,
+  level,
+  generating,
+  levelTabs,
+  editedOverride,
+}: {
+  segments: Segment[]
+  live: LiveText
+  /** The version on screen. */
+  level: Level
+  /** That version is still being written for some recordings. */
+  generating: boolean
+  /** The level tabs, in the edited pane's title row. */
+  levelTabs: ReactNode
+  /** Shown in place of the edited text, when the open level has no version yet. */
+  editedOverride: ReactNode | null
+}) {
   const narrow = useMediaQuery('(max-width: 767px)')
-  const look = useLook()
   const t = useT()
-  // Steno is one page split by a rule; Classic has two boxes.
-  const steno = look === 'steno'
   const [tab, setTab] = useState<Pane>('edited')
   const [unseen, setUnseen] = useState(false)
   const originalLength = segments.length + live.finals.length + live.partial.length
@@ -28,10 +42,10 @@ export function TextPanes({ segments, live }: { segments: Segment[]; live: LiveT
     lastLength.current = originalLength
   }, [originalLength, narrow, tab])
 
-  const editedPane = <EditedText segments={segments} live={live} />
+  const editedPane = editedOverride ?? (
+    <EditedText segments={segments} live={live} level={level} generating={generating} />
+  )
   const originalPane = <OriginalText segments={segments} live={live} />
-
-  if (!narrow && steno) return <StenoPage segments={segments} live={live} view="both" />
 
   if (!narrow) {
     return (
@@ -40,7 +54,12 @@ export function TextPanes({ segments, live }: { segments: Segment[]; live: LiveT
         <PaneFrame title={t.panes.said} id="pane-original" className="col-span-2" muted>
           {originalPane}
         </PaneFrame>
-        <PaneFrame title={t.panes.edited} id="pane-edited" className="col-span-3">
+        <PaneFrame
+          title={t.panes.edited}
+          id="pane-edited"
+          className="col-span-3"
+          headerEnd={levelTabs}
+        >
           {editedPane}
         </PaneFrame>
       </div>
@@ -88,28 +107,16 @@ export function TextPanes({ segments, live }: { segments: Segment[]; live: LiveT
           </button>
         ))}
       </div>
-      {steno ? (
-        <div className="mt-3 flex min-h-0 flex-1 flex-col">
-          <StenoPage
-            segments={segments}
-            live={live}
-            view={tab}
-            id={`pane-${tab}`}
-            role="tabpanel"
-            labelledBy={`tab-${tab}`}
-          />
-        </div>
-      ) : (
-        <PaneFrame
-          id={`pane-${tab}`}
-          role="tabpanel"
-          labelledBy={`tab-${tab}`}
-          className="mt-3 flex-1"
-          muted={tab === 'original'}
-        >
-          {tab === 'edited' ? editedPane : originalPane}
-        </PaneFrame>
-      )}
+      <PaneFrame
+        id={`pane-${tab}`}
+        role="tabpanel"
+        labelledBy={`tab-${tab}`}
+        className="mt-3 flex-1"
+        muted={tab === 'original'}
+        headerEnd={tab === 'edited' ? levelTabs : undefined}
+      >
+        {tab === 'edited' ? editedPane : originalPane}
+      </PaneFrame>
     </div>
   )
 }
@@ -121,6 +128,7 @@ function PaneFrame({
   labelledBy,
   className = '',
   muted = false,
+  headerEnd,
   children,
 }: {
   title?: string
@@ -129,6 +137,8 @@ function PaneFrame({
   labelledBy?: string
   className?: string
   muted?: boolean
+  /** Controls at the right end of the title row. */
+  headerEnd?: ReactNode
   children: ReactNode
 }) {
   const scroller = useFollowScroll<HTMLDivElement>()
@@ -142,13 +152,15 @@ function PaneFrame({
         muted ? 'bg-sunken/60' : 'bg-surface shadow-(--shadow-pane)'
       } ${className}`}
     >
-      {title && (
-        <h2
-          id={`${id}-title`}
-          className="px-6 pt-5 text-sm font-semibold text-ink-2 lg:px-8 lg:pt-6"
-        >
-          {title}
-        </h2>
+      {(title || headerEnd) && (
+        <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 pt-4 lg:px-8 lg:pt-5">
+          {title && (
+            <h2 id={`${id}-title`} className="text-sm font-semibold text-ink-2">
+              {title}
+            </h2>
+          )}
+          {headerEnd && <div className="ml-auto">{headerEnd}</div>}
+        </div>
       )}
       <div
         ref={scroller}
@@ -161,7 +173,17 @@ function PaneFrame({
   )
 }
 
-function EditedText({ segments, live }: { segments: Segment[]; live: LiveText }) {
+function EditedText({
+  segments,
+  live,
+  level,
+  generating,
+}: {
+  segments: Segment[]
+  live: LiveText
+  level: Level
+  generating: boolean
+}) {
   const t = useT()
   const recording = live.status !== 'idle'
 
@@ -178,10 +200,16 @@ function EditedText({ segments, live }: { segments: Segment[]; live: LiveText })
     <div className="flex max-w-[68ch] flex-col gap-5 text-lg leading-[1.7] text-ink lg:text-xl lg:leading-[1.7]">
       {segments.map((segment) => (
         <div key={segment.id} className="flex flex-col gap-5">
-          <Paragraphs text={segment.aiText} />
+          <Paragraphs text={segment.versions[level] ?? ''} />
           {segment.incomplete && <p className="text-sm text-ink-3">{t.panes.dropped}</p>}
         </div>
       ))}
+
+      {generating && (
+        <p role="status" className="text-sm text-ink-3 italic">
+          {t.levelPicker.generating(t.levels[level].name)}
+        </p>
+      )}
 
       {recording && (
         <div className="flex flex-col gap-5">

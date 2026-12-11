@@ -93,6 +93,8 @@ uv run uvicorn app.main:app --reload        # http://localhost:8000/health
 - `GET /health`: `{"status": "ok", "version": "..."}`
 - `WS /ws/dictation`: live dictation, see [`docs/dictation-protocol.md`](docs/dictation-protocol.md).
   With the default `ASR_ENABLED=fake` and `LLM_ENABLED=fake` it runs without API keys.
+- `POST /edit`: edit a transcript again at another level, without audio (the writing screen's
+  versions); see the protocol's section 10.
 - Interactive docs: http://localhost:8000/docs
 
 ```bash
