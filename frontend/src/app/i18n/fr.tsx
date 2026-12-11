@@ -117,7 +117,9 @@ export const fr: Messages = {
   },
 
   dock: {
-    more: 'Plus d’actions',
+    clearConfirm: 'Effacer tout le texte\u00a0?',
+    clearConfirmYes: 'Effacer',
+    cancel: 'Annuler',
     undo: 'Annuler',
     undoClear: 'Annuler l’effacement',
     undoRecording: 'Annuler le dernier enregistrement',

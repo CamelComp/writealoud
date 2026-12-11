@@ -146,7 +146,7 @@ components:
 
 WriteAloud is a calm writing desk with two sheets on it: on the left, what the person said; on the right, the written version it became. The page is a cool, almost white paper; the two sheets are white panes with a hairline edge; the ink is a deep blue-grey. One blue marks what is selected or can be pressed, and one red marks recording. Nothing else competes with the text.
 
-The tool is used to write, often by people working in their second language, sometimes on a projector in a live demo. So it is legible before it is expressive. Type is Atkinson Hyperlegible Next everywhere, at generous sizes and line heights. The loudest object is the red microphone at the bottom centre; everything that is not writing, recording or reading the result is one click away rather than on screen (secondary actions in a "⋯" menu, account options in a side drawer, the level hints in tooltips).
+The tool is used to write, often by people working in their second language, sometimes on a projector in a live demo. So it is legible before it is expressive. Type is Atkinson Hyperlegible Next everywhere, at generous sizes and line heights. The loudest object is the red microphone at the bottom centre; everything that is not writing, recording or reading the result is one click away rather than on screen (text actions appear on the dock only once there is text, account options in a side drawer, the level hints in tooltips).
 
 **Key Characteristics:**
 - Two panes, always in the same order: What you said (left, muted, 2/5) and Edited text (right, white, 3/5).
@@ -207,7 +207,7 @@ The writing screen is a full-height column: header, optional alerts, the two pan
 - **Header:** logo + wordmark on the left; nav (Write, Settings, Help) and, after a hairline divider, the profile button on the right.
 - **Panes (≥768px):** a 5-column grid, What you said spanning 2 and Edited text 3, 20px apart. Each pane has a title row (title left; in the edited pane, the level tabs right) and its own scroll area.
 - **Phone (<768px):** a tab bar "What you said" / "Edited" (Edited open by default, a dot on the other tab when it changes) and one pane. The level tabs sit in the edited pane's title row.
-- **Dock:** a slim three-part grid: empty left, the mic with its status centred, the copy notice and the "⋯" menu right.
+- **Dock:** a slim three-part grid: Undo and Clear left, the mic with its status centred, the copy notice, Copy and Download right; the sides stay empty until there is text.
 - **No footer.** The app version is at the bottom of the profile drawer.
 
 ## Elevation & Depth

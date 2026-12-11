@@ -31,9 +31,11 @@ while keeping authorship. Researchers use the same screen in the live CALICO 202
    tab per level, never two of the same. The open tab is the version on screen and the level of the
    next recording; a new recording is then also edited at every other level the person has, so all
    versions stay complete.
-7. Actions, in the dock's "⋯" menu: Undo (last recording or clear; a generated version is not undone
-   on its own), Clear (undoable, no confirm dialog), Copy text, Download .txt (both act on the open
-   version).
+7. Actions, on the dock, shown only once there is text (none in the empty state): on the left Undo
+   (last recording or clear; a generated version is not undone on its own) and Clear (asks to confirm
+   in a small popover, and stays undoable; after a Clear only its Undo remains), on the right Copy
+   text and Download .txt (both act on the open version). Icons only below 1024 px, icon and label
+   above.
 
 ## States
 - **Empty**: no text yet; the edited pane teaches the flow in one or two lines, the mic is the obvious
@@ -53,8 +55,8 @@ while keeping authorship. Researchers use the same screen in the live CALICO 202
   that opens a side drawer with the account options for when login exists and the app version), two
   panes side by side, always What you said on the left (secondary, muted, 2/5) and Edited text on the
   right (primary, 3/5), the level tabs right-aligned in the Edited text title row. Bottom dock: slim,
-  the red mic centred with status and timer, and a "⋯" menu on the right with Undo / Clear / Copy
-  text / Download .txt. No footer.
+  Undo / Clear on the left, the red mic centred with status and timer, Copy text / Download
+  .txt on the right. No footer.
 - Phone (< 768 px): tabs "What you said" / "Edited" (same order as desktop), Edited open by default, a dot on the other tab
   when it changes; the level tabs in the Edited pane's title row; dock fixed at the bottom.
 - Settings holds the site language and the test-only ASR/LLM selectors and backend status

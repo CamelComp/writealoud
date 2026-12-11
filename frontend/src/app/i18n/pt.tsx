@@ -114,7 +114,9 @@ export const pt: Messages = {
   },
 
   dock: {
-    more: 'Mais ações',
+    clearConfirm: 'Limpar todo o texto?',
+    clearConfirmYes: 'Limpar',
+    cancel: 'Cancelar',
     undo: 'Desfazer',
     undoClear: 'Desfazer limpeza',
     undoRecording: 'Desfazer última gravação',

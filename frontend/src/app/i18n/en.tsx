@@ -122,7 +122,9 @@ export const en = {
   },
 
   dock: {
-    more: 'More actions',
+    clearConfirm: 'Clear all the text?',
+    clearConfirmYes: 'Clear',
+    cancel: 'Cancel',
     undo: 'Undo',
     undoClear: 'Undo clear',
     undoRecording: 'Undo last recording',

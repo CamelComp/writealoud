@@ -1,4 +1,4 @@
-import { Copy, Download, Ellipsis, Mic, Square, Trash2, Undo2, type LucideIcon } from 'lucide-react'
+import { Check, Copy, Download, Mic, Square, Trash2, Undo2, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '../../app/i18n'
 import type { DictationStatus } from '../dictation/useDictation'
@@ -48,7 +48,18 @@ export function RecordDock({
   return (
     <div className="border-t border-line bg-surface shadow-(--shadow-dock)">
       <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-2 sm:px-6">
-        <div />
+        {/* Nothing to act on in the empty state; after a Clear, only its Undo stays. */}
+        <div className="flex items-center justify-start gap-1">
+          {(hasText || lastChange === 'clear') && (
+            <DockButton
+              Icon={Undo2}
+              label={undoLabel}
+              onClick={onUndo}
+              disabled={busy || lastChange === null}
+            />
+          )}
+          {hasText && <ClearButton onConfirm={onClear} disabled={busy} />}
+        </div>
 
         <div className="flex flex-col items-center gap-1">
           <button
@@ -86,23 +97,20 @@ export function RecordDock({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-3">
-          <span role="status" className="text-xs text-ink-2">
+        <div className="flex items-center justify-end gap-1">
+          <span role="status" className="sr-only text-xs text-ink-2 sm:not-sr-only sm:mr-2">
             {notice && t.dock[notice]}
           </span>
-          <MoreMenu
-            items={[
-              {
-                Icon: Undo2,
-                label: undoLabel,
-                onSelect: onUndo,
-                disabled: busy || lastChange === null,
-              },
-              { Icon: Trash2, label: t.dock.clear, onSelect: onClear, disabled: busy || !hasText },
-              { Icon: Copy, label: t.dock.copy, onSelect: onCopy, disabled: !hasText },
-              { Icon: Download, label: t.dock.download, onSelect: onDownload, disabled: !hasText },
-            ]}
-          />
+          {hasText && (
+            <>
+              <DockButton
+                Icon={notice === 'copied' ? Check : Copy}
+                label={t.dock.copy}
+                onClick={onCopy}
+              />
+              <DockButton Icon={Download} label={t.dock.download} onClick={onDownload} />
+            </>
+          )}
         </div>
       </div>
     </div>
@@ -157,19 +165,55 @@ function VolumeBars({ volume }: { volume: number }) {
   )
 }
 
-type MenuItem = { Icon: LucideIcon; label: string; onSelect: () => void; disabled: boolean }
+/** Icon button; the label shows beside the icon on wide screens and is the tooltip otherwise. */
+function DockButton({
+  Icon,
+  label,
+  onClick,
+  disabled = false,
+  ref,
+  expanded,
+}: {
+  Icon: LucideIcon
+  label: string
+  onClick: () => void
+  disabled?: boolean
+  ref?: React.Ref<HTMLButtonElement>
+  expanded?: boolean
+}) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      aria-expanded={expanded}
+      title={label}
+      className="flex h-9 items-center gap-2 rounded-lg px-2 text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-150 hover:bg-sunken hover:text-ink disabled:cursor-not-allowed disabled:text-ink-3 disabled:hover:bg-transparent aria-expanded:bg-sunken aria-expanded:text-ink lg:px-3"
+    >
+      <Icon aria-hidden className="size-4.5 shrink-0" />
+      <span aria-hidden className="hidden lg:inline">
+        {label}
+      </span>
+    </button>
+  )
+}
 
-/** The secondary actions, out of the way behind one button (menu-button pattern). */
-function MoreMenu({ items }: { items: MenuItem[] }) {
+/** Clear, behind a small confirmation that opens above it. */
+function ClearButton({ onConfirm, disabled }: { onConfirm: () => void; disabled: boolean }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
-  const menu = useRef<HTMLUListElement>(null)
+  const cancel = useRef<HTMLButtonElement>(null)
+
+  // A recording starting while the question is open makes it moot.
+  if (open && disabled) setOpen(false)
 
   useEffect(() => {
     if (!open) return
-    menu.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()
+    cancel.current?.focus()
     const onPointer = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false)
     }
@@ -182,61 +226,54 @@ function MoreMenu({ items }: { items: MenuItem[] }) {
     trigger.current?.focus()
   }
 
-  const onKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      close()
-      return
-    }
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-    event.preventDefault()
-    const buttons = [
-      ...(menu.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []),
-    ]
-    const at = buttons.indexOf(document.activeElement as HTMLButtonElement)
-    const step = event.key === 'ArrowDown' ? 1 : -1
-    buttons[(at + step + buttons.length) % buttons.length]?.focus()
-  }
-
   return (
-    <div ref={root} className="relative" onKeyDown={onKeyDown}>
-      <button
+    <div
+      ref={root}
+      className="relative"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !open) return
+        event.preventDefault()
+        close()
+      }}
+    >
+      <DockButton
         ref={trigger}
-        type="button"
+        Icon={Trash2}
+        label={t.dock.clear}
         onClick={() => setOpen((value) => !value)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={t.dock.more}
-        title={t.dock.more}
-        className="grid size-9 place-items-center rounded-lg text-ink-2 transition-colors duration-150 hover:bg-sunken hover:text-ink aria-expanded:bg-sunken aria-expanded:text-ink"
-      >
-        <Ellipsis aria-hidden className="size-5" />
-      </button>
+        disabled={disabled}
+        expanded={open}
+      />
       {open && (
-        <ul
-          ref={menu}
-          role="menu"
-          aria-label={t.dock.more}
-          className="absolute right-0 bottom-full z-20 mb-2 min-w-52 rounded-xl border border-line bg-surface p-1 shadow-lg"
+        <div
+          role="alertdialog"
+          aria-labelledby="clear-confirm"
+          className="absolute bottom-full left-0 z-20 mb-2 w-60 rounded-xl border border-line bg-surface p-3 shadow-lg"
         >
-          {items.map(({ Icon, label, onSelect, disabled }) => (
-            <li key={label} role="none">
-              <button
-                type="button"
-                role="menuitem"
-                disabled={disabled}
-                onClick={() => {
-                  onSelect()
-                  close()
-                }}
-                className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-ink transition-colors duration-150 hover:bg-sunken disabled:cursor-not-allowed disabled:text-ink-3 disabled:hover:bg-transparent"
-              >
-                <Icon aria-hidden className="size-4" />
-                {label}
-              </button>
-            </li>
-          ))}
-        </ul>
+          <p id="clear-confirm" className="text-sm font-medium text-ink">
+            {t.dock.clearConfirm}
+          </p>
+          <div className="mt-3 flex justify-end gap-2">
+            <button
+              ref={cancel}
+              type="button"
+              onClick={close}
+              className="rounded-lg px-3 py-1.5 text-sm font-medium text-ink-2 transition-colors duration-150 hover:bg-sunken hover:text-ink"
+            >
+              {t.dock.cancel}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false)
+                onConfirm()
+              }}
+              className="rounded-lg border border-danger-line bg-danger-soft px-3 py-1.5 text-sm font-semibold text-danger-ink transition-colors duration-150 hover:border-danger-ink"
+            >
+              {t.dock.clearConfirmYes}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   )
