@@ -9,7 +9,7 @@ function numberFromEnv(value: string | undefined, fallback: number): number {
 }
 
 /**
- * Stopping a forgotten recording (task 23.7): after `warnS` seconds without speech the screen asks
+ * Stopping a forgotten recording: after `warnS` seconds without speech the screen asks
  * "Still recording?", and after `graceS` more it stops. `volume` is the microphone RMS (0 to 1)
  * that counts as speech. `warnS` of 0 turns the check off.
  */

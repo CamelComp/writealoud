@@ -57,7 +57,7 @@ pressing stop. To record again, the browser opens a new connection.
 The browser produces this with an `AudioWorklet` that downsamples the microphone stream
 (usually 44.1 or 48 kHz float32) to 16 kHz int16. Raw PCM avoids the per-browser differences of
 `MediaRecorder` (Safari) and is what streaming ASR APIs accept. Both ASR providers in use
-(ElevenLabs and AssemblyAI, task 21) take this format as is; a future provider that needs another
+(ElevenLabs and AssemblyAI) take this format as is; a future provider that needs another
 rate gets resampled in its backend adapter, and the browser format stays the same.
 
 **Audio is never stored.** The backend forwards each chunk to the ASR provider and drops it.
@@ -86,17 +86,17 @@ Must be the first message. Audio sent before `start` is a protocol error.
 | Field         | Type            | Notes |
 | ------------- | --------------- | ----- |
 | `protocol`    | int             | Must be `1`. |
-| `token`       | string \| null  | Auth token. Sent in the message, not in the URL, so it does not end up in access logs. `null` until login exists (task 16); after that, required. |
+| `token`       | string \| null  | Auth token. Sent in the message, not in the URL, so it does not end up in access logs. `null` until login exists; after that, required. |
 | `document_id` | uuid \| null    | Document the dictation is appended to. `null` = scratch session: nothing is persisted (development and demos, until the documents API exists). |
 | `language`    | string          | BCP 47 primary tag: `en` now; `fr`, `pt` later. |
-| `level`       | int             | Intervention level (`EditLevel`, task 25.5): `1` minimal (fixes grammar, L2 errors, fillers and self-corrections, keeps the person's sentences), `2` medium (also makes sentences read naturally, keeps the order of ideas), `3` maximum (free to reorganize). No level adds or drops information. |
-| `style`       | string \| null  | Style or text format (`academic`, `email`, ...); free text until the styles are defined (task 32). `null` = neutral. |
+| `level`       | int             | Intervention level (`EditLevel`): `1` minimal (fixes grammar, L2 errors, fillers and self-corrections, keeps the person's sentences), `2` medium (also makes sentences read naturally, keeps the order of ideas), `3` maximum (free to reorganize). No level adds or drops information. |
+| `style`       | string \| null  | Style or text format (`academic`, `email`, ...); free text until the styles are defined. `null` = neutral. |
 | `asr`         | string \| null  | Optional. ASR provider id from `GET /asr/providers` (`elevenlabs`, `assemblyai`, `fake`). `null` or absent = the server's default. Only the test and researcher screens send it; participants always get the default, so everyone in a study is transcribed by the same model. An unknown or disabled provider is `bad_message`. |
 | `llm`         | string \| null  | Optional. LLM provider id from `GET /llm/providers` (`openai`, `anthropic`, `fake`), same rules as `asr`. |
 | `audio`       | object          | Must match section 3. Present so a future format can be negotiated. |
 
 Level, style and language are fixed for the whole session. Changing them on text that was already
-dictated is a separate REST call (`POST /edit`, task 27, section 10), not part of this protocol.
+dictated is a separate REST call (`POST /edit`, section 10), not part of this protocol.
 
 ### 4.2 Audio (binary frame)
 
@@ -205,7 +205,7 @@ session's whole edited text; the client never patches text itself.
 | `is_final`       | `true` only for the edit produced after `stop`, which is what gets persisted. |
 | `model`, `prompt_version`, `latency_ms` | Metrics of the LLM call that produced it. |
 
-Why the whole text and not a patch: incremental editing (task 27.5) and the maximum level may
+Why the whole text and not a patch: incremental editing and the maximum level may
 rewrite earlier sentences, and a full replacement can never get out of sync. A two-minute
 dictation is a few kilobytes, so the cost is negligible. To show *what* changed, the client diffs
 the previous and the new `text`; that is a display concern, not part of the protocol.
@@ -214,7 +214,7 @@ the previous and the new `text`; that is a display concern, not part of the prot
 the latest `edit.text`.
 
 When the server calls the LLM is invisible to the client: it just receives `edit` messages. Rule
-v1 (task 26.5): after every `transcript.final`, the whole session text is edited again. If an edit
+v1: after every `transcript.final`, the whole session text is edited again. If an edit
 is still running when a final arrives, it finishes and is sent, and one more edit follows with
 everything dictated so far (finals that arrive close together never leave the column without an
 update). On `stop`, any running edit is dropped and the final pass runs.
@@ -243,7 +243,7 @@ update). On `stop`, any running edit is dropped and the final pass runs.
 | `unsupported_audio`  | yes   | `audio` does not match section 3, or a chunk has an odd byte count or is over 32 KB. |
 | `unauthorized`       | yes   | Token missing or invalid (once login exists). |
 | `forbidden`          | yes   | `document_id` does not exist or belongs to someone else. |
-| `limit_exceeded`     | no    | Session duration or usage/spending cap reached (task 44). The server then ends the session as if `stop` had been received: final edit, persistence, `done`. |
+| `limit_exceeded`     | no    | Session duration or usage/spending cap reached. The server then ends the session as if `stop` had been received: final edit, persistence, `done`. |
 | `asr_unavailable`    | both  | ASR provider failed. Non-fatal while the server retries; fatal when it gives up. |
 | `llm_unavailable`    | no    | An edit call failed; the raw transcript keeps flowing and the next trigger retries. |
 | `internal`           | yes   | Unexpected server error. |
@@ -274,7 +274,7 @@ One session creates **one row in `segments`** at `segment_position`, written onc
 `llm_model`, `prompt_version`, `speech_duration_ms` and the latencies. The document's
 `raw_transcript` and `ai_text` are then updated by appending the segment. Nothing is written
 during the session, and a dropped connection persists nothing (the client still has the text on
-screen and can retry; a recovery path is part of task 44).
+screen and can retry; a recovery path is planned).
 
 ## 7. Limits and connection closing
 
@@ -285,7 +285,7 @@ screen and can retry; a recovery path is part of task 44).
 | Time to receive `start`   | 10 s after connect   | close 1008 without a message |
 | Silence after `stop`      | server finishes within 15 s | `internal` if it cannot |
 
-The client also stops a forgotten recording on its own (task 23.7): after 60 s without speech it
+The client also stops a forgotten recording on its own: after 60 s without speech it
 asks "Still recording?", and after 15 s more it sends `stop` as usual. These values are
 `VITE_SILENCE_*` settings of the frontend; the server sees an ordinary `stop`.
 
@@ -350,7 +350,7 @@ calling any API. Together they let the whole flow run with no API keys and no co
 The writing screen keeps the text of each recording at every level the person has (one tab per
 level). To make a level that doesn't exist yet, and to bring a new recording to the levels it wasn't
 recorded at, it sends each recording's transcript again, as the session sends it to the LLM: the
-finals joined with line breaks. One request per recording; nothing is stored (until task 36).
+finals joined with line breaks. One request per recording; nothing is stored (until documents exist).
 
 ```
 POST /edit
@@ -368,9 +368,7 @@ provider, `502 {"detail": "llm_unavailable"}` when the model fails.
 
 ## 11. Open points
 
-| Point | Decided in |
-| ----- | ---------- |
-| When the server triggers an `edit` (v1 in section 5.4; to revisit after testing with real speech) | task 26.5 |
-| Whether an edit may rewrite text dictated in earlier sessions of the same document (currently: no, only this session's text) | task 27.5 |
-| Auth token format and verification | tasks 15, 16 |
-| Reconnecting a dropped session without losing what was said | task 44 |
+- When the server triggers an `edit` (v1 in section 5.4; to revisit after testing with real speech).
+- Whether an edit may rewrite text dictated in earlier sessions of the same document (currently: no, only this session's text).
+- Auth token format and verification.
+- Reconnecting a dropped session without losing what was said.

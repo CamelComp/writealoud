@@ -12,7 +12,7 @@ import { TextPanes } from './TextPanes'
 import { isComplete, joinText, useDocumentDraft } from './useDocumentDraft'
 import { useVersionFill } from './useVersionFill'
 
-// The writing screen (tasks 29–31): choose a level, dictate, watch the text being edited, record
+// The writing screen: choose a level, dictate, watch the text being edited, record
 // again to add more. Flow and states: .impeccable/surfaces/frontend-src-features-write-writescreen-tsx.md
 
 export function WriteScreen({ providers }: { providers: ProviderChoice }) {

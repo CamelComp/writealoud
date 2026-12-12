@@ -1,7 +1,7 @@
 """Runs the LLM editor on a transcript at every level, without recording.
 
     uv run python scripts/try_edit.py                       # both sample transcripts, default LLM
-    uv run python scripts/try_edit.py scripts/samples/gremio-part-2.txt --llm anthropic --levels 1 3
+    uv run python scripts/try_edit.py scripts/samples/sample-part-2.txt --llm anthropic --levels 1 3
     uv run python scripts/try_edit.py --prompt v1 v2        # compare prompt versions
 
 Uses the same settings as the server (`backend/.env`: LLM_ENABLED, API keys, LLM_PROMPT_VERSION).

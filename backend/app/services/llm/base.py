@@ -2,7 +2,7 @@
 
 Invariant at every level: the meaning of the text never changes. Nothing is added (no facts,
 ideas, examples or opinions) and nothing the person said only once is dropped. The levels are
-described in task 25.5 and written out in `backend/prompts/<language>/level-N.vX.md`.
+written out in `backend/prompts/<language>/level-N.vX.md`.
 """
 
 from dataclasses import dataclass

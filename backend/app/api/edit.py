@@ -1,8 +1,8 @@
-"""POST /edit: edit a transcript at a level, without audio (task 27).
+"""POST /edit: edit a transcript at a level, without audio.
 
 Used to make another level's version of text that was already dictated: the writing screen sends
 each recording's transcript again, one ASR final per line, exactly as the dictation session does.
-Nothing is stored; that comes with documents (task 36).
+Nothing is stored; that comes with documents.
 """
 
 from typing import Annotated, Literal

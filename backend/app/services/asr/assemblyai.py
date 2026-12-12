@@ -39,7 +39,7 @@ class AssemblyAIASRService:
         self, audio: AsyncIterator[bytes], *, language: str = "en"
     ) -> AsyncIterator[TranscriptChunk]:
         # The models are multilingual and detect the language themselves; `language` is not
-        # sent until we confirm the format of `language_codes` (task 23.6).
+        # sent until we confirm the format of `language_codes`.
         params = {
             "sample_rate": SAMPLE_RATE,
             "encoding": "pcm_s16le",

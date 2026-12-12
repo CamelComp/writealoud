@@ -91,7 +91,7 @@ def validate_start(message: ClientMessage) -> StartMessage:
             "unsupported_audio", "Audio must be pcm_s16le, 16000 Hz, mono."
         ) from exc
     if message.document_id is not None:
-        # No documents can be opened until the documents API and login exist (tasks 16, 36).
+        # No documents can be opened until the documents API and login exist.
         raise ProtocolError("forbidden", "Document not found.")
     return message
 

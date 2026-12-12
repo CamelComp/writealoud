@@ -2,7 +2,7 @@
 
 Reasoning effort is set per level. Minimal and Medium run with reasoning off (`none`, ~1 s per
 edit). Maximum uses `low` (~2.5 s): without reasoning it broke the rules on the speaker's "we" and
-on the unfinished last sentence in most test runs (task 26, 07/12/2026). Nothing is stored on
+on the unfinished last sentence in most test runs. Nothing is stored on
 OpenAI's side (`store: false`).
 API: https://developers.openai.com/api/docs/models/gpt-6-luna
 """

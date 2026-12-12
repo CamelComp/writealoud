@@ -5,7 +5,7 @@ and runs a final edit pass on stop. Knows nothing about FastAPI: it talks to the
 the `send` callback and is driven by the API layer (`app/api/dictation.py`).
 See docs/dictation-protocol.md.
 
-Edit trigger (task 26.5, v1): after every ASR final, the LLM re-edits the whole session text. If
+Edit trigger (v1): after every ASR final, the LLM re-edits the whole session text. If
 an edit is still running when a final arrives, it is allowed to finish and one more edit runs
 right after with everything dictated so far: finals that arrive close together never leave the
 screen without an update. On stop, any running edit is dropped and the final pass runs.

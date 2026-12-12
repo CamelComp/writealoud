@@ -1,7 +1,7 @@
 """Fake LLM editor for development and tests: a few mechanical fixes, no API call.
 
 Removes filler words and immediate repetitions, capitalizes and ends each line with a period.
-It does not depend on the level; it only stands in until a real model is plugged in (task 25).
+It does not depend on the level; it only stands in until a real model is plugged in.
 """
 
 import asyncio

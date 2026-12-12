@@ -2,8 +2,8 @@ import { useCallback, useState } from 'react'
 import type { Level } from '../dictation/protocol'
 import type { DictationResult } from '../dictation/useDictation'
 
-// The document while there is no documents API yet (task 36): kept in memory, one segment per
-// recording. Earlier segments never change when a new recording is added (task 29).
+// The document while there is no documents API yet: kept in memory, one segment per
+// recording. Earlier segments never change when a new recording is added.
 //
 // Versions: the document can be read at more than one level. `levels` lists the levels the person
 // has (the one they recorded at, plus each one they generated); every segment should have a text

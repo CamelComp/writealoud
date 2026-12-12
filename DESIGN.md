@@ -234,7 +234,7 @@ Minimal / Medium / Maximum as tabs in the Edited text title row, aligned right; 
 A 36px icon button that opens a menu upward: Undo, Clear, Copy text, Download .txt (they act on the open version). Arrow keys move between items; Esc or a click outside closes it. "Copied" appears next to the button for two seconds.
 
 ### Profile Drawer
-The profile button (a user-circle icon) opens a modal side drawer from the right (384px, full height, dimmed backdrop). It holds the account area, now "You are not signed in." with Sign in, Create account and My documents shown disabled until login exists (task 16), and the version line ("WriteAloud v0.1.0") at the bottom. Esc, the close button or a click on the backdrop closes it.
+The profile button (a user-circle icon) opens a modal side drawer from the right (384px, full height, dimmed backdrop). It holds the account area, now "You are not signed in." with Sign in, Create account and My documents shown disabled until login exists, and the version line ("WriteAloud v0.1.0") at the bottom. Esc, the close button or a click on the backdrop closes it.
 
 ### Navigation
 Nav tabs are 0.875rem/500 labels with 16px icons, 8px radius. Inactive in Ink Secondary with a Sunken hover; the current one is an Accent Wash chip with Accent Blue Deep text.

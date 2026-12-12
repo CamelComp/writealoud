@@ -83,7 +83,7 @@ backend/app/
 ├── domain/
 │   ├── dictation_messages.py  # protocol messages (Pydantic)
 │   ├── dictation_session.py
-│   ├── edit_trigger.py      # (only if the task 26.5 trigger outgrows DictationSession)
+│   ├── edit_trigger.py      # (only if the edit trigger outgrows DictationSession)
 │   └── documents.py         # (planned)
 ├── repositories/            # (planned)
 │   ├── documents.py
@@ -94,7 +94,7 @@ backend/app/
     ├── factory.py           # builds the adapters from ASR_ENABLED / LLM_ENABLED
     ├── asr/   base.py  + fake.py + <provider>.py
     ├── llm/   base.py  + fake.py + <provider>.py
-    └── tts/   base.py  + <provider>.py      # only if TTS is server-side (task 34)
+    └── tts/   base.py  + <provider>.py      # only if TTS is server-side
 backend/prompts/<language>/level-N.vX.md     # versioned prompts, never edited once used
 ```
 
@@ -111,7 +111,7 @@ hosting for now, plus its CLI for migrations.
 - Schema changes only through `supabase/migrations/` (never through the dashboard).
 - Use the Supabase **session pooler** connection string for the long-running backend.
 - `SUPABASE_URL` / `SUPABASE_SECRET_KEY` become unnecessary once `DATABASE_URL` is wired; keep
-  them only if a Supabase-specific feature (e.g. Supabase Auth) is adopted in task 15.
+  them only if a Supabase-specific feature (e.g. Supabase Auth) is adopted.
 
 ### 2.4 Dictation session
 
@@ -135,24 +135,24 @@ coordinates the providers:
                      ◀──  done
 ```
 
-- The **trigger policy** (task 26.5), v1: re-edit the whole session text after every ASR final;
+- The **trigger policy**, v1: re-edit the whole session text after every ASR final;
   an edit already running finishes and one more follows with the newest text. It lives in
   `DictationSession` while it is this simple; a module of its own (`edit_trigger.py`) if it grows.
-- **LLM** (tasks 24, 25): OpenAI GPT-6 Luna is the default, with reasoning off for Minimal and
+- **LLM**: OpenAI GPT-6 Luna is the default, with reasoning off for Minimal and
   Medium and `low` for Maximum (`OPENAI_REASONING_EFFORT`): without reasoning, Maximum broke the
   rules on the speaker's "we" and on the unfinished last sentence. Claude Haiku 5.5 with thinking
   off is the alternative, selectable on the test screen like the ASR. Prompts are versioned files,
   one per language and level (`backend/prompts/en/level-N.v2.md`).
-- **Incremental editing** (task 27.5): the LLM gets the already edited text as context and returns
+- **Incremental editing**: the LLM gets the already edited text as context and returns
   only the part to update. Stale requests are cancelled when a newer one starts.
 - Every provider call records model name, prompt version and latency on the segment, for the
   research and for cost monitoring.
 - Errors from a provider are reported to the client as `error` messages; the session survives
-  transient failures (retry, fallback model; task 44).
+  transient failures (retry, fallback model).
 
-The message format is specified in `docs/dictation-protocol.md` (task 22.5).
+The message format is specified in `docs/dictation-protocol.md`.
 
-### 2.5 Authentication *(planned, provider open: task 15)*
+### 2.5 Authentication *(planned, provider open)*
 
 Whatever the provider, the backend verifies the token in one FastAPI dependency (`core/auth.py`)
 that yields the current `profiles` row, with its role (`participant` or `researcher`). Routes
@@ -169,7 +169,7 @@ scoped to the caller.
   API calls; shared code goes to `shared/`.
 - Server data through TanStack Query; local UI state with React state. No global store unless a
   real need appears.
-- Accessible by default (task 38): keyboard-operable recording, labels for screen readers,
+- Accessible by default: keyboard-operable recording, labels for screen readers,
   mobile layout.
 
 ### 3.2 Folder layout *(planned)*
@@ -199,7 +199,7 @@ frontend/src/
 `getUserMedia` → `AudioWorklet` that downsamples to **PCM 16-bit, 16 kHz mono** and emits small
 chunks (~100 ms) over the dictation WebSocket. Raw PCM avoids per-browser container differences
 (Safari's MediaRecorder formats) and is what most streaming ASR APIs accept. ElevenLabs and
-AssemblyAI (task 21) take it as is.
+AssemblyAI take it as is.
 
 ## 4. Contracts between frontend and backend
 

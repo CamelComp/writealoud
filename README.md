@@ -11,8 +11,8 @@ always **without changing the meaning**:
 | 2     | Medium: also makes sentences read naturally; keeps the order of ideas |
 | 3     | Maximum: free to reorganize and rewrite                |
 
-No level adds information or drops anything the person said once (draft of task 25.5, to be
-validated with the team).
+No level adds information or drops anything the person said once (draft, to be validated
+with the team).
 
 > **Current state:** live dictation works end to end on a first draft of the writing screen
 > (design context in [`PRODUCT.md`](PRODUCT.md)): ElevenLabs Scribe (ASR)
@@ -40,7 +40,8 @@ write-aloud/
 │   ├── app/
 │   │   ├── api/           # HTTP and WebSocket routes
 │   │   ├── core/          # config (pydantic-settings) and logging (structlog)
-│   │   └── services/      # asr/, llm/, tts/: interfaces (Protocol), no implementation
+│   │   ├── domain/        # dictation session and its messages
+│   │   └── services/      # asr/, llm/ (real providers + fakes), tts/ (interface only)
 │   ├── prompts/en/        # prompts versioned per language (fr/ and pt/ later)
 │   ├── tests/
 │   └── Dockerfile
@@ -121,7 +122,7 @@ npm install
 npm run dev                 # http://localhost:5173
 ```
 
-The home page shows whether the backend answered `/health`.
+The Settings screen shows whether the backend answered `/health`.
 
 ```bash
 npm run lint                # eslint
@@ -206,8 +207,9 @@ no reference to `auth.users`.
    pg_dump --no-owner --no-privileges --schema=public "$SUPABASE_DB_URL" > dump.sql
    psql "$NEW_DATABASE_URL" -f dump.sql
    ```
-3. Point the backend's `DATABASE_URL` at the new database. The backend talks to Postgres directly
-   (asyncpg) with all SQL in `app/repositories/` (see `docs/architecture.md`), so no code changes are needed.
+3. Point the backend at the new database. The backend does not persist anything yet; the planned
+   data layer talks to Postgres directly through `DATABASE_URL` (asyncpg, see `docs/architecture.md`),
+   so the move needs no provider-specific code.
 4. The `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` statements are harmless outside Supabase: with no
    policies, the table owner keeps full access.
 

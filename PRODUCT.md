@@ -37,7 +37,7 @@ research team) can always see what the AI changed. The same text can be read at 
 - Flow: choose a level → start recording → the transcript appears within about a second → the
   edited text is re-edited each time the speech recognizer closes a stretch of speech (at natural
   pauses), and once more when the person stops.
-- **Intervention levels** (values 1, 2, 3; task 25.5, draft pending team validation):
+- **Intervention levels** (values 1, 2, 3; draft pending team validation):
   - **Minimal**: removes fillers and self-corrections, fixes grammar and L2 errors, punctuates;
     keeps the person's sentences and their order.
   - **Medium**: also makes sentences read naturally (split, join, better word choice); keeps the
@@ -60,7 +60,7 @@ research team) can always see what the AI changed. The same text can be read at 
   editing with a way back to the AI version, listening to the text (TTS), text styles and formats,
   style from an example text, login, consent, researcher view with CSV export.
 - Audio is never stored.
-- Interface language: **English** (French may come later; task 37).
+- Interface language: **English**, with **French** and **Portuguese** selectable in Settings.
 - Must work on phones (HTTPS only, after staging) and with keyboard and screen readers.
 - Live demo at **CALICO 2027 (March 2027)**: it must hold up on a projector and over an unreliable
   network, with a recorded fallback.
@@ -69,9 +69,8 @@ research team) can always see what the AI changed. The same text can be read at 
 ## Brand Commitments
 
 - Name **WriteAloud**, shown with the sound-wave mark and no tagline. The design reference's tagline
-  ("You speak. You remain the author.") and footer line were removed from the screens by João on
-  2026-12-11; they may still serve as copy elsewhere (help, demo).
-- Binding visual reference chosen by João: `docs/design/reference/write-mockup.jpeg`. Use it for
+  ("You speak. You remain the author.") and footer line were removed from the screens; they may still serve as copy elsewhere (help, demo).
+- Binding visual reference: `docs/design/reference/write-mockup.jpeg`. Use it for
   layout, hierarchy and tone (light, calm, academic, plenty of white space, one blue accent, a large
   red microphone button centered at the bottom), not as a pixel copy. Where it conflicts with
   decided product facts (two modes instead of three levels, tabs instead of a split view on desktop,
@@ -80,7 +79,7 @@ research team) can always see what the AI changed. The same text can be read at 
 ## Evidence on Hand
 
 - The design reference mockup above.
-- Real dictation runs by João reading a test script (task 19/23.5); no participant data yet.
+- Internal dictation runs reading a test script; no participant data yet.
 - No testimonials, user counts or study results exist; never invent them.
 
 ## Product Principles

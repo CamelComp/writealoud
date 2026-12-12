@@ -3,7 +3,7 @@
 API: https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime
 Audio goes out as base64 JSON chunks. The server sends partials while the person speaks and
 commits a final at each pause (VAD); on stop we force one last commit. The transcript is
-verbatim by default (fillers and repetitions kept): see task 21.5 before changing that.
+verbatim by default (fillers and repetitions kept); the LLM editor relies on that.
 """
 
 import asyncio

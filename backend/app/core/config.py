@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     assemblyai_api_key: SecretStr = SecretStr("")
     assemblyai_asr_model: str = "universal-3-6-pro"
 
-    # LLM editors (tasks 24, 25): GPT-6 Luna is the default, Claude Haiku 5.5 the alternative.
+    # LLM editors: GPT-6 Luna is the default, Claude Haiku 5.5 the alternative.
     openai_llm_model: str = "gpt-6-luna"
     anthropic_llm_model: str = "claude-haiku-5-5"
     # Prompt version in backend/prompts/<language>/level-N.<version>.md (never edit a used one).

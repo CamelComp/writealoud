@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 
-// Test-only choice of speech recognition and editing services (tasks 21, 25). Participants never see
+// Test-only choice of speech recognition and editing services. Participants never see
 // it: with nothing chosen, the server's defaults are used, so everyone in a study gets the same ones.
 
 const KEY = 'writealoud.testProviders'

@@ -11,7 +11,7 @@ export interface SilenceStop {
 }
 
 /**
- * Stops a forgotten recording (task 23.7). The ASR bills for every second of audio sent, silence
+ * Stops a forgotten recording. The ASR bills for every second of audio sent, silence
  * included, so after `SILENCE.warnS` without speech the screen asks "Still recording?" and, with
  * no answer within `SILENCE.graceS`, stops like a normal Stop: the text dictated so far is edited
  * and kept.
