@@ -43,7 +43,6 @@ export const fr: Messages = {
     offline: (message) => `Serveur injoignable (${message})`,
   },
 
-
   levels: {
     1: {
       name: 'Minimal',

@@ -49,7 +49,6 @@ export const en = {
     offline: (message: string) => `Server unreachable (${message})`,
   },
 
-
   // The three intervention levels (task 25.5, draft pending validation with the team).
   levels: {
     1: {

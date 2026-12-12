@@ -43,7 +43,6 @@ export const pt: Messages = {
     offline: (message) => `Servidor fora do ar (${message})`,
   },
 
-
   levels: {
     1: {
       name: 'Mínimo',
