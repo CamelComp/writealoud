@@ -1,6 +1,5 @@
 import { LocaleContext, useLocaleState, useT } from './app/i18n'
 import { useHashRoute, type Route } from './app/useHashRoute'
-import { HelpScreen } from './features/help/HelpScreen'
 import { SettingsScreen } from './features/settings/SettingsScreen'
 import { useTestProviders } from './features/settings/useTestProviders'
 import { WriteScreen } from './features/write/WriteScreen'
@@ -16,7 +15,7 @@ export default function App() {
       <div className="flex h-dvh flex-col">
         <SkipLink route={route} />
         <AppHeader route={route} />
-        {/* The writing screen stays mounted so a recording survives a look at Help. */}
+        {/* The writing screen stays mounted so a recording survives a look at Settings. */}
         <div className={route === 'write' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
           <WriteScreen providers={providers} />
         </div>
@@ -30,7 +29,6 @@ export default function App() {
                 onLocaleChange={setLocale}
               />
             )}
-            {route === 'help' && <HelpScreen />}
           </div>
         )}
       </div>

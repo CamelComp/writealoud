@@ -16,7 +16,6 @@ export const en = {
     nav: 'Main',
     write: 'Write',
     settings: 'Settings',
-    help: 'Help',
     profile: 'Profile',
   },
 
@@ -50,24 +49,6 @@ export const en = {
     offline: (message: string) => `Server unreachable (${message})`,
   },
 
-  help: {
-    title: 'How WriteAloud works',
-    steps: [
-      'Choose how much the AI may change your text.',
-      <>
-        Press the red microphone (or <kbd className="font-semibold">Alt</kbd> +{' '}
-        <kbd className="font-semibold">R</kbd>) and speak naturally. Pauses are fine.
-      </>,
-      <>
-        Your words appear on the left, under <strong>What you said</strong>. After each pause, the
-        AI cleans them up on the right, under <strong>Edited text</strong>.
-      </>,
-      'Press the microphone again to stop. Record again to add more; what you already wrote stays as it is.',
-    ] as ReactNode[],
-    levels: 'The three levels',
-    promise:
-      'At every level, the AI never adds ideas and never removes anything you said. Your audio is not stored.',
-  },
 
   // The three intervention levels (task 25.5, draft pending validation with the team).
   levels: {

@@ -188,11 +188,11 @@ A cool blue-grey neutral scale, one saturated blue accent and one red reserved f
 **Font:** Atkinson Hyperlegible Next (with ui-sans-serif, system-ui, sans-serif), self-hosted as a variable font (200–800, with italics). One family for everything, chosen for second-language readers: open apertures, unambiguous letterforms. Hierarchy comes from size and weight.
 
 ### Hierarchy
-- **Display** (700, 1.5rem, tight tracking): page titles on Settings and Help.
+- **Display** (700, 1.5rem, tight tracking): page titles on Settings.
 - **Wordmark** (700, 1.25rem, line height 1): "WriteAloud" in the header, vertically centred on the logo mark. No tagline.
-- **Title** (600, 1.125rem): section headings in Settings and Help; the "There is no … version yet" prompt.
+- **Title** (600, 1.125rem): section headings in Settings; the "There is no … version yet" prompt.
 - **Body, written** (400, 1.125rem on phones, 1.25rem from 1024px, line height 1.7, max 68ch): the edited text. It is the largest running text on screen, because it is the product.
-- **Body** (400, 1rem): what was said, help and settings copy.
+- **Body** (400, 1rem): what was said, settings copy.
 - **Label** (500–600, 0.875rem): pane titles, level tabs, nav, buttons, menu items, hints.
 - **Status** (400, 0.75rem): the line under the mic ("Start dictating · Alt+R", "Listening 00:12") and the copy notice.
 
@@ -203,8 +203,8 @@ A cool blue-grey neutral scale, one saturated blue accent and one red reserved f
 
 The writing screen is a full-height column: header, optional alerts, the two panes, and the dock. Only the panes scroll; the dock stays pinned.
 
-- **Containers:** up to 80rem (1280px) wide. Settings and Help are a 48rem reading column. Gutters 16px, 24px from 640px.
-- **Header:** logo + wordmark on the left; nav (Write, Settings, Help) and, after a hairline divider, the profile button on the right.
+- **Containers:** up to 80rem (1280px) wide. Settings is a 48rem reading column. Gutters 16px, 24px from 640px.
+- **Header:** logo + wordmark on the left; nav (Write, Settings) and, after a hairline divider, the profile button on the right.
 - **Panes (≥768px):** a 5-column grid, What you said spanning 2 and Edited text 3, 20px apart. Each pane has a title row (title left; in the edited pane, the level tabs right) and its own scroll area.
 - **Phone (<768px):** a tab bar "What you said" / "Edited" (Edited open by default, a dot on the other tab when it changes) and one pane. The level tabs sit in the edited pane's title row.
 - **Dock:** a slim three-part grid: Undo and Clear left, the mic with its status centred, the copy notice, Copy and Download right; the sides stay empty until there is text.

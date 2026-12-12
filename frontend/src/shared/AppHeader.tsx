@@ -1,4 +1,4 @@
-import { CircleHelp, CircleUserRound, PenLine, Settings } from 'lucide-react'
+import { CircleUserRound, PenLine, Settings } from 'lucide-react'
 import { useState } from 'react'
 import { useT } from '../app/i18n'
 import type { Route } from '../app/useHashRoute'
@@ -8,7 +8,6 @@ import { ProfileDrawer } from './ProfileDrawer'
 const NAV: { route: Route; Icon: typeof PenLine }[] = [
   { route: 'write', Icon: PenLine },
   { route: 'settings', Icon: Settings },
-  { route: 'help', Icon: CircleHelp },
 ]
 
 const ITEM =

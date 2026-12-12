@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 
-// Three screens and no URLs worth sharing yet, so a hash is enough. React Router replaces this when
+// Two screens and no URLs worth sharing yet, so a hash is enough. React Router replaces this when
 // documents get their own routes (architecture.md §3).
 
-export const ROUTES = ['write', 'settings', 'help'] as const
+export const ROUTES = ['write', 'settings'] as const
 export type Route = (typeof ROUTES)[number]
 
 function readRoute(): Route {

@@ -10,7 +10,6 @@ export const fr: Messages = {
     nav: 'Principal',
     write: 'Écrire',
     settings: 'Paramètres',
-    help: 'Aide',
     profile: 'Profil',
   },
 
@@ -44,25 +43,6 @@ export const fr: Messages = {
     offline: (message) => `Serveur injoignable (${message})`,
   },
 
-  help: {
-    title: 'Comment fonctionne WriteAloud',
-    steps: [
-      'Choisissez à quel point l’IA peut modifier votre texte.',
-      <>
-        Appuyez sur le micro rouge (ou <kbd className="font-semibold">Alt</kbd> +{' '}
-        <kbd className="font-semibold">R</kbd>) et parlez naturellement. Les pauses ne posent aucun
-        problème.
-      </>,
-      <>
-        Vos mots s’affichent à gauche, sous <strong>Ce que vous avez dit</strong>. Après chaque
-        pause, l’IA les met au propre à droite, sous <strong>Texte révisé</strong>.
-      </>,
-      'Appuyez de nouveau sur le micro pour arrêter. Enregistrez encore pour ajouter du texte\u00a0; ce que vous avez déjà écrit reste tel quel.',
-    ],
-    levels: 'Les trois niveaux',
-    promise:
-      'À aucun niveau l’IA n’ajoute d’idées ni ne supprime ce que vous avez dit. Votre audio n’est pas conservé.',
-  },
 
   levels: {
     1: {
