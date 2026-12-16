@@ -38,7 +38,7 @@ jobs:
           docker logs api; exit 1
 
   frontend:
-    name: Frontend (eslint + prettier + build)
+    name: Frontend (eslint + prettier + vitest + build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -53,7 +53,39 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
+      - run: npm test
       - run: npm run build
+
+  frontend-e2e:
+    name: Frontend (playwright e2e)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+        working-directory: backend
+      - run: npm ci
+      # Uses the Google Chrome preinstalled on the runner (channel "chrome"): no browser download.
+      - run: google-chrome --version
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7
 
   database:
     name: Supabase (apply migrations)

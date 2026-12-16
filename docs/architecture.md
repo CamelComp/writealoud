@@ -229,8 +229,9 @@ Defined in `supabase/migrations/`. In short:
 | Backend   | local `uvicorn`                        | Render, Docker image, same region as the DB |
 | Database  | Supabase project `writealoud-dev`      | separate Supabase project for production  |
 
-CI (GitHub Actions) runs lint, tests, the frontend build, the Docker build and applies every
-migration to a fresh database on each push. Moving providers is described in the root README.
+CI (GitHub Actions) runs lint, the backend and frontend unit tests (pytest, Vitest), the browser
+tests (Playwright, against the real backend with fake providers and Chrome's fake microphone), the
+frontend build, the Docker build and applies every migration to a fresh database on each push. Moving providers is described in the root README.
 
 ## 7. Open decisions that affect this document
 
