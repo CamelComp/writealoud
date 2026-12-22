@@ -66,7 +66,7 @@ research team) can always see what the AI changed. The same text can be read at 
 - Live demo at **CALICO 2027 (March 2027)**: it must hold up on a projector and over an unreliable
   network, with a recorded fallback.
 - Undecided: login method, exact export formats, text styles list, TTS voice (the browser's
-  default English voice for now).
+  English voice for now; a more natural AI voice is an idea for later).
 
 ## Brand Commitments
 

@@ -3,6 +3,8 @@ import { expect, test, type Page } from '@playwright/test'
 // Read-aloud on the writing screen. The browser's voice is replaced by a silent one that finishes
 // a sentence only when the test says so: machines differ in the voices they have, and CI has none.
 
+// 1× on the screen is 0.85 of the voice's own speed (NORMAL_RATE in features/listen/speech.ts).
+const NORMAL_RATE = 0.85
 const FIRST_SENTENCE = 'So I think the main point is that students they need more time to write.'
 
 interface FakeVoice {
@@ -59,7 +61,9 @@ test('listen, pause, change the speed, and stop', async ({ page }) => {
   await page.getByRole('button', { name: 'Listen', exact: true }).click()
   await expect(page.getByText('Reading aloud')).toBeVisible()
   await expect(mark(page)).toHaveText(FIRST_SENTENCE)
-  await expect.poll(() => spoken(page)).toEqual([{ text: FIRST_SENTENCE, rate: 1, lang: 'en-US' }])
+  await expect
+    .poll(() => spoken(page))
+    .toEqual([{ text: FIRST_SENTENCE, rate: expect.closeTo(NORMAL_RATE, 3), lang: 'en-US' }])
 
   await page.getByRole('button', { name: 'Pause' }).click()
   await expect(page.getByText('Paused')).toBeVisible()
@@ -68,7 +72,7 @@ test('listen, pause, change the speed, and stop', async ({ page }) => {
   // The sentence starts again, at the new speed.
   await expect
     .poll(async () => (await spoken(page)).at(-1))
-    .toEqual({ text: FIRST_SENTENCE, rate: 1.5, lang: 'en-US' })
+    .toEqual({ text: FIRST_SENTENCE, rate: expect.closeTo(1.5 * NORMAL_RATE, 3), lang: 'en-US' })
 
   await page.getByRole('button', { name: 'Stop reading' }).click()
   await expect(mark(page)).toHaveCount(0)

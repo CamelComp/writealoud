@@ -3,8 +3,14 @@
 // server (some browser voices are online ones, run by the browser's maker). A server-side voice (backend/app/services/tts) could implement the same interface later
 // without touching the player or the screen.
 
+/**
+ * What the screen calls 1× is this fraction of the browser voice's own speed, which is too fast for
+ * people listening in a second language. The other speeds scale with it.
+ */
+export const NORMAL_RATE = 0.85
+
 export interface SpeakOptions {
-  /** 1 is the voice's normal speed. */
+  /** 1 is the normal reading speed. */
   rate: number
   /** BCP 47 tag of the text's language. */
   lang: string
@@ -65,7 +71,7 @@ export function createBrowserSpeech(): SpeechEngine {
       }
       const utterance = new SpeechSynthesisUtterance(text)
       utterance.lang = lang
-      utterance.rate = rate
+      utterance.rate = rate * NORMAL_RATE
       const voice = pickVoice(synth.getVoices(), lang)
       if (voice) utterance.voice = voice
       utterance.onstart = () => handlers.onStart()
