@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { DictationError } from '../../app/i18n'
 import { WS_URL } from '../../lib/config'
+import { useAuth } from '../auth/useAuth'
 import { startMicrophone, type StopMicrophone } from './audio/microphone'
 import type { ClientMessage, EditMessage, Level, ServerMessage } from './protocol'
 import { PROTOCOL_VERSION } from './protocol'
@@ -62,6 +63,7 @@ function microphoneError(error: unknown): DictationError {
 
 /** One dictation session per recording, over the WebSocket of docs/dictation-protocol.md. */
 export function useDictation(onFinish?: (result: DictationResult) => void) {
+  const { accessToken, sessionEnded } = useAuth()
   const [state, setState] = useState<DictationState>(INITIAL)
   const finishRef = useRef(onFinish)
   useEffect(() => {
@@ -119,6 +121,8 @@ export function useDictation(onFinish?: (result: DictationResult) => void) {
           )
           break
         case 'error':
+          // The text stays, and the next recording works as a guest until they sign in again.
+          if (message.code === 'unauthorized') sessionEnded()
           setState((s) => ({ ...s, error: message.code }))
           if (message.fatal || message.code === 'limit_exceeded') releaseMicrophone()
           break
@@ -142,7 +146,7 @@ export function useDictation(onFinish?: (result: DictationResult) => void) {
           break
       }
     },
-    [releaseMicrophone],
+    [releaseMicrophone, sessionEnded],
   )
 
   const start = useCallback(
@@ -158,11 +162,12 @@ export function useDictation(onFinish?: (result: DictationResult) => void) {
       const ws = new WebSocket(`${WS_URL}/ws/dictation`)
       ws.binaryType = 'arraybuffer'
       socket.current = ws
-      ws.onopen = () =>
+      ws.onopen = async () => {
+        const token = await accessToken().catch(() => null)
         send({
           type: 'start',
           protocol: PROTOCOL_VERSION,
-          token: null,
+          token,
           document_id: null,
           language: 'en',
           level,
@@ -171,6 +176,7 @@ export function useDictation(onFinish?: (result: DictationResult) => void) {
           llm,
           audio: { encoding: 'pcm_s16le', sample_rate: 16000, channels: 1 },
         })
+      }
       ws.onmessage = (event: MessageEvent<string>) =>
         handleMessage(JSON.parse(event.data) as ServerMessage)
       ws.onclose = () => {
@@ -210,7 +216,7 @@ export function useDictation(onFinish?: (result: DictationResult) => void) {
         setState((s) => ({ ...s, status: 'idle', error: microphoneError(error) }))
       }
     },
-    [handleMessage, releaseMicrophone, send],
+    [accessToken, handleMessage, releaseMicrophone, send],
   )
 
   const stop = useCallback(() => {

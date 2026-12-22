@@ -1,12 +1,35 @@
-import { CircleUserRound, FileText, LogIn, UserPlus, X, type LucideIcon } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import {
+  CircleUserRound,
+  FileText,
+  LogIn,
+  LogOut,
+  UserPlus,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useT } from '../app/i18n'
+import { useAuth } from '../features/auth/useAuth'
 
-// Profile panel, opened from the header. Accounts don't exist yet: the options are shown disabled
-// so the place for them is ready. A modal <dialog> gives focus trapping and Esc for free.
+// Profile panel, opened from the header. On a site without sign-in the account options are shown
+// disabled. A modal <dialog> gives focus trapping and Esc for free.
 
-export function ProfileDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+const OPTION = 'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left font-medium'
+const ACTIVE = `${OPTION} text-ink-2 no-underline transition-colors duration-150 hover:bg-sunken hover:text-ink`
+
+export function ProfileDrawer({
+  open,
+  onClose,
+  hasText,
+}: {
+  open: boolean
+  onClose: () => void
+  /** There is text on screen, which signing out clears. */
+  hasText: boolean
+}) {
   const t = useT()
+  const { status, user, ended, signOut } = useAuth()
+  const [confirming, setConfirming] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -16,13 +39,22 @@ export function ProfileDrawer({ open, onClose }: { open: boolean; onClose: () =>
     if (!open && element.open) element.close()
   }, [open])
 
+  const close = () => {
+    setConfirming(false)
+    onClose()
+  }
+  const leave = () => {
+    close()
+    void signOut()
+  }
+
   return (
     <dialog
       ref={dialog}
       aria-labelledby="profile-title"
-      onClose={onClose}
+      onClose={close}
       // A click on the backdrop lands on the dialog itself, outside its content.
-      onClick={(event) => event.target === event.currentTarget && onClose()}
+      onClick={(event) => event.target === event.currentTarget && close()}
       className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-sm border-l border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-ink/30"
     >
       <aside className="flex h-full flex-col">
@@ -32,7 +64,7 @@ export function ProfileDrawer({ open, onClose }: { open: boolean; onClose: () =>
           </h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             aria-label={t.profile.close}
             className="grid size-9 place-items-center rounded-lg text-ink-2 transition-colors duration-150 hover:bg-sunken hover:text-ink"
           >
@@ -46,18 +78,88 @@ export function ProfileDrawer({ open, onClose }: { open: boolean; onClose: () =>
               <CircleUserRound aria-hidden className="size-7" strokeWidth={1.5} />
             </span>
             <div className="min-w-0">
-              <p className="font-semibold">{t.profile.signedOut}</p>
-              <p id="profile-soon" className="text-sm text-ink-2">
-                {t.profile.soon}
-              </p>
+              {user ? (
+                <>
+                  <p className="text-sm text-ink-2">{t.profile.signedInAs}</p>
+                  <p className="truncate font-semibold" title={user.email}>
+                    {user.email}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="font-semibold">{t.profile.signedOut}</p>
+                  <p id="profile-note" className="text-sm text-ink-2">
+                    {status === 'off' ? t.profile.soon : ended ? t.auth.ended : t.profile.guest}
+                  </p>
+                </>
+              )}
             </div>
           </div>
 
           <ul className="flex flex-col gap-1">
-            <Option Icon={LogIn} label={t.profile.signIn} />
-            <Option Icon={UserPlus} label={t.profile.createAccount} />
-            <Option Icon={FileText} label={t.profile.documents} />
+            {status === 'off' && (
+              <>
+                <Disabled Icon={LogIn} label={t.profile.signIn} />
+                <Disabled Icon={UserPlus} label={t.profile.createAccount} />
+                <Disabled Icon={FileText} label={t.profile.documents} />
+              </>
+            )}
+            {status === 'guest' && (
+              <>
+                <LinkOption Icon={LogIn} label={t.profile.signIn} href="#/sign-in" onOpen={close} />
+                <LinkOption
+                  Icon={UserPlus}
+                  label={t.profile.createAccount}
+                  href="#/sign-up"
+                  onOpen={close}
+                />
+              </>
+            )}
+            {status === 'signedIn' && (
+              <>
+                <Disabled
+                  Icon={FileText}
+                  label={t.profile.documents}
+                  hint={t.profile.documentsSoon}
+                />
+                {!confirming && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => (hasText ? setConfirming(true) : leave())}
+                      className={ACTIVE}
+                    >
+                      <LogOut aria-hidden className="size-5" />
+                      {t.profile.signOut}
+                    </button>
+                  </li>
+                )}
+              </>
+            )}
           </ul>
+
+          {confirming && (
+            <div role="alert" className="rounded-xl border border-line-strong bg-sunken px-4 py-3">
+              <p>{t.profile.signOutConfirm}</p>
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={leave}
+                  className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-strong"
+                >
+                  {t.profile.signOut}
+                </button>
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => setConfirming(false)}
+                  className="rounded-xl border border-line-strong bg-surface px-4 py-2 text-sm font-semibold"
+                >
+                  {t.dock.cancel}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <p className="border-t border-line px-5 py-4 text-sm text-ink-3">
@@ -68,17 +170,41 @@ export function ProfileDrawer({ open, onClose }: { open: boolean; onClose: () =>
   )
 }
 
-function Option({ Icon, label }: { Icon: LucideIcon; label: string }) {
+function LinkOption({
+  Icon,
+  label,
+  href,
+  onOpen,
+}: {
+  Icon: LucideIcon
+  label: string
+  href: string
+  onOpen: () => void
+}) {
+  return (
+    <li>
+      <a href={href} onClick={onOpen} className={ACTIVE}>
+        <Icon aria-hidden className="size-5" />
+        {label}
+      </a>
+    </li>
+  )
+}
+
+function Disabled({ Icon, label, hint }: { Icon: LucideIcon; label: string; hint?: string }) {
   return (
     <li>
       <button
         type="button"
         disabled
-        aria-describedby="profile-soon"
-        className="flex w-full cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 text-left font-medium text-ink-3"
+        aria-describedby={hint ? undefined : 'profile-note'}
+        className={`${OPTION} cursor-not-allowed text-ink-3`}
       >
-        <Icon aria-hidden className="size-5" />
-        {label}
+        <Icon aria-hidden className="size-5 shrink-0" />
+        <span className="flex flex-col">
+          {label}
+          {hint && <span className="text-sm font-normal">{hint}</span>}
+        </span>
       </button>
     </li>
   )

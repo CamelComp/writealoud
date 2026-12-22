@@ -8,11 +8,27 @@
 | Backend  | Render | the Docker image in `backend/`, on every push to `main` once CI passes |
 | Database | none yet | the schema below is ready but the backend does not read or write it |
 
+## Sign-in
+
+Sign-in uses Supabase Auth and needs no database migration. Until it is configured the site works
+for guests only, with the account options disabled.
+
+1. In the Supabase project, *Authentication → URL Configuration*: set the site URL to the site's
+   address, and add it to the redirect URLs (plus `http://localhost:5173/` for development).
+2. *Authentication → Sign In / Providers → Email*: minimum password length 8. **Confirm email:** the
+   built-in e-mail service only writes to members of the project's team, 2 messages an hour. Until a
+   custom SMTP server is set up, anyone else can sign up only with confirmation off, and cannot
+   recover a forgotten password.
+3. *Project Settings → JWT Keys*: the project must sign with an asymmetric key (ES256 or RS256),
+   not the legacy shared secret.
+4. Backend: `SUPABASE_URL=https://<ref>.supabase.co`.
+5. Site, then rebuild it: `VITE_SUPABASE_URL` (the same address) and `VITE_SUPABASE_PUBLISHABLE_KEY`
+   (`sb_publishable_...`, public by design; never the secret key).
+
 ## Database (not used yet)
 
 The schema lives in `supabase/migrations/` and CI applies it to a throwaway local database on every
-push. Nothing in the backend reads or writes it yet; `SUPABASE_URL` and `SUPABASE_SECRET_KEY` can stay
-empty. To try the schema, there are two options:
+push. Nothing in the backend reads or writes it yet; `SUPABASE_SECRET_KEY` can stay empty. To try the schema, there are two options:
 
 **a) Hosted development project (no Docker).** Create a Supabase project for development, link it
 and apply the migrations:
@@ -99,5 +115,4 @@ no reference to `auth.users`.
 - **No version history:** `documents` keeps only the current state (`raw_transcript`, `ai_text`,
   `edited_text`).
 - **RLS:** enabled with **no policies**, so Supabase's public API (anon key) cannot access anything;
-  all access goes through the backend with the secret key. Login-based policies will come in a
-  future migration, once the authentication model is decided.
+  all access goes through the backend, which scopes every query to the signed-in person.

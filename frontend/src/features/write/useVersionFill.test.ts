@@ -72,7 +72,7 @@ describe('useVersionFill', () => {
     const segments = [segment(1, ['a'], { 2: 'A.' })]
     const { hook, onText } = render(segments, [2, 1])
     hook.rerender({ segments: [...segments], levels: [2, 1], llm: null })
-    expect(fetchMock).toHaveBeenCalledOnce()
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
 
     await act(async () => resolve(answer('A1.')))
     expect(onText).toHaveBeenCalledWith(1, 1, 'A1.')

@@ -21,7 +21,73 @@ export const pt: Messages = {
     signIn: 'Entrar',
     createAccount: 'Criar conta',
     documents: 'Meus documentos',
+    guest:
+      'Você pode usar o WriteAloud sem conta. Nada é salvo: copie ou baixe o seu texto antes de sair.',
+    signedInAs: 'Você entrou como',
+    signOut: 'Sair',
+    signOutConfirm: 'Sair da conta? O texto na tela será apagado.',
+    documentsSoon: 'Os documentos salvos chegam em breve.',
     version: (version) => `WriteAloud v${version}`,
+  },
+
+  auth: {
+    email: 'E-mail',
+    password: 'Senha',
+    newPassword: 'Nova senha',
+    passwordHint: 'Pelo menos 8 caracteres.',
+    wait: 'Um momento…',
+    forgot: 'Esqueceu a senha?',
+    noAccount: 'Ainda não tem conta?',
+    haveAccount: 'Já tem conta?',
+    backToSignIn: 'Voltar para Entrar',
+    askNewLink: 'Pedir um novo link',
+    continueAsGuest: 'Continuar sem conta',
+    checkEmail: 'Confira o seu e-mail',
+    linkFailed: 'Esse link expirou ou já foi usado. Entre na conta ou peça um novo.',
+    ended: 'Sua sessão terminou. Entre de novo.',
+    confirmSent: (email) =>
+      `Enviamos um link para ${email}. Abra-o para confirmar o seu endereço. Se você já tem conta, basta entrar.`,
+    resetSent: (email) =>
+      `Se ${email} tiver uma conta, um link para escolher uma nova senha está a caminho.`,
+    modes: {
+      'sign-in': {
+        title: 'Entrar',
+        intro: 'Use o e-mail e a senha da sua conta.',
+        submit: 'Entrar',
+      },
+      'sign-up': {
+        title: 'Criar conta',
+        intro: 'Você só precisa de um e-mail e uma senha.',
+        submit: 'Criar conta',
+      },
+      'forgot-password': {
+        title: 'Esqueci a senha',
+        intro: 'Vamos enviar um link para você escolher uma nova.',
+        submit: 'Enviar link',
+      },
+      'new-password': {
+        title: 'Nova senha',
+        intro: 'Escolha uma nova senha para a sua conta.',
+        submit: 'Salvar senha',
+      },
+    },
+    problems: {
+      missing: 'Preencha todos os campos.',
+      invalid_credentials:
+        'Esse e-mail e essa senha não combinam. Confira os dois e tente de novo.',
+      email_not_confirmed: 'Confirme o seu e-mail primeiro: abra o link que enviamos.',
+      email_taken: 'Esse e-mail já tem uma conta. Entre com ela.',
+      email_invalid: 'Esse endereço de e-mail não parece correto.',
+      weak_password: 'Escolha uma senha mais forte, com pelo menos 8 caracteres.',
+      same_password: 'Escolha uma senha diferente da atual.',
+      email_not_allowed:
+        'Ainda não conseguimos enviar e-mails para esse endereço. Fale com a equipe do WriteAloud.',
+      too_many_attempts: 'Tentativas demais. Espere um pouco e tente de novo.',
+      signup_disabled: 'A criação de contas está fechada no momento.',
+      session_missing: 'Esse link não vale mais. Peça um novo.',
+      network: 'Não foi possível falar com o servidor. Confira a conexão e tente de novo.',
+      unknown: 'Algo deu errado. Tente de novo.',
+    },
   },
 
   settings: {

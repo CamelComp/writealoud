@@ -21,7 +21,74 @@ export const fr: Messages = {
     signIn: 'Se connecter',
     createAccount: 'Créer un compte',
     documents: 'Mes documents',
+    guest:
+      'Vous pouvez utiliser WriteAloud sans compte. Rien n’est enregistré\u00a0: copiez ou téléchargez votre texte avant de partir.',
+    signedInAs: 'Connecté en tant que',
+    signOut: 'Se déconnecter',
+    signOutConfirm: 'Se déconnecter\u00a0? Le texte à l’écran sera effacé.',
+    documentsSoon: 'Les documents enregistrés arrivent bientôt.',
     version: (version) => `WriteAloud v${version}`,
+  },
+
+  auth: {
+    email: 'E-mail',
+    password: 'Mot de passe',
+    newPassword: 'Nouveau mot de passe',
+    passwordHint: 'Au moins 8 caractères.',
+    wait: 'Un instant…',
+    forgot: 'Mot de passe oublié\u00a0?',
+    noAccount: 'Pas encore de compte\u00a0?',
+    haveAccount: 'Vous avez déjà un compte\u00a0?',
+    backToSignIn: 'Retour à la connexion',
+    askNewLink: 'Demander un nouveau lien',
+    continueAsGuest: 'Continuer sans compte',
+    checkEmail: 'Consultez vos e-mails',
+    linkFailed: 'Ce lien a expiré ou a déjà été utilisé. Connectez-vous ou demandez-en un nouveau.',
+    ended: 'Votre session est terminée. Reconnectez-vous.',
+    confirmSent: (email) =>
+      `Nous avons envoyé un lien à ${email}. Ouvrez-le pour confirmer votre adresse. Si vous avez déjà un compte, connectez-vous.`,
+    resetSent: (email) =>
+      `Si ${email} a un compte, un lien pour choisir un nouveau mot de passe est en route.`,
+    modes: {
+      'sign-in': {
+        title: 'Se connecter',
+        intro: 'Utilisez l’e-mail et le mot de passe de votre compte.',
+        submit: 'Se connecter',
+      },
+      'sign-up': {
+        title: 'Créer un compte',
+        intro: 'Il suffit d’un e-mail et d’un mot de passe.',
+        submit: 'Créer un compte',
+      },
+      'forgot-password': {
+        title: 'Mot de passe oublié',
+        intro: 'Nous vous enverrons un lien pour en choisir un nouveau.',
+        submit: 'Envoyer le lien',
+      },
+      'new-password': {
+        title: 'Nouveau mot de passe',
+        intro: 'Choisissez un nouveau mot de passe pour votre compte.',
+        submit: 'Enregistrer',
+      },
+    },
+    problems: {
+      missing: 'Remplissez tous les champs.',
+      invalid_credentials:
+        'Cet e-mail et ce mot de passe ne correspondent pas. Vérifiez-les et réessayez.',
+      email_not_confirmed:
+        'Confirmez d’abord votre e-mail\u00a0: ouvrez le lien que nous vous avons envoyé.',
+      email_taken: 'Cet e-mail a déjà un compte. Connectez-vous.',
+      email_invalid: 'Cette adresse e-mail ne semble pas correcte.',
+      weak_password: 'Choisissez un mot de passe plus solide, d’au moins 8 caractères.',
+      same_password: 'Choisissez un mot de passe différent de l’actuel.',
+      email_not_allowed:
+        'Nous ne pouvons pas encore envoyer d’e-mails à cette adresse. Contactez l’équipe WriteAloud.',
+      too_many_attempts: 'Trop de tentatives. Attendez un peu et réessayez.',
+      signup_disabled: 'La création de comptes est fermée pour le moment.',
+      session_missing: 'Ce lien n’est plus valable. Demandez-en un nouveau.',
+      network: 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.',
+      unknown: 'Un problème est survenu. Veuillez réessayer.',
+    },
   },
 
   settings: {
