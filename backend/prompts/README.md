@@ -25,3 +25,6 @@ Conventions:
 - Examples inside a prompt must not come from the test transcripts (`scripts/samples/`), or the
   test stops measuring anything. `tests/test_llm_adapters.py` checks this.
 - Try a prompt without recording: `uv run python scripts/try_edit.py` (see the script).
+- Compare prompt versions on fidelity: `uv run python scripts/eval_fidelity.py --llm openai --prompt v1 v2`
+  ([`docs/fidelity-eval.md`](../../docs/fidelity-eval.md)). Its cases must not quote the prompts
+  either; `tests/test_fidelity_eval.py` checks this.

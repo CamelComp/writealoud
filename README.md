@@ -22,6 +22,9 @@ with the team).
 
 Architecture and design decisions: [`docs/architecture.md`](docs/architecture.md). Dictation WebSocket protocol: [`docs/dictation-protocol.md`](docs/dictation-protocol.md).
 
+Checking that the editor keeps the meaning (synthetic cases, automatic checks, optional LLM
+judge, Markdown report): [`docs/fidelity-eval.md`](docs/fidelity-eval.md).
+
 Deployment, the database schema and how to move to another provider: [`docs/deployment.md`](docs/deployment.md).
 
 Privacy: **audio is never stored.** It is processed in memory and discarded. Once the database is
@@ -46,6 +49,7 @@ write-aloud/
 │   │   ├── domain/        # dictation session and its messages
 │   │   └── services/      # asr/, llm/ (real providers + fakes), tts/ (interface only)
 │   ├── prompts/en/        # prompts versioned per language (fr/ and pt/ later)
+│   ├── fidelity_eval/     # fidelity evaluation of the LLM editor (dev tool, not in the image)
 │   ├── tests/
 │   └── Dockerfile
 ├── docs/                  # architecture, dictation protocol, deployment
@@ -79,6 +83,7 @@ uv run uvicorn app.main:app --reload        # http://localhost:8000/health
 ```bash
 uv run pytest                               # tests
 uv run python scripts/try_edit.py           # the LLM editor on sample transcripts, all 3 levels
+uv run python scripts/eval_fidelity.py      # fidelity evaluation report (docs/fidelity-eval.md)
 uv run ruff check . && uv run ruff format --check .   # lint
 uv run ruff format .                        # format
 ```

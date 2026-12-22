@@ -31,7 +31,8 @@ Ground rules:
 2. **Audio is never stored.** It flows browser → backend → ASR provider in memory and is dropped.
    Only text and metrics reach the database.
 3. **Meaning is never changed.** At every intervention level the LLM may fix form, never content.
-   This is enforced in the prompts and checked by the fidelity evaluation, not left to chance.
+   This is enforced in the prompts and checked by the fidelity evaluation
+   (`docs/fidelity-eval.md`), not left to chance.
 4. **Portable by construction.** Static frontend, backend in a plain Docker image listening on
    `$PORT`, plain Postgres with migrations in the repo. No provider-exclusive features (no Vercel
    functions, no Supabase Edge Functions or Storage). Moving to Google Cloud or a university server
@@ -96,6 +97,7 @@ backend/app/
     ├── llm/   base.py  + fake.py + <provider>.py
     └── tts/   base.py  + <provider>.py      # only if TTS is server-side
 backend/prompts/<language>/level-N.vX.md     # versioned prompts, never edited once used
+backend/fidelity_eval/                       # fidelity evaluation (dev tool, see docs/fidelity-eval.md)
 ```
 
 ### 2.3 Database access
