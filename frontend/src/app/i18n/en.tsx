@@ -122,6 +122,21 @@ export const en = {
     finishing: 'Finishing the text…',
   },
 
+  listen: {
+    listen: 'Listen',
+    controls: 'Read aloud',
+    reading: 'Reading aloud',
+    paused: 'Paused',
+    progress: (n: number, total: number) => `Sentence ${n} of ${total}`,
+    pause: 'Pause',
+    resume: 'Resume',
+    stop: 'Stop reading',
+    speed: 'Speed',
+    rate: (rate: number) => `${rate}×`,
+    failed: 'Your browser could not read the text aloud. Try again, or use another browser.',
+    dismiss: 'Close',
+  },
+
   panes: {
     said: 'What you said',
     edited: 'Edited text',

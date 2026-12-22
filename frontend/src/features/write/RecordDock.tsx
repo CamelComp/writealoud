@@ -1,7 +1,19 @@
-import { Check, Copy, Download, Mic, Square, Trash2, Undo2, type LucideIcon } from 'lucide-react'
+import {
+  Check,
+  Copy,
+  Download,
+  Mic,
+  Square,
+  Trash2,
+  Undo2,
+  Volume2,
+  type LucideIcon,
+} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '../../app/i18n'
 import type { DictationStatus } from '../dictation/useDictation'
+import { ListenBar } from '../listen/ListenBar'
+import type { ReadAloud } from '../listen/useReadAloud'
 import type { Change } from './useDocumentDraft'
 
 export type CopyNotice = 'copied' | 'copyFailed'
@@ -19,6 +31,8 @@ export function RecordDock({
   onCopy,
   onDownload,
   notice,
+  listen,
+  canListen,
 }: {
   status: DictationStatus
   /** Microphone volume, 0 to 1. */
@@ -34,8 +48,25 @@ export function RecordDock({
   onDownload: () => void
   /** Short confirmation after Copy, announced politely. */
   notice: CopyNotice | null
+  /** The read-aloud player. */
+  listen: ReadAloud
+  /** The open version can be read now (not while recording or while it is being written). */
+  canListen: boolean
 }) {
   const t = useT()
+  const reading = listen.status !== 'stopped'
+  const listenButton = useRef<HTMLButtonElement>(null)
+
+  // When the player closes with the focus in it (Stop, or the end of the text), give the focus
+  // back to Listen rather than to the page.
+  const wasReading = useRef(reading)
+  useEffect(() => {
+    if (wasReading.current && !reading) {
+      const active = document.activeElement
+      if (!active || active === document.body) listenButton.current?.focus()
+    }
+    wasReading.current = reading
+  }, [reading])
   const live = status === 'recording' || status === 'connecting'
   const busy = status !== 'idle'
   const undoLabel =
@@ -47,6 +78,7 @@ export function RecordDock({
 
   return (
     <div className="border-t border-line bg-surface shadow-(--shadow-dock)">
+      {reading && <ListenBar listen={listen} />}
       <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-2 sm:px-6">
         {/* Nothing to act on in the empty state; after a Clear, only its Undo stays. */}
         <div className="flex items-center justify-start gap-1">
@@ -101,6 +133,15 @@ export function RecordDock({
           <span role="status" className="sr-only text-xs text-ink-2 sm:not-sr-only sm:mr-2">
             {notice && t.dock[notice]}
           </span>
+          {hasText && listen.supported && !reading && (
+            <DockButton
+              ref={listenButton}
+              Icon={Volume2}
+              label={t.listen.listen}
+              onClick={listen.play}
+              disabled={!canListen}
+            />
+          )}
           {hasText && (
             <>
               <DockButton

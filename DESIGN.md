@@ -207,7 +207,7 @@ The writing screen is a full-height column: header, optional alerts, the two pan
 - **Header:** logo + wordmark on the left; nav (Write, Settings) and, after a hairline divider, the profile button on the right.
 - **Panes (≥768px):** a 5-column grid, What you said spanning 2 and Edited text 3, 20px apart. Each pane has a title row (title left; in the edited pane, the level tabs right) and its own scroll area.
 - **Phone (<768px):** a tab bar "What you said" / "Edited" (Edited open by default, a dot on the other tab when it changes) and one pane. The level tabs sit in the edited pane's title row.
-- **Dock:** a slim three-part grid: Undo and Clear left, the mic with its status centred, the copy notice, Copy and Download right; the sides stay empty until there is text.
+- **Dock:** a slim three-part grid: Undo and Clear left, the mic with its status centred, the copy notice, Listen, Copy and Download right; the sides stay empty until there is text. While the text is read aloud, the player is a slim row on top of the dock.
 - **No footer.** The app version is at the bottom of the profile drawer.
 
 ## Elevation & Depth
@@ -232,6 +232,9 @@ Minimal / Medium / Maximum as tabs in the Edited text title row, aligned right; 
 
 ### Dock Menu ("⋯")
 A 36px icon button that opens a menu upward: Undo, Clear, Copy text, Download .txt (they act on the open version). Arrow keys move between items; Esc or a click outside closes it. "Copied" appears next to the button for two seconds.
+
+### Listen (read-aloud)
+"Listen" (a speaker icon) sits on the dock's right with Copy and Download, disabled while recording or while the open version is being written. Pressing it reads the open version aloud and opens the player, a slim row on top of the dock separated by a hairline: "Reading aloud" (or "Paused") in Ink, "Sentence 2 of 7" in Ink Secondary (just "2/7" on phones), then Pause/Resume, Stop reading and a Speed select (0.75×, 1×, 1.25×, 1.5×). The focus moves to Pause when it opens and back to Listen when it closes. The sentence being read is marked in the edited text with an Accent Wash background and a 2px Accent Blue underline (not by color alone), and is kept in view (smooth scroll unless reduced motion is on). A voice failure is an inline error alert with Close.
 
 ### Profile Drawer
 The profile button (a user-circle icon) opens a modal side drawer from the right (384px, full height, dimmed backdrop). It holds the account area, now "You are not signed in." with Sign in, Create account and My documents shown disabled until login exists, and the version line ("WriteAloud v0.1.0") at the bottom. Esc, the close button or a click on the backdrop closes it.

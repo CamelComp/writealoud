@@ -26,9 +26,14 @@ export function liveNote(live: LiveText, t: Messages): string {
 export function useFollowScroll<T extends HTMLElement>() {
   const ref = useRef<T>(null)
   const pinned = useRef(true)
+  const height = useRef(0)
+  // Only when the text grows: a render that adds nothing (such as the read-aloud highlight
+  // moving) must not pull the view away from where it is.
   useEffect(() => {
     const el = ref.current
-    if (el && pinned.current) el.scrollTop = el.scrollHeight
+    if (!el) return
+    if (pinned.current && el.scrollHeight > height.current) el.scrollTop = el.scrollHeight
+    height.current = el.scrollHeight
   })
   useEffect(() => {
     const el = ref.current

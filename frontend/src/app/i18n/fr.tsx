@@ -116,6 +116,22 @@ export const fr: Messages = {
     finishing: 'Finalisation du texte…',
   },
 
+  listen: {
+    listen: 'Écouter',
+    controls: 'Lecture à voix haute',
+    reading: 'Lecture en cours',
+    paused: 'En pause',
+    progress: (n, total) => `Phrase ${n} sur ${total}`,
+    pause: 'Pause',
+    resume: 'Reprendre',
+    stop: 'Arrêter la lecture',
+    speed: 'Vitesse',
+    rate: (rate) => `${String(rate).replace('.', ',')}×`,
+    failed:
+      'Votre navigateur n’a pas pu lire le texte à voix haute. Réessayez ou utilisez un autre navigateur.',
+    dismiss: 'Fermer',
+  },
+
   panes: {
     said: 'Ce que vous avez dit',
     edited: 'Texte révisé',

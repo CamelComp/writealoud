@@ -186,6 +186,7 @@ frontend/src/
 │   │   ├── useDictationSocket.ts
 │   │   └── ...
 │   ├── documents/               # list, create, rename, export, manual edit, revert to AI text
+│   ├── listen/                  # read-aloud: SpeechEngine interface, player, sentence units
 │   ├── auth/                    # login, session, consent screen
 │   └── research/                # researcher area: participants, three versions, CSV export
 └── shared/
@@ -200,6 +201,30 @@ frontend/src/
 chunks (~100 ms) over the dictation WebSocket. Raw PCM avoids per-browser container differences
 (Safari's MediaRecorder formats) and is what most streaming ASR APIs accept. ElevenLabs and
 AssemblyAI take it as is.
+
+### 3.4 Listening to the text (read-aloud)
+
+The edited text is read aloud in the browser with the Web Speech API (`speechSynthesis`): no API
+key, no cost, and nothing is sent to our server for this. The voice may still be an online one:
+Chrome's "Google" voices send the text to Google. Voices for exactly `en-US` come first, and among
+those the browser's default and then the ones on the device. Code in `features/listen/`:
+
+- `speech.ts`: the `SpeechEngine` interface (`speak`, `cancel`, `supported`) and its browser
+  implementation. A server-side voice (`backend/app/services/tts/`) can replace it later behind the
+  same interface without touching the player or the screen.
+- `sentences.ts`: splits the open version into sentences (`Intl.Segmenter`, with a regex
+  fallback), keeping where each sits so the screen can highlight it; sentences over 240 characters
+  are spoken in parts.
+- `player.ts`: speaks one sentence at a time. The highlight follows the sentence being spoken, so it
+  works with voices that never report their position (no `boundary` events). Pause and speed
+  changes cancel the sentence and start it again from its beginning, because the native
+  pause/resume is unreliable on some systems (Chrome on Android, some Linux voices). A voice that
+  errors or does not start within 8 s shows an error instead of hanging.
+- Rules: never while recording (starting a recording stops it, and Listen is disabled meanwhile);
+  any change to the text on screen (another level, Undo, Clear, a new recording) stops it; the
+  speed is saved in this browser. The screen's 1× is 0.85 of the voice's own speed (`NORMAL_RATE`),
+  easier to follow in a second language, and the other speeds scale with it. The voice is the browser's English one (`en-US`, or another
+  English voice); browsers without the API do not show Listen.
 
 ## 4. Contracts between frontend and backend
 
@@ -241,4 +266,4 @@ Moving providers is described in the root README.
 | Dictation WebSocket protocol | 22.5 (drafted in `docs/dictation-protocol.md`) | `api/dictation.py`, `useDictationSocket.ts` |
 | When to re-edit (v1 decided: after every ASR final; revisit after real tests) | 26.5 | `domain/dictation_session.py` |
 | Login provider               | 15    | `core/auth.py`, `features/auth/`         |
-| TTS in browser or via API    | 34    | `services/tts/` (may not exist)          |
+| TTS in browser or via API (v1: browser `speechSynthesis`, see 3.4) | 34 | `features/listen/speech.ts`, `services/tts/` (unused for now) |
