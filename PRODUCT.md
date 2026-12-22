@@ -55,16 +55,18 @@ research team) can always see what the AI changed. The same text can be read at 
 
 - Working today: live dictation over WebSocket, live transcript, incremental re-editing at the 3
   levels, versions of the same text at other levels (`POST /edit`), interface in English, French
-  and Portuguese, a test-only provider selector in Settings.
+  and Portuguese, a test-only provider selector in Settings, listening to the edited text with the
+  browser's voice (pause, resume, stop, speed, the sentence being read highlighted).
 - In scope, not built yet: documents (create, reopen, export as copy/.txt, maybe .docx), manual
-  editing with a way back to the AI version, listening to the text (TTS), text styles and formats,
+  editing with a way back to the AI version, text styles and formats,
   style from an example text, login, consent, researcher view with CSV export.
 - Audio is never stored.
 - Interface language: **English**, with **French** and **Portuguese** selectable in Settings.
 - Must work on phones (HTTPS only, after staging) and with keyboard and screen readers.
 - Live demo at **CALICO 2027 (March 2027)**: it must hold up on a projector and over an unreliable
   network, with a recorded fallback.
-- Undecided: login method, exact export formats, text styles list, TTS voice.
+- Undecided: login method, exact export formats, text styles list, TTS voice (the browser's
+  default English voice for now).
 
 ## Brand Commitments
 

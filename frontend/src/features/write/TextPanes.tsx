@@ -4,6 +4,7 @@ import { liveNote, useFollowScroll, type LiveText } from './liveText'
 import { Paragraphs } from './Paragraphs'
 import type { Level } from '../dictation/protocol'
 import type { Segment } from './useDocumentDraft'
+import type { ReadingUnit } from '../listen/sentences'
 import { useMediaQuery } from './useMediaQuery'
 
 export type { LiveText }
@@ -15,6 +16,7 @@ export function TextPanes({
   live,
   level,
   generating,
+  reading,
   levelTabs,
   editedOverride,
 }: {
@@ -24,6 +26,8 @@ export function TextPanes({
   level: Level
   /** That version is still being written for some recordings. */
   generating: boolean
+  /** The sentence being read aloud, highlighted in the edited text. */
+  reading: ReadingUnit | null
   /** The level tabs, in the edited pane's title row. */
   levelTabs: ReactNode
   /** Shown in place of the edited text, when the open level has no version yet. */
@@ -43,7 +47,13 @@ export function TextPanes({
   }, [originalLength, narrow, tab])
 
   const editedPane = editedOverride ?? (
-    <EditedText segments={segments} live={live} level={level} generating={generating} />
+    <EditedText
+      segments={segments}
+      live={live}
+      level={level}
+      generating={generating}
+      reading={reading}
+    />
   )
   const originalPane = <OriginalText segments={segments} live={live} />
 
@@ -178,11 +188,13 @@ function EditedText({
   live,
   level,
   generating,
+  reading,
 }: {
   segments: Segment[]
   live: LiveText
   level: Level
   generating: boolean
+  reading: ReadingUnit | null
 }) {
   const t = useT()
   const recording = live.status !== 'idle'
@@ -200,7 +212,10 @@ function EditedText({
     <div className="flex max-w-[68ch] flex-col gap-5 text-lg leading-[1.7] text-ink lg:text-xl lg:leading-[1.7]">
       {segments.map((segment) => (
         <div key={segment.id} className="flex flex-col gap-5">
-          <Paragraphs text={segment.versions[level] ?? ''} />
+          <Paragraphs
+            text={segment.versions[level] ?? ''}
+            highlight={reading?.segmentId === segment.id ? reading : null}
+          />
           {segment.incomplete && <p className="text-sm text-ink-3">{t.panes.dropped}</p>}
         </div>
       ))}

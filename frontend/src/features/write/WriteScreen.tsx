@@ -1,10 +1,12 @@
 import { CircleAlert, MicOff } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../../app/i18n'
 import type { Level } from '../dictation/protocol'
 import { useDictation } from '../dictation/useDictation'
 import { useSilenceStop } from '../dictation/useSilenceStop'
 import { SILENCE } from '../../lib/config'
+import { readingUnits } from '../listen/sentences'
+import { useReadAloud } from '../listen/useReadAloud'
 import type { ProviderChoice } from '../settings/useTestProviders'
 import { LevelTabs, MissingVersion } from './LevelTabs'
 import { RecordDock, type CopyNotice } from './RecordDock'
@@ -61,6 +63,16 @@ export function WriteScreen({ providers }: { providers: ProviderChoice }) {
   const generating = hasVersion && !isComplete(draft.segments, level) && !versions.failed
   const editedText = joinText(draft.segments, (s) => s.versions[level] ?? '')
 
+  // Listening: the open version, sentence by sentence. Never while a recording is on.
+  const units = useMemo(
+    () =>
+      hasVersion
+        ? readingUnits(draft.segments.map((s) => ({ id: s.id, text: s.versions[level] ?? '' })))
+        : [],
+    [draft.segments, level, hasVersion],
+  )
+  const listen = useReadAloud(units, status !== 'idle')
+
   const flash = (message: CopyNotice) => {
     setNotice(message)
     window.setTimeout(() => setNotice(null), 2000)
@@ -79,6 +91,23 @@ export function WriteScreen({ providers }: { providers: ProviderChoice }) {
             {/* An error code newer than this page falls back to the generic text. */}
             <span>{t.errors[dictation.error] ?? t.errors.internal}</span>
           </p>
+        )}
+
+        {listen.failed && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-danger-ink"
+          >
+            <CircleAlert aria-hidden className="size-5 shrink-0" />
+            <p className="flex-1">{t.listen.failed}</p>
+            <button
+              type="button"
+              onClick={listen.dismissFailure}
+              className="rounded-xl border border-danger-line bg-surface px-4 py-2 text-sm font-semibold text-danger-ink transition-colors duration-150 hover:bg-danger-soft"
+            >
+              {t.listen.dismiss}
+            </button>
+          </div>
         )}
 
         {versions.failed && (
@@ -139,6 +168,7 @@ export function WriteScreen({ providers }: { providers: ProviderChoice }) {
           }}
           level={level}
           generating={generating}
+          reading={listen.current}
           levelTabs={
             <LevelTabs
               level={level}
@@ -173,6 +203,8 @@ export function WriteScreen({ providers }: { providers: ProviderChoice }) {
         }
         onDownload={() => downloadText(editedText)}
         notice={notice}
+        listen={listen}
+        canListen={status === 'idle' && hasVersion && !generating && units.length > 0}
       />
     </main>
   )

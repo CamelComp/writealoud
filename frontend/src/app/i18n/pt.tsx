@@ -114,6 +114,22 @@ export const pt: Messages = {
     finishing: 'Finalizando o texto…',
   },
 
+  listen: {
+    listen: 'Ouvir',
+    controls: 'Leitura em voz alta',
+    reading: 'Lendo em voz alta',
+    paused: 'Pausado',
+    progress: (n, total) => `Frase ${n} de ${total}`,
+    pause: 'Pausar',
+    resume: 'Continuar',
+    stop: 'Parar leitura',
+    speed: 'Velocidade',
+    rate: (rate) => `${String(rate).replace('.', ',')}×`,
+    failed:
+      'O navegador não conseguiu ler o texto em voz alta. Tente de novo ou use outro navegador.',
+    dismiss: 'Fechar',
+  },
+
   panes: {
     said: 'O que você disse',
     edited: 'Texto editado',

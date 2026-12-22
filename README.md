@@ -16,8 +16,9 @@ with the team).
 
 > **Current state:** live dictation works end to end on a first draft of the writing screen
 > (design context in [`PRODUCT.md`](PRODUCT.md)): ElevenLabs Scribe (ASR)
-> and OpenAI GPT-6 Luna (LLM), each with a selectable alternative and a no-cost fake. No login,
-> documents or TTS yet.
+> and OpenAI GPT-6 Luna (LLM), each with a selectable alternative and a no-cost fake. The edited
+> text can be listened to with the browser's own voice (Listen, in the dock). No login or
+> documents yet.
 
 Architecture and design decisions: [`docs/architecture.md`](docs/architecture.md). Dictation WebSocket protocol: [`docs/dictation-protocol.md`](docs/dictation-protocol.md).
 
