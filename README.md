@@ -33,7 +33,7 @@ wired, it will store only text and metrics.
 | Frontend | React 19 + Vite + TypeScript + Tailwind v4 (plain static site)   | Vercel                     |
 | Backend  | FastAPI (Python 3.12) + WebSocket, managed with `uv`, in Docker  | Render                     |
 | Database | Postgres schema in `supabase/migrations/` (not used yet)         | none yet                   |
-| CI       | GitHub Actions: lint, tests, build, docker build and migrations  | on every push              |
+| CI       | GitHub Actions: lint, unit and browser tests, build, docker build and migrations | on every push |
 
 ```
 write-aloud/
@@ -105,7 +105,17 @@ The Settings screen shows whether the backend answered `/health`.
 npm run lint                # eslint
 npm run format              # prettier --write
 npm run build               # outputs frontend/dist
+npm test                    # unit tests (Vitest), *.test.ts(x) next to the code
+npm run e2e                 # browser tests (Playwright), see below
 ```
+
+`npm run e2e` builds the site, starts it and the backend (with the `fake` providers and no
+database), and runs `frontend/e2e/` on a desktop and a phone viewport. It needs `uv` for the
+backend and uses the Google Chrome installed on the machine, with Chrome's fake microphone; it
+never downloads a browser. Set `CHROME_PATH` to use another Chrome or Chromium binary, and
+`E2E_WEB_PORT` / `E2E_API_PORT` if 4173 or 8765 are taken. Already running servers on those ports
+are reused outside CI. The fake ASR plays a fixed script whatever it hears, so these tests check
+the flow, not transcription or editing quality.
 
 ### Environment variables
 

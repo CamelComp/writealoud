@@ -43,3 +43,8 @@ Thumbs.db
 .claude/
 .impeccable/
 **/.impeccable/
+
+# ---- Frontend tests ----
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
