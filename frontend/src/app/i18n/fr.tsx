@@ -9,6 +9,7 @@ export const fr: Messages = {
     home: 'WriteAloud, aller à Écrire',
     nav: 'Principal',
     write: 'Écrire',
+    documents: 'Documents',
     settings: 'Paramètres',
     profile: 'Profil',
   },
@@ -25,8 +26,7 @@ export const fr: Messages = {
       'Vous pouvez utiliser WriteAloud sans compte. Rien n’est enregistré\u00a0: copiez ou téléchargez votre texte avant de partir.',
     signedInAs: 'Connecté en tant que',
     signOut: 'Se déconnecter',
-    signOutConfirm: 'Se déconnecter\u00a0? Le texte à l’écran sera effacé.',
-    documentsSoon: 'Les documents enregistrés arrivent bientôt.',
+    signOutConfirm: 'Se déconnecter\u00a0? Ce qui n’est pas encore enregistré sera perdu.',
     version: (version) => `WriteAloud v${version}`,
   },
 
@@ -89,6 +89,54 @@ export const fr: Messages = {
       network: 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.',
       unknown: 'Un problème est survenu. Veuillez réessayer.',
     },
+  },
+
+  documents: {
+    title: 'Mes documents',
+    new: 'Nouveau document',
+    loading: 'Chargement de vos documents…',
+    listFailed: 'Vos documents n’ont pas pu être chargés.',
+    emptyTitle: 'Aucun document pour l’instant.',
+    emptyBody:
+      'Appuyez sur Nouveau document, puis sur le micro. Tout ce que vous dictez est enregistré.',
+    untitled: 'Document sans titre',
+    titleLabel: 'Titre du document',
+    saveTitle: 'Enregistrer',
+    rename: (name) => `Renommer ${name}`,
+    delete: (name) => `Supprimer ${name}`,
+    deleteConfirm: (name) =>
+      `Supprimer «\u00a0${name}\u00a0»\u00a0? Vous ne pourrez pas le récupérer. L’équipe WriteAloud peut encore le restaurer pendant 30 jours\u00a0; ensuite, il est effacé.`,
+    deleteYes: 'Supprimer',
+    deletedNotice: 'Document supprimé.',
+    deleteFailed: 'Le document n’a pas pu être supprimé. Réessayez.',
+    renameFailed: 'Le titre n’a pas pu être enregistré.',
+    meta: (date, recordings) =>
+      `Modifié le ${date} · ${recordings === 1 ? '1 enregistrement' : `${recordings} enregistrements`}`,
+    openNow: 'Ouvert',
+    blocked: {
+      recording: 'Arrêtez l’enregistrement pour ouvrir un autre document.',
+      unsaved:
+        'Le texte de l’écran d’écriture n’est pas encore enregistré. Enregistrez-le ou effacez-le pour ouvrir un autre document.',
+    },
+    signInToOpen: 'Connectez-vous pour ouvrir ce document.',
+    sessionEnded: 'Plus enregistré\u00a0: votre session est terminée.',
+    limit:
+      'Vous avez 100 documents, le maximum par compte\u00a0: ce texte n’est pas enregistré. Supprimez-en un dans Documents, puis réessayez.',
+    unavailable:
+      'L’enregistrement n’est pas disponible pour le moment. Copiez ou téléchargez votre texte avant de partir.',
+    opening: 'Ouverture du document…',
+    notFound: 'Ce document n’existe pas, ou il n’est pas à vous.',
+    loadFailed: 'Le document n’a pas pu être ouvert. Vérifiez votre connexion et réessayez.',
+    backToList: 'Aller à mes documents',
+    saving: 'Enregistrement…',
+    saved: 'Enregistré',
+    notSaved: 'Pas encore enregistré, nouvel essai en cours.',
+    retryNow: 'Réessayer',
+    conflict:
+      'Ce document a été modifié dans un autre onglet ou appareil. Pour ne pas écraser cette modification, ce que vous faites ici n’est plus enregistré. Copiez ou téléchargez votre texte, puis rechargez.',
+    reload: 'Recharger la version enregistrée',
+    deleted: 'Ce document a été supprimé ailleurs. Votre texte est toujours là.',
+    saveAsNew: 'Enregistrer comme nouveau document',
   },
 
   settings: {
@@ -174,6 +222,8 @@ export const fr: Messages = {
     copied: 'Copié',
     copyFailed: 'Impossible de copier. Sélectionnez le texte et copiez-le vous-même.',
     download: 'Télécharger en .txt',
+    downloadDocx: 'Télécharger en .docx',
+    exportFailed: 'Le fichier .docx n’a pas pu être créé. Réessayez, ou téléchargez en .txt.',
     start: 'Commencer la dictée',
     stop: 'Arrêter la dictée',
     discard: 'Abandonner cet enregistrement',
@@ -227,6 +277,8 @@ export const fr: Messages = {
     unsupported_audio: 'L’audio de votre micro n’a pas pu être traité.',
     unauthorized: 'Votre session a expiré. Reconnectez-vous.',
     forbidden: 'Ce document n’est pas disponible.',
+    save_failed:
+      'Cet enregistrement n’est pas encore sauvegardé. Il reste à l’écran et sera sauvegardé dans un instant.',
     limit_exceeded:
       'Vous avez atteint la durée maximale d’enregistrement. Votre texte actuel est conservé.',
     asr_unavailable: 'La reconnaissance vocale ne répond pas. Réessayez dans un instant.',

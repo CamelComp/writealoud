@@ -30,10 +30,14 @@ from app.domain.dictation_messages import (
     TranscriptFinalMessage,
     TranscriptPartialMessage,
 )
+from app.domain.document_types import DictatedSegment, Saved
 from app.services.asr.base import ASRService
 from app.services.llm.base import EditRequest, LLMEditor
 
 Send = Callable[[ServerMessage], Awaitable[None]]
+Persist = Callable[[DictatedSegment], Awaitable[Saved]]
+"""Writes the finished recording to its document (`DocumentStore.add_dictated_segment`, bound
+to the user and document by the API layer). None = scratch session: nothing is persisted."""
 
 log = get_logger(__name__)
 
@@ -49,8 +53,13 @@ class DictationSession:
         llm_provider: str,
         send: Send,
         max_audio_s: int,
+        persist: Persist | None = None,
+        segment_position: int | None = None,
     ) -> None:
         self.id: UUID = uuid4()
+        self.segment_id: UUID = params.segment_id or uuid4()
+        self._persist = persist
+        self._segment_position = segment_position if persist else None
         self._params = params
         self._asr = asr
         self._asr_provider = asr_provider
@@ -71,6 +80,7 @@ class DictationSession:
         self._asr_task: asyncio.Task[None] | None = None
         self._edit_task: asyncio.Task[None] | None = None
         self._edit_pending = False
+        self._last_edit: tuple[str, str, int] | None = None  # model, prompt version, latency
         self._llm_input_tokens = 0
         self._llm_output_tokens = 0
 
@@ -86,7 +96,7 @@ class DictationSession:
         await self._send(
             ReadyMessage(
                 session_id=self.id,
-                segment_position=None,  # scratch sessions only, until documents exist
+                segment_position=self._segment_position,
                 asr=self._asr_provider,
                 asr_model=self._asr.model_name,
                 llm=self._llm_provider,
@@ -131,14 +141,18 @@ class DictationSession:
         await self._cancel_edit()
         if self._finals:
             await self._edit(is_final=True)
+        saved = await self._save()
         await self._send(
             DoneMessage(
                 cancelled=False,
-                segment_position=None,
-                # Scratch session: nothing persisted, so nothing to report (protocol §5.6).
-                raw_transcript="",
-                ai_text="",
+                # Nothing persisted (scratch session, nothing said, or the write failed):
+                # nothing to report (protocol §5.6).
+                segment_position=saved.position if saved else None,
+                raw_transcript=self._raw_transcript if saved else "",
+                ai_text=self._ai_text if saved else "",
                 speech_duration_ms=self.speech_duration_ms,
+                segment_id=self.segment_id if saved else None,
+                document_revision=saved.revision if saved else None,
             )
         )
         self._log.info(
@@ -175,6 +189,47 @@ class DictationSession:
                 await self._asr_task
 
     # --- internals -----------------------------------------------------------------------
+
+    @property
+    def _raw_transcript(self) -> str:
+        # One final per line: re-editing (POST /edit) depends on these breaks.
+        return "\n".join(self._finals)
+
+    async def _save(self) -> Saved | None:
+        """Writes the recording to its document. A failure is reported (`save_failed`) but does
+        not end the session: the client still has the text and saves it itself."""
+        if self._persist is None or not self._finals:
+            return None
+        model, prompt_version, latency_ms = self._last_edit or (None, None, None)
+        segment = DictatedSegment(
+            id=self.segment_id,
+            raw_transcript=self._raw_transcript,
+            ai_text=self._ai_text or None,
+            # What the screen shows when there is no edited text: the transcript.
+            text=self._ai_text or " ".join(self._finals),
+            level=int(self._params.level),
+            style=self._params.style,
+            language=self._params.language,
+            asr_model=self._asr.model_name,
+            llm_model=model,
+            prompt_version=prompt_version,
+            speech_duration_ms=self.speech_duration_ms,
+            llm_latency_ms=latency_ms,
+        )
+        try:
+            saved = await self._persist(segment)
+        except Exception:
+            self._log.exception("segment_save_failed")
+            await self._send(
+                ErrorMessage(
+                    code="save_failed",
+                    message="The recording could not be saved; the text is still on screen.",
+                    fatal=False,
+                )
+            )
+            return None
+        self._log.info("segment_saved", position=saved.position, revision=saved.revision)
+        return saved
 
     def _close_audio(self) -> None:
         if not self._audio_closed:
@@ -253,6 +308,7 @@ class DictationSession:
             return
         self._revision += 1
         self._ai_text = result.text
+        self._last_edit = (result.model_name, result.prompt_version, result.latency_ms)
         self._llm_input_tokens += result.input_tokens or 0
         self._llm_output_tokens += result.output_tokens or 0
         self._log.info(

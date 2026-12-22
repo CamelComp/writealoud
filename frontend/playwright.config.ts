@@ -71,6 +71,7 @@ export default defineConfig({
         ASR_ENABLED: 'fake',
         LLM_ENABLED: 'fake',
         SUPABASE_URL: '',
+        DATABASE_URL: '',
         CORS_ORIGINS: WEB_URL,
         LOG_FORMAT: 'console',
         LOG_LEVEL: 'WARNING',

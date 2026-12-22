@@ -23,6 +23,8 @@ export interface Auth {
   /** off = the site has no sign-in; guest = using it without an account. */
   status: 'off' | 'guest' | 'signedIn'
   user: AuthUser | null
+  /** Still finding out whether this browser is signed in; `guest` until then. */
+  restoring: boolean
   /** The session ended on its own (expired or revoked), not by signing out. */
   ended: boolean
   /** Changes when the text on screen must not be carried over: signing out, or another person. */
@@ -43,6 +45,7 @@ const unavailable = () => Promise.resolve<AuthResult>({ problem: 'unknown' })
 export const NO_AUTH: Auth = {
   status: 'off',
   user: null,
+  restoring: false,
   ended: false,
   workspace: 0,
   accessToken: () => Promise.resolve(null),

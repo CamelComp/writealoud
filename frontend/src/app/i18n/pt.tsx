@@ -9,6 +9,7 @@ export const pt: Messages = {
     home: 'WriteAloud, ir para Escrever',
     nav: 'Principal',
     write: 'Escrever',
+    documents: 'Documentos',
     settings: 'Configurações',
     profile: 'Perfil',
   },
@@ -25,8 +26,7 @@ export const pt: Messages = {
       'Você pode usar o WriteAloud sem conta. Nada é salvo: copie ou baixe o seu texto antes de sair.',
     signedInAs: 'Você entrou como',
     signOut: 'Sair',
-    signOutConfirm: 'Sair da conta? O texto na tela será apagado.',
-    documentsSoon: 'Os documentos salvos chegam em breve.',
+    signOutConfirm: 'Sair da conta? O que ainda não foi salvo será perdido.',
     version: (version) => `WriteAloud v${version}`,
   },
 
@@ -88,6 +88,52 @@ export const pt: Messages = {
       network: 'Não foi possível falar com o servidor. Confira a conexão e tente de novo.',
       unknown: 'Algo deu errado. Tente de novo.',
     },
+  },
+
+  documents: {
+    title: 'Meus documentos',
+    new: 'Novo documento',
+    loading: 'Carregando seus documentos…',
+    listFailed: 'Não deu para carregar seus documentos.',
+    emptyTitle: 'Nenhum documento ainda.',
+    emptyBody: 'Toque em Novo documento e depois no microfone. Tudo o que você ditar fica salvo.',
+    untitled: 'Documento sem título',
+    titleLabel: 'Título do documento',
+    saveTitle: 'Salvar',
+    rename: (name) => `Renomear ${name}`,
+    delete: (name) => `Apagar ${name}`,
+    deleteConfirm: (name) =>
+      `Apagar “${name}”? Você não poderá recuperá-lo. A equipe do WriteAloud ainda pode restaurá-lo por 30 dias; depois, ele é apagado de vez.`,
+    deleteYes: 'Apagar',
+    deletedNotice: 'Documento apagado.',
+    deleteFailed: 'Não deu para apagar o documento. Tente de novo.',
+    renameFailed: 'Não deu para salvar o título.',
+    meta: (date, recordings) =>
+      `Alterado em ${date} · ${recordings === 1 ? '1 gravação' : `${recordings} gravações`}`,
+    openNow: 'Aberto',
+    blocked: {
+      recording: 'Pare a gravação para abrir outro documento.',
+      unsaved:
+        'O texto da tela de escrita ainda não foi salvo. Salve ou limpe o texto para abrir outro documento.',
+    },
+    signInToOpen: 'Entre na sua conta para abrir este documento.',
+    sessionEnded: 'Não está sendo salvo: sua sessão terminou.',
+    limit:
+      'Você tem 100 documentos, o máximo por conta, então este texto não está salvo. Apague um em Documentos e tente de novo.',
+    unavailable: 'Não é possível salvar agora. Copie ou baixe seu texto antes de sair.',
+    opening: 'Abrindo o documento…',
+    notFound: 'Este documento não existe, ou não é seu.',
+    loadFailed: 'Não deu para abrir o documento. Confira sua conexão e tente de novo.',
+    backToList: 'Ir para meus documentos',
+    saving: 'Salvando…',
+    saved: 'Salvo',
+    notSaved: 'Ainda não salvo, tentando de novo.',
+    retryNow: 'Tentar agora',
+    conflict:
+      'Este documento foi alterado em outra aba ou aparelho. Para não sobrescrever essa alteração, o que você faz aqui não está mais sendo salvo. Copie ou baixe seu texto e recarregue.',
+    reload: 'Recarregar a versão salva',
+    deleted: 'Este documento foi apagado em outro lugar. Seu texto continua aqui.',
+    saveAsNew: 'Salvar como novo documento',
   },
 
   settings: {
@@ -171,6 +217,8 @@ export const pt: Messages = {
     copied: 'Copiado',
     copyFailed: 'Não deu para copiar. Selecione o texto e copie você mesmo.',
     download: 'Baixar .txt',
+    downloadDocx: 'Baixar .docx',
+    exportFailed: 'Não deu para gerar o arquivo .docx. Tente de novo ou baixe o .txt.',
     start: 'Começar a ditar',
     stop: 'Parar de ditar',
     discard: 'Descartar esta gravação',
@@ -224,6 +272,8 @@ export const pt: Messages = {
     unsupported_audio: 'Não foi possível processar o áudio do seu microfone.',
     unauthorized: 'Sua sessão expirou. Entre de novo.',
     forbidden: 'Este documento não está disponível.',
+    save_failed:
+      'Esta gravação ainda não foi salva. Ela continua na tela e será salva em instantes.',
     limit_exceeded: 'Você chegou ao tempo máximo de gravação. Seu texto até aqui está salvo.',
     asr_unavailable: 'O reconhecimento de fala não está respondendo. Tente de novo daqui a pouco.',
     llm_unavailable: 'A edição está atrasada; suas palavras continuam sendo transcritas.',

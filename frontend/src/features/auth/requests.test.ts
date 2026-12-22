@@ -27,7 +27,14 @@ describe('requests of a signed-in person', () => {
     vi.stubGlobal('fetch', fetchMock)
     const { wrapper, sessionEnded } = signedIn()
     const segments = [
-      { id: 1, rawTranscript: 'hi', finals: ['hi'], versions: {}, incomplete: false },
+      {
+        id: 's1',
+        level: 2 as const,
+        rawTranscript: 'hi',
+        finals: ['hi'],
+        versions: {},
+        incomplete: false,
+      },
     ]
     const levels = [1 as const]
     const onText = vi.fn()

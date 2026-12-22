@@ -1,10 +1,22 @@
 import { CircleAlert, MicOff } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../../app/i18n'
+import { randomId } from '../../lib/randomId'
+import { useAuth } from '../auth/useAuth'
 import type { Level } from '../dictation/protocol'
-import { useDictation } from '../dictation/useDictation'
+import { useDictation, type DictationResult } from '../dictation/useDictation'
 import { useSilenceStop } from '../dictation/useSilenceStop'
 import { SILENCE } from '../../lib/config'
+import { exportDocx } from '../documents/api'
+import { DocumentProblem, DocumentUnavailable } from '../documents/DocumentAlerts'
+import { DocumentBar } from '../documents/DocumentBar'
+import type { Block } from '../documents/DocumentsScreen'
+import {
+  fromSaved,
+  isProblem,
+  useSavedDocument,
+  type SavedDocumentState,
+} from '../documents/useSavedDocument'
 import { readingUnits } from '../listen/sentences'
 import { useReadAloud } from '../listen/useReadAloud'
 import type { ProviderChoice } from '../settings/useTestProviders'
@@ -16,23 +28,60 @@ import { useVersionFill } from './useVersionFill'
 
 // The writing screen: choose a level, dictate, watch the text being edited, record
 // again to add more. Flow and states: .impeccable/surfaces/frontend-src-features-write-writescreen-tsx.md
+//
+// With an account, the screen is one saved document and every change is saved (useSavedDocument).
+// A guest's text lives only here.
 
 export function WriteScreen({
   providers,
-  onHasText,
+  documentId,
+  onDocumentCreated,
+  onBlock,
+  onNew,
 }: {
   providers: ProviderChoice
-  /** Whether leaving this screen would lose something: text, or a recording under way. */
-  onHasText: (hasText: boolean) => void
+  /** The saved document to open; null = a new one. */
+  documentId: string | null
+  onDocumentCreated: (id: string) => void
+  /** What leaving this screen would lose: a recording under way, or text not saved. */
+  onBlock: (block: Block | null) => void
+  onNew: () => void
 }) {
   const t = useT()
+  const { accessToken } = useAuth()
   const draft = useDocumentDraft()
-  const dictation = useDictation(draft.append)
+  const { append } = draft
+  const saving = useRef<Pick<SavedDocumentState, 'recordingSaved' | 'documentGone'> | null>(null)
+  const onFinish = useCallback(
+    (result: DictationResult) => {
+      append(result)
+      if (result.savedRevision !== null) saving.current?.recordingSaved(result.savedRevision)
+    },
+    [append],
+  )
+  const dictation = useDictation(onFinish, () => saving.current?.documentGone())
   const [level, setLevel] = useState<Level>(2)
   const elapsedS = useElapsedSeconds(dictation.status === 'recording')
   const [notice, setNotice] = useState<CopyNotice | null>(null)
 
   const { status, start, stop } = dictation
+  const saved = useSavedDocument({
+    initialId: documentId,
+    segments: draft.segments,
+    levels: draft.levels,
+    version: draft.version,
+    level,
+    paused: status !== 'idle',
+    onLoaded: (document) => {
+      draft.load(fromSaved(document), document.levels)
+      if (document.segments.length > 0) setLevel(document.level)
+    },
+    onCreated: onDocumentCreated,
+    onSaveAsNew: draft.renewIds,
+  })
+  useEffect(() => {
+    saving.current = saved
+  })
   const silence = useSilenceStop({
     recording: status === 'recording',
     volume: dictation.level,
@@ -40,10 +89,13 @@ export function WriteScreen({
     onStop: stop,
   })
   const live = status === 'recording' || status === 'connecting'
+  const canRecord = saved.loadState === 'new' || saved.loadState === 'ready'
+  const { documentForRecording } = saved
   const toggle = useCallback(() => {
     if (live) stop()
-    else if (status === 'idle') void start(level, providers)
-  }, [live, status, start, stop, level, providers])
+    else if (status === 'idle' && canRecord)
+      void start(level, providers, { document: documentForRecording(), segmentId: randomId() })
+  }, [live, status, canRecord, start, stop, level, providers, documentForRecording])
 
   // Alt+R starts and stops recording from anywhere on the page.
   useEffect(() => {
@@ -66,8 +118,8 @@ export function WriteScreen({
     onText: draft.setVersion,
   })
   const hasText = draft.segments.length > 0
-  const unsaved = hasText || status !== 'idle'
-  useEffect(() => onHasText(unsaved), [onHasText, unsaved])
+  const block = status !== 'idle' ? 'recording' : saved.unsaved ? 'unsaved' : null
+  useEffect(() => onBlock(block), [onBlock, block])
   const hasVersion = draft.levels.includes(level)
   const generating = hasVersion && !isComplete(draft.segments, level) && !versions.failed
   const editedText = joinText(draft.segments, (s) => s.versions[level] ?? '')
@@ -84,13 +136,39 @@ export function WriteScreen({
 
   const flash = (message: CopyNotice) => {
     setNotice(message)
-    window.setTimeout(() => setNotice(null), 2000)
+    window.setTimeout(() => setNotice(null), message === 'copied' ? 2000 : 5000)
   }
+  const fileName = fileNameFor(saved.title)
+
+  if (saved.loadState !== 'new' && saved.loadState !== 'ready')
+    return (
+      <main id="write-main" className="flex min-h-0 flex-1 flex-col">
+        <h1 className="sr-only">{t.write.title}</h1>
+        <DocumentUnavailable state={saved.loadState} onRetry={saved.retryLoad} onNew={onNew} />
+      </main>
+    )
 
   return (
     <main id="write-main" className="flex min-h-0 flex-1 flex-col">
       <h1 className="sr-only">{t.write.title}</h1>
       <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-4 px-4 pt-4 pb-4 sm:px-6 lg:gap-5 lg:pt-6">
+        {saved.saveState !== 'off' && (
+          <DocumentBar
+            title={saved.title}
+            onRename={saved.rename}
+            saveState={saved.saveState}
+            onRetry={saved.retry}
+          />
+        )}
+
+        {isProblem(saved.saveState) && (
+          <DocumentProblem
+            problem={saved.saveState}
+            onSaveAsNew={saved.saveAsNew}
+            onRetry={saved.retry}
+          />
+        )}
+
         {dictation.error && (
           <p
             role="alert"
@@ -210,7 +288,13 @@ export function WriteScreen({
             () => flash('copyFailed'),
           )
         }
-        onDownload={() => downloadText(editedText)}
+        onDownload={() => downloadText(editedText, fileName)}
+        onDownloadDocx={() =>
+          void exportDocx(accessToken, editedText, saved.title).then(
+            (blob) => download(blob, `${fileName}.docx`),
+            () => flash('exportFailed'),
+          )
+        }
         notice={notice}
         listen={listen}
         canListen={status === 'idle' && hasVersion && !generating && units.length > 0}
@@ -233,11 +317,26 @@ function useElapsedSeconds(running: boolean): number {
   return elapsed
 }
 
-function downloadText(text: string) {
-  const url = URL.createObjectURL(new Blob([text + '\n'], { type: 'text/plain;charset=utf-8' }))
+/** The document's title as a file name, or writealoud-YYYY-MM-DD. */
+function fileNameFor(title: string): string {
+  const safe = title
+    .replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80)
+  return safe || `writealoud-${new Date().toISOString().slice(0, 10)}`
+}
+
+function downloadText(text: string, name: string) {
+  download(new Blob([text + '\n'], { type: 'text/plain;charset=utf-8' }), `${name}.txt`)
+}
+
+function download(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `writealoud-${new Date().toISOString().slice(0, 10)}.txt`
+  link.download = name
   link.click()
-  URL.revokeObjectURL(url)
+  // Some browsers start the download after this tick.
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

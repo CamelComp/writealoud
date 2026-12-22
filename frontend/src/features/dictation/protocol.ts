@@ -10,6 +10,8 @@ export interface StartMessage {
   protocol: typeof PROTOCOL_VERSION
   token: string | null
   document_id: string | null
+  /** Id for the segment this recording creates (a UUID); null = the server picks one. */
+  segment_id: string | null
   language: string
   level: Level
   style: string | null
@@ -63,6 +65,7 @@ export type ErrorCode =
   | 'unsupported_audio'
   | 'unauthorized'
   | 'forbidden'
+  | 'save_failed'
   | 'limit_exceeded'
   | 'asr_unavailable'
   | 'llm_unavailable'
@@ -82,6 +85,10 @@ export interface DoneMessage {
   raw_transcript: string
   ai_text: string
   speech_duration_ms: number
+  /** The segment written to the document; null when nothing was persisted. */
+  segment_id?: string | null
+  /** The document's revision after the write; null when nothing was persisted. */
+  document_revision?: number | null
 }
 
 export type ServerMessage =

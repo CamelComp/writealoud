@@ -1,17 +1,49 @@
-from fastapi import FastAPI
+import asyncio
+import contextlib
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app import __version__
-from app.api import dictation, edit, health, providers
-from app.core.config import get_settings
+from app.api import dictation, documents, edit, export, health, providers
+from app.core.config import Settings, get_settings
+from app.core.db import Database, DatabaseUnavailable
 from app.core.logging import configure_logging, get_logger
+from app.domain.documents import DocumentStore
+
+PURGE_EVERY_S = 24 * 60 * 60
+
+log = get_logger(__name__)
 
 
-def create_app() -> FastAPI:
-    settings = get_settings()
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Builds the app. `settings` defaults to the environment; tests pass their own."""
+    settings = settings or get_settings()
     configure_logging(settings.log_level, settings.log_format)
 
-    app = FastAPI(title=settings.app_name, version=__version__)
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        # No DATABASE_URL: nothing is saved (app.state.documents stays None).
+        if not settings.database_enabled:
+            yield
+            return
+        database = await Database.open(settings)
+        app.state.documents = DocumentStore(database)
+        purge = asyncio.create_task(_purge_daily(app.state.documents))
+        try:
+            yield
+        finally:
+            purge.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await purge
+            app.state.documents = None
+            await database.close()
+
+    app = FastAPI(title=settings.app_name, version=__version__, lifespan=lifespan)
+    app.state.documents = None
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
@@ -19,15 +51,36 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.add_exception_handler(DatabaseUnavailable, _database_unavailable)
     app.include_router(health.router)
     app.include_router(providers.router)
     app.include_router(dictation.router)
     app.include_router(edit.router)
+    app.include_router(documents.router)
+    app.include_router(export.router)
 
-    get_logger(__name__).info(
-        "app_started", env=settings.app_env, cors_origins=settings.cors_origin_list
+    log.info(
+        "app_started",
+        env=settings.app_env,
+        cors_origins=settings.cors_origin_list,
+        database=settings.database_enabled,
     )
     return app
+
+
+async def _database_unavailable(_request: Request, exc: Exception) -> JSONResponse:
+    log.warning("database_unavailable", reason=str(exc))
+    return JSONResponse({"detail": "database_unavailable"}, status_code=503)
+
+
+async def _purge_daily(store: DocumentStore) -> None:
+    """Empties the trash at startup and once a day. A failure waits for the next turn."""
+    while True:
+        try:
+            log.info("trash_purged", documents=await store.purge())
+        except Exception as exc:
+            log.warning("trash_purge_failed", reason=type(exc).__name__)
+        await asyncio.sleep(PURGE_EVERY_S)
 
 
 app = create_app()

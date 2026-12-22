@@ -32,5 +32,5 @@ test('the skip link moves focus to the writing screen', async ({ page, isMobile 
   const skip = page.getByRole('link', { name: 'Skip to content' })
   await expect(skip).toBeFocused()
   await skip.press('Enter')
-  await expect(page).toHaveURL(/#write-main$/)
+  await expect(page.locator('#write-main')).toBeFocused()
 })

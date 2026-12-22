@@ -8,7 +8,7 @@
 /** One stretch of text to speak: a sentence, or part of a very long one. */
 export interface ReadingUnit {
   /** The recording (segment) it belongs to. */
-  segmentId: number
+  segmentId: string
   /** Paragraph index within that segment's text, as `paragraphsOf` splits it. */
   paragraph: number
   /** Character range within that paragraph. */
@@ -74,7 +74,7 @@ export function chunkRange(text: string, range: Range, max = MAX_UNIT_LENGTH): R
 }
 
 /** Every unit to read, in order, across the recordings' texts. */
-export function readingUnits(texts: { id: number; text: string }[]): ReadingUnit[] {
+export function readingUnits(texts: { id: string; text: string }[]): ReadingUnit[] {
   const units: ReadingUnit[] = []
   for (const { id, text } of texts) {
     paragraphsOf(text).forEach((paragraph, p) => {

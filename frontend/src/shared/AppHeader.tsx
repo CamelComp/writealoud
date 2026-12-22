@@ -1,20 +1,23 @@
-import { CircleUserRound, PenLine, Settings } from 'lucide-react'
+import { CircleUserRound, FolderOpen, PenLine, Settings } from 'lucide-react'
 import { useState } from 'react'
 import { useT } from '../app/i18n'
+import { useAuth } from '../features/auth/useAuth'
 import type { Route } from '../app/useHashRoute'
 import { LogoMark } from './Logo'
 import { ProfileDrawer } from './ProfileDrawer'
 
-const NAV: { route: 'write' | 'settings'; Icon: typeof PenLine }[] = [
+const NAV: { route: 'write' | 'documents' | 'settings'; Icon: typeof PenLine }[] = [
   { route: 'write', Icon: PenLine },
+  { route: 'documents', Icon: FolderOpen },
   { route: 'settings', Icon: Settings },
 ]
 
 const ITEM =
   'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium no-underline transition-colors duration-150'
 
-export function AppHeader({ route, hasText }: { route: Route; hasText: boolean }) {
+export function AppHeader({ route, unsaved }: { route: Route; unsaved: boolean }) {
   const t = useT()
+  const documents = useAuth().status === 'signedIn'
   const [profileOpen, setProfileOpen] = useState(false)
 
   return (
@@ -31,25 +34,29 @@ export function AppHeader({ route, hasText }: { route: Route; hasText: boolean }
 
         <nav aria-label={t.header.nav}>
           <ul className="flex items-center gap-1">
-            {NAV.map(({ route: target, Icon }) => {
-              const current = route === target
-              return (
-                <li key={target}>
-                  <a
-                    href={`#/${target}`}
-                    aria-current={current ? 'page' : undefined}
-                    className={`${ITEM} ${
-                      current
-                        ? 'bg-accent-soft text-accent-strong'
-                        : 'text-ink-2 hover:bg-sunken hover:text-ink'
-                    }`}
-                  >
-                    <Icon aria-hidden className="size-4" strokeWidth={2} />
-                    <span>{t.header[target]}</span>
-                  </a>
-                </li>
-              )
-            })}
+            {NAV.filter((item) => documents || item.route !== 'documents').map(
+              ({ route: target, Icon }) => {
+                const current = route === target
+                return (
+                  <li key={target}>
+                    <a
+                      href={`#/${target}`}
+                      aria-current={current ? 'page' : undefined}
+                      title={t.header[target]}
+                      className={`${ITEM} ${
+                        current
+                          ? 'bg-accent-soft text-accent-strong'
+                          : 'text-ink-2 hover:bg-sunken hover:text-ink'
+                      }`}
+                    >
+                      <Icon aria-hidden className="size-4" strokeWidth={2} />
+                      {/* Three labels do not fit on a phone. */}
+                      <span className={documents ? 'max-sm:sr-only' : ''}>{t.header[target]}</span>
+                    </a>
+                  </li>
+                )
+              },
+            )}
             <li className="ml-1 border-l border-line pl-2">
               <button
                 type="button"
@@ -66,7 +73,7 @@ export function AppHeader({ route, hasText }: { route: Route; hasText: boolean }
           </ul>
         </nav>
       </div>
-      <ProfileDrawer open={profileOpen} onClose={() => setProfileOpen(false)} hasText={hasText} />
+      <ProfileDrawer open={profileOpen} onClose={() => setProfileOpen(false)} unsaved={unsaved} />
     </header>
   )
 }

@@ -18,8 +18,8 @@ with the team).
 > (design context in [`PRODUCT.md`](PRODUCT.md)): ElevenLabs Scribe (ASR)
 > and OpenAI GPT-6 Luna (LLM), each with a selectable alternative and a no-cost fake. The edited
 > text can be listened to with the browser's own voice (Listen, in the dock). Signing in (Supabase
-> Auth, email and password) is optional and saves nothing yet:
-> no documents yet.
+> Auth, email and password) is optional:
+> with an account each text is a saved document (My documents); a guest's text stays in the page.
 
 Architecture and design decisions: [`docs/architecture.md`](docs/architecture.md). Dictation WebSocket protocol: [`docs/dictation-protocol.md`](docs/dictation-protocol.md).
 
@@ -28,8 +28,8 @@ judge, Markdown report): [`docs/fidelity-eval.md`](docs/fidelity-eval.md).
 
 Deployment, the database schema and how to move to another provider: [`docs/deployment.md`](docs/deployment.md).
 
-Privacy: **audio is never stored.** It is processed in memory and discarded. Once the database is
-wired, it will store only text and metrics.
+Privacy: **audio is never stored.** It is processed in memory and discarded. The database
+stores only text and metrics, and only for people with an account.
 
 ## Stack
 
@@ -37,7 +37,7 @@ wired, it will store only text and metrics.
 | -------- | ---------------------------------------------------------------- | -------------------------- |
 | Frontend | React 19 + Vite + TypeScript + Tailwind v4 (plain static site)   | Vercel                     |
 | Backend  | FastAPI (Python 3.12) + WebSocket, managed with `uv`, in Docker  | Render                     |
-| Database | Postgres schema in `supabase/migrations/` (not used yet)         | none yet                   |
+| Database | Postgres schema in `supabase/migrations/` (optional)             | none yet                   |
 | CI       | GitHub Actions: lint, unit and browser tests, build, docker build and migrations | on every push |
 
 ```
@@ -54,7 +54,7 @@ write-aloud/
 │   ├── tests/
 │   └── Dockerfile
 ├── docs/                  # architecture, dictation protocol, deployment
-├── supabase/              # database schema (migrations), not used by the backend yet
+├── supabase/              # database schema (migrations)
 │   ├── config.jsonc
 │   └── migrations/
 └── .github/workflows/ci.yml
@@ -83,6 +83,8 @@ uv run uvicorn app.main:app --reload        # http://localhost:8000/health
 
 ```bash
 uv run pytest                               # tests
+# with the documents tests, on a Postgres database that is erased each time:
+# TEST_DATABASE_URL=postgresql://user:password@localhost/writealoud_test uv run pytest
 uv run python scripts/try_edit.py           # the LLM editor on sample transcripts, all 3 levels
 uv run python scripts/eval_fidelity.py      # fidelity evaluation report (docs/fidelity-eval.md)
 uv run ruff check . && uv run ruff format --check .   # lint
@@ -132,6 +134,7 @@ the flow, not transcription or editing quality.
 | ---------------------- | --------------------------------------------------------------- |
 | `CORS_ORIGINS`         | Allowed origins, comma-separated                                |
 | `SUPABASE_URL`         | Supabase project whose sign-in tokens are accepted. Empty: no sign-in, everyone is a guest |
+| `DATABASE_URL`         | Postgres for saved documents. Empty: nothing is saved |
 | `SUPABASE_SECRET_KEY`  | Supabase secret key (not used yet; backend only, never the frontend) |
 | `ASR_ENABLED`          | Speech recognition providers that may be used, comma-separated; the first is the default: `elevenlabs`, `assemblyai`, `fake` (default; no API calls) |
 | `ELEVENLABS_API_KEY`   | ElevenLabs key (Speech to Text permission), for `elevenlabs`    |

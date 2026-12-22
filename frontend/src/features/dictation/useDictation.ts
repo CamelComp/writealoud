@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { DictationError } from '../../app/i18n'
 import { WS_URL } from '../../lib/config'
+import { randomId } from '../../lib/randomId'
 import { useAuth } from '../auth/useAuth'
 import { startMicrophone, type StopMicrophone } from './audio/microphone'
 import type { ClientMessage, EditMessage, Level, ServerMessage } from './protocol'
@@ -13,8 +14,19 @@ export interface StartOptions {
   llm?: string | null
 }
 
+/** Where a recording goes. */
+export interface DictationTarget {
+  /** The saved document, which may still be being created; null = the server saves nothing. */
+  document: Promise<string | null> | null
+  /** The id its segment gets, chosen here so a later save of it cannot duplicate it. */
+  segmentId: string
+}
+
 /** What one recording produced, handed to the screen when the session ends. */
 export interface DictationResult {
+  segmentId: string
+  /** The document's revision after the server saved this recording; null if it did not. */
+  savedRevision: number | null
   rawTranscript: string
   /** The transcript as the ASR closed it, one entry per final: what re-editing sends (POST /edit). */
   finals: string[]
@@ -62,16 +74,23 @@ function microphoneError(error: unknown): DictationError {
 }
 
 /** One dictation session per recording, over the WebSocket of docs/dictation-protocol.md. */
-export function useDictation(onFinish?: (result: DictationResult) => void) {
+export function useDictation(
+  onFinish?: (result: DictationResult) => void,
+  /** The document no longer exists (deleted in another tab): nothing was recorded. */
+  onDocumentGone?: () => void,
+) {
   const { accessToken, sessionEnded } = useAuth()
   const [state, setState] = useState<DictationState>(INITIAL)
   const finishRef = useRef(onFinish)
+  const goneRef = useRef(onDocumentGone)
   useEffect(() => {
     finishRef.current = onFinish
+    goneRef.current = onDocumentGone
   })
   /** This session's text, kept outside React state so socket callbacks always see the latest. */
   const session = useRef({ finals: [] as string[], partial: '', edit: '' })
   const sessionLevel = useRef<Level>(2)
+  const segmentId = useRef('')
   const socket = useRef<WebSocket | null>(null)
   const stopMic = useRef<StopMicrophone | null>(null)
   /** Audio captured before `ready`, sent as soon as the server is ready. */
@@ -121,19 +140,26 @@ export function useDictation(onFinish?: (result: DictationResult) => void) {
           )
           break
         case 'error':
+          // The screen saves the recording itself, and says so if it cannot.
+          if (message.code === 'save_failed') break
           // The text stays, and the next recording works as a guest until they sign in again.
           if (message.code === 'unauthorized') sessionEnded()
-          setState((s) => ({ ...s, error: message.code }))
+          if (message.code === 'forbidden' && goneRef.current) {
+            done.current = true // refused at start: nothing was said, nothing was lost
+            goneRef.current()
+          } else setState((s) => ({ ...s, error: message.code }))
           if (message.fatal || message.code === 'limit_exceeded') releaseMicrophone()
           break
         case 'done':
           done.current = true
           if (!message.cancelled) {
             // A scratch session reports empty texts in `done` (protocol §5.6): use what streamed in.
-            const raw = message.raw_transcript || session.current.finals.join(' ')
+            const raw = session.current.finals.join(' ')
             const ai = message.ai_text || session.current.edit
             if (raw || ai)
               finishRef.current?.({
+                segmentId: segmentId.current,
+                savedRevision: message.document_revision ?? null,
                 rawTranscript: raw,
                 finals: session.current.finals,
                 aiText: ai,
@@ -150,8 +176,13 @@ export function useDictation(onFinish?: (result: DictationResult) => void) {
   )
 
   const start = useCallback(
-    async (level: Level, { style = null, asr = null, llm = null }: StartOptions = {}) => {
+    async (
+      level: Level,
+      { style = null, asr = null, llm = null }: StartOptions = {},
+      target: DictationTarget = { document: null, segmentId: randomId() },
+    ) => {
       if (socket.current) return
+      segmentId.current = target.segmentId
       pending.current = []
       ready.current = false
       done.current = false
@@ -163,12 +194,16 @@ export function useDictation(onFinish?: (result: DictationResult) => void) {
       ws.binaryType = 'arraybuffer'
       socket.current = ws
       ws.onopen = async () => {
-        const token = await accessToken().catch(() => null)
+        const [token, documentId] = await Promise.all([
+          accessToken().catch(() => null),
+          target.document,
+        ])
         send({
           type: 'start',
           protocol: PROTOCOL_VERSION,
           token,
-          document_id: null,
+          document_id: token ? documentId : null,
+          segment_id: target.segmentId,
           language: 'en',
           level,
           style,
@@ -188,6 +223,8 @@ export function useDictation(onFinish?: (result: DictationResult) => void) {
         const raw = [...finals, partial].filter(Boolean).join(' ')
         if (lost && raw)
           finishRef.current?.({
+            segmentId: segmentId.current,
+            savedRevision: null,
             rawTranscript: raw,
             finals: [...finals, partial].filter(Boolean),
             aiText: edit,
