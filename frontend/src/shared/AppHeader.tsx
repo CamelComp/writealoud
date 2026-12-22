@@ -5,7 +5,7 @@ import type { Route } from '../app/useHashRoute'
 import { LogoMark } from './Logo'
 import { ProfileDrawer } from './ProfileDrawer'
 
-const NAV: { route: Route; Icon: typeof PenLine }[] = [
+const NAV: { route: 'write' | 'settings'; Icon: typeof PenLine }[] = [
   { route: 'write', Icon: PenLine },
   { route: 'settings', Icon: Settings },
 ]
@@ -13,7 +13,7 @@ const NAV: { route: Route; Icon: typeof PenLine }[] = [
 const ITEM =
   'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium no-underline transition-colors duration-150'
 
-export function AppHeader({ route }: { route: Route }) {
+export function AppHeader({ route, hasText }: { route: Route; hasText: boolean }) {
   const t = useT()
   const [profileOpen, setProfileOpen] = useState(false)
 
@@ -66,7 +66,7 @@ export function AppHeader({ route }: { route: Route }) {
           </ul>
         </nav>
       </div>
-      <ProfileDrawer open={profileOpen} onClose={() => setProfileOpen(false)} />
+      <ProfileDrawer open={profileOpen} onClose={() => setProfileOpen(false)} hasText={hasText} />
     </header>
   )
 }

@@ -26,7 +26,7 @@ describe the agreed target, not existing code.
 
 Ground rules:
 
-1. **The browser talks only to the backend.** It never calls the database or an AI provider, and
+1. **The browser talks only to the backend**, and to Supabase Auth to sign in. It never calls the database or an AI provider, and
    never sees a secret. Supabase's public API (anon key) has no access: RLS is on with no policies.
 2. **Audio is never stored.** It flows browser → backend → ASR provider in memory and is dropped.
    Only text and metrics reach the database.
@@ -75,7 +75,7 @@ backend/app/
 │   ├── config.py            # pydantic-settings, env vars only
 │   ├── logging.py           # structlog
 │   ├── db.py                # (planned) asyncpg pool from DATABASE_URL
-│   └── auth.py              # (planned) FastAPI dependency: token → current user
+│   └── auth.py              # Supabase token → current user, or a guest
 ├── api/
 │   ├── health.py
 │   ├── dictation.py         # WS /ws/dictation
@@ -112,8 +112,7 @@ hosting for now, plus its CLI for migrations.
 - All SQL lives in `repositories/`. Nothing else builds queries.
 - Schema changes only through `supabase/migrations/` (never through the dashboard).
 - Use the Supabase **session pooler** connection string for the long-running backend.
-- `SUPABASE_URL` / `SUPABASE_SECRET_KEY` become unnecessary once `DATABASE_URL` is wired; keep
-  them only if a Supabase-specific feature (e.g. Supabase Auth) is adopted.
+- `SUPABASE_URL` is used only to check sign-in tokens (2.5). `SUPABASE_SECRET_KEY` is not used.
 
 ### 2.4 Dictation session
 
@@ -154,13 +153,26 @@ coordinates the providers:
 
 The message format is specified in `docs/dictation-protocol.md`.
 
-### 2.5 Authentication *(planned, provider open)*
+### 2.5 Authentication
 
-Whatever the provider, the backend verifies the token in one FastAPI dependency (`core/auth.py`)
-that yields the current `profiles` row, with its role (`participant` or `researcher`). Routes
-declare what they need; repositories always filter by the user id passed in. Because RLS has no
-policies, **the backend is the only access-control layer**, so every repository query must be
-scoped to the caller.
+**Supabase Auth, email and password; anyone can create an account.** Signing in is optional: a
+guest can use the whole writing screen, and nothing is saved.
+
+- The browser signs up and signs in directly with Supabase (`@supabase/auth-js`), which keeps and
+  renews the session. The site never waits for Supabase to open, and works for guests if it is down.
+- The backend checks the access token in one place (`core/auth.py`): signature against the
+  project's public keys (ES256 or RS256, cached for 10 minutes), issuer, audience and expiry. It
+  needs no secret. The token goes in `Authorization: Bearer`, or in `start` on the WebSocket.
+- No token = guest. An invalid token = `401` / `unauthorized`, never a silent guest. The site then
+  ends the session, keeps the text on screen and asks the person to sign in again.
+- Signing out, or another person signing in, clears the text on screen.
+- Without `SUPABASE_URL` (backend) tokens are ignored; without `VITE_SUPABASE_*` (site) the account
+  options are disabled.
+
+*(planned)* The `profiles` row, with its role (`participant` or `researcher`), arrives with saved
+documents; everyone who signs up is a participant. Repositories always filter by the user id passed
+in: RLS has no policies, so **the backend is the only access-control layer**. Another sign-in
+provider is another `TokenVerifier` and another client in `features/auth/`.
 
 ## 3. Frontend
 
@@ -189,7 +201,7 @@ frontend/src/
 │   │   └── ...
 │   ├── documents/               # list, create, rename, export, manual edit, revert to AI text
 │   ├── listen/                  # read-aloud: SpeechEngine interface, player, sentence units
-│   ├── auth/                    # login, session, consent screen
+│   ├── auth/                    # sign-in, session (consent screen planned)
 │   └── research/                # researcher area: participants, three versions, CSV export
 └── shared/
     ├── api/                     # fetch client + types generated from the backend's OpenAPI
@@ -267,5 +279,4 @@ Moving providers is described in the root README.
 | ---------------------------- | ----- | ---------------------------------------- |
 | Dictation WebSocket protocol | 22.5 (drafted in `docs/dictation-protocol.md`) | `api/dictation.py`, `useDictationSocket.ts` |
 | When to re-edit (v1 decided: after every ASR final; revisit after real tests) | 26.5 | `domain/dictation_session.py` |
-| Login provider               | 15    | `core/auth.py`, `features/auth/`         |
 | TTS in browser or via API (v1: browser `speechSynthesis`, see 3.4) | 34 | `features/listen/speech.ts`, `services/tts/` (unused for now) |

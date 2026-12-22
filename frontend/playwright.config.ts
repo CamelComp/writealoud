@@ -11,6 +11,8 @@ const API_PORT = Number(process.env.E2E_API_PORT ?? 8765)
 // 127.0.0.1 rather than localhost, so the page's origin (allowed by CORS) is the same everywhere.
 const WEB_URL = `http://127.0.0.1:${WEB_PORT}`
 const API_URL = `http://127.0.0.1:${API_PORT}`
+// Sign-in is on in the built site; e2e/auth.spec.ts answers for Supabase, so nothing leaves the machine.
+const SUPABASE_URL = 'http://supabase.test'
 const CI = Boolean(process.env.CI)
 
 // Chrome's fake microphone plays a steady tone and grants permission without a prompt. The fake
@@ -59,7 +61,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      // Without DATABASE_URL: no login and nothing saved, as in production today.
+      // Without SUPABASE_URL the backend ignores tokens, so made-up ones work here.
       command: `uv run uvicorn app.main:app --host 127.0.0.1 --port ${API_PORT}`,
       cwd: '../backend',
       url: `${API_URL}/health`,
@@ -68,7 +70,7 @@ export default defineConfig({
       env: {
         ASR_ENABLED: 'fake',
         LLM_ENABLED: 'fake',
-        DATABASE_URL: '',
+        SUPABASE_URL: '',
         CORS_ORIGINS: WEB_URL,
         LOG_FORMAT: 'console',
         LOG_LEVEL: 'WARNING',
@@ -79,7 +81,11 @@ export default defineConfig({
       url: WEB_URL,
       reuseExistingServer: !CI,
       timeout: 120_000,
-      env: { VITE_API_URL: API_URL },
+      env: {
+        VITE_API_URL: API_URL,
+        VITE_SUPABASE_URL: SUPABASE_URL,
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'test-key',
+      },
     },
   ],
 })

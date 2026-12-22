@@ -86,7 +86,7 @@ Must be the first message. Audio sent before `start` is a protocol error.
 | Field         | Type            | Notes |
 | ------------- | --------------- | ----- |
 | `protocol`    | int             | Must be `1`. |
-| `token`       | string \| null  | Auth token. Sent in the message, not in the URL, so it does not end up in access logs. `null` until login exists; after that, required. |
+| `token`       | string \| null  | Supabase Auth access token. Sent in the message, not in the URL, so it does not end up in access logs. `null` = a guest. Checked only at the start; ignored when the server has no sign-in. |
 | `document_id` | uuid \| null    | Document the dictation is appended to. `null` = scratch session: nothing is persisted (development and demos, until the documents API exists). |
 | `language`    | string          | BCP 47 primary tag: `en` now; `fr`, `pt` later. |
 | `level`       | int             | Intervention level (`EditLevel`): `1` minimal (fixes grammar, L2 errors, fillers and self-corrections, keeps the person's sentences), `2` medium (also makes sentences read naturally, keeps the order of ideas), `3` maximum (free to reorganize). No level adds or drops information. |
@@ -241,7 +241,7 @@ update). On `stop`, any running edit is dropped and the final pass runs.
 | `bad_message`        | yes   | Invalid JSON, unknown `type`, missing field, audio before `start`, second `start`. |
 | `unsupported_protocol` | yes | `protocol` is not 1. |
 | `unsupported_audio`  | yes   | `audio` does not match section 3, or a chunk has an odd byte count or is over 32 KB. |
-| `unauthorized`       | yes   | Token missing or invalid (once login exists). |
+| `unauthorized`       | yes   | The token sent is invalid or expired. A missing token is a guest, not an error. |
 | `forbidden`          | yes   | `document_id` does not exist or belongs to someone else. |
 | `limit_exceeded`     | no    | Session duration or usage/spending cap reached. The server then ends the session as if `stop` had been received: final edit, persistence, `done`. |
 | `asr_unavailable`    | both  | ASR provider failed. Non-fatal while the server retries; fatal when it gives up. |
@@ -364,11 +364,12 @@ and that is all", "level": 3, "language": "en",
 
 `text` is 1 to 20,000 characters, `level` 1 to 3, `llm` follows the same rules as in `start`.
 Errors: `422` for an invalid body, `400 {"detail": "bad_message"}` for an unknown or disabled
-provider, `502 {"detail": "llm_unavailable"}` when the model fails.
+provider, `502 {"detail": "llm_unavailable"}` when the model fails. Guests may call it; a signed-in person sends
+`Authorization: Bearer <token>`, and gets `401 {"detail": "unauthorized"}` if the token is invalid or
+`503 {"detail": "auth_unavailable"}` if it cannot be checked right now.
 
 ## 11. Open points
 
 - When the server triggers an `edit` (v1 in section 5.4; to revisit after testing with real speech).
 - Whether an edit may rewrite text dictated in earlier sessions of the same document (currently: no, only this session's text).
-- Auth token format and verification.
 - Reconnecting a dropped session without losing what was said.

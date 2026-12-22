@@ -17,7 +17,14 @@ import { useVersionFill } from './useVersionFill'
 // The writing screen: choose a level, dictate, watch the text being edited, record
 // again to add more. Flow and states: .impeccable/surfaces/frontend-src-features-write-writescreen-tsx.md
 
-export function WriteScreen({ providers }: { providers: ProviderChoice }) {
+export function WriteScreen({
+  providers,
+  onHasText,
+}: {
+  providers: ProviderChoice
+  /** Whether leaving this screen would lose something: text, or a recording under way. */
+  onHasText: (hasText: boolean) => void
+}) {
   const t = useT()
   const draft = useDocumentDraft()
   const dictation = useDictation(draft.append)
@@ -59,6 +66,8 @@ export function WriteScreen({ providers }: { providers: ProviderChoice }) {
     onText: draft.setVersion,
   })
   const hasText = draft.segments.length > 0
+  const unsaved = hasText || status !== 'idle'
+  useEffect(() => onHasText(unsaved), [onHasText, unsaved])
   const hasVersion = draft.levels.includes(level)
   const generating = hasVersion && !isComplete(draft.segments, level) && !versions.failed
   const editedText = joinText(draft.segments, (s) => s.versions[level] ?? '')

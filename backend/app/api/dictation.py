@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, WebSocket
 from pydantic import ValidationError
 from starlette.websockets import WebSocketState
 
+from app.core.auth import AuthUnavailable, InvalidToken, TokenVerifier, get_verifier, user_for_token
 from app.core.config import Settings, get_settings
 from app.core.logging import get_logger
 from app.domain.dictation_messages import (
@@ -91,7 +92,7 @@ def validate_start(message: ClientMessage) -> StartMessage:
             "unsupported_audio", "Audio must be pcm_s16le, 16000 Hz, mono."
         ) from exc
     if message.document_id is not None:
-        # No documents can be opened until the documents API and login exist.
+        # No documents can be opened until the documents API exists.
         raise ProtocolError("forbidden", "Document not found.")
     return message
 
@@ -117,6 +118,7 @@ async def dictation(
     settings: Annotated[Settings, Depends(get_settings)],
     asr_registry: Annotated[ASRRegistry, Depends(get_asr_registry)],
     llm_registry: Annotated[LLMRegistry, Depends(get_llm_registry)],
+    verifier: Annotated[TokenVerifier | None, Depends(get_verifier)],
 ) -> None:
     await websocket.accept()
     conn = Connection(websocket)
@@ -125,6 +127,7 @@ async def dictation(
         start = await _receive_start(conn, settings.dictation_start_timeout_s)
         if start is None:
             return
+        await _check_token(verifier, start.token)
         try:
             asr_provider, asr = asr_registry.create(start.asr)
             llm_provider, llm = llm_registry.create(start.llm)
@@ -149,6 +152,17 @@ async def dictation(
     finally:
         if session is not None:
             await session.abort()
+
+
+async def _check_token(verifier: TokenVerifier | None, token: str | None) -> None:
+    """Guests may dictate; a token that is sent must be valid. It travels in `start`, not in the
+    URL, so it never shows up in access logs."""
+    try:
+        await user_for_token(verifier, token)
+    except InvalidToken as exc:
+        raise ProtocolError("unauthorized", "Sign in again.") from exc
+    except AuthUnavailable as exc:
+        raise ProtocolError("internal", "Sign-in cannot be checked.", CLOSE_INTERNAL) from exc
 
 
 async def _receive_start(conn: Connection, timeout_s: float) -> StartMessage | None:

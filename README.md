@@ -17,8 +17,9 @@ with the team).
 > **Current state:** live dictation works end to end on a first draft of the writing screen
 > (design context in [`PRODUCT.md`](PRODUCT.md)): ElevenLabs Scribe (ASR)
 > and OpenAI GPT-6 Luna (LLM), each with a selectable alternative and a no-cost fake. The edited
-> text can be listened to with the browser's own voice (Listen, in the dock). No login or
-> documents yet.
+> text can be listened to with the browser's own voice (Listen, in the dock). Signing in (Supabase
+> Auth, email and password) is optional and saves nothing yet:
+> no documents yet.
 
 Architecture and design decisions: [`docs/architecture.md`](docs/architecture.md). Dictation WebSocket protocol: [`docs/dictation-protocol.md`](docs/dictation-protocol.md).
 
@@ -130,7 +131,7 @@ the flow, not transcription or editing quality.
 | Variable               | Purpose                                                         |
 | ---------------------- | --------------------------------------------------------------- |
 | `CORS_ORIGINS`         | Allowed origins, comma-separated                                |
-| `SUPABASE_URL`         | Supabase project URL (not used yet, can stay empty)             |
+| `SUPABASE_URL`         | Supabase project whose sign-in tokens are accepted. Empty: no sign-in, everyone is a guest |
 | `SUPABASE_SECRET_KEY`  | Supabase secret key (not used yet; backend only, never the frontend) |
 | `ASR_ENABLED`          | Speech recognition providers that may be used, comma-separated; the first is the default: `elevenlabs`, `assemblyai`, `fake` (default; no API calls) |
 | `ELEVENLABS_API_KEY`   | ElevenLabs key (Speech to Text permission), for `elevenlabs`    |
@@ -146,4 +147,5 @@ the flow, not transcription or editing quality.
 | `LOG_LEVEL`            | `INFO`, `DEBUG`...                                              |
 | `PORT`                 | HTTP port (Render and Cloud Run set it automatically)           |
 
-**Frontend** (`frontend/.env.example`): `VITE_API_URL`, embedded at build time.
+**Frontend** (`frontend/.env.example`), embedded at build time: `VITE_API_URL`; `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_PUBLISHABLE_KEY` turn sign-in on (see [`docs/deployment.md`](docs/deployment.md#sign-in)).

@@ -2,7 +2,8 @@
 
 Used to make another level's version of text that was already dictated: the writing screen sends
 each recording's transcript again, one ASR final per line, exactly as the dictation session does.
-Nothing is stored; that comes with documents.
+Nothing is stored; that comes with documents. Guests may use it; a bearer token, if sent, must
+be valid.
 """
 
 from typing import Annotated, Literal
@@ -10,6 +11,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.core.auth import OptionalUser
 from app.core.logging import get_logger
 from app.services.factory import get_llm_registry
 from app.services.llm.base import EditLevel, EditRequest
@@ -42,15 +44,21 @@ class EditOut(BaseModel):
 
 
 class EditErrorOut(BaseModel):
-    detail: Literal["bad_message", "llm_unavailable"]
+    detail: Literal["bad_message", "llm_unavailable", "unauthorized", "auth_unavailable"]
 
 
 @router.post(
     "/edit",
-    responses={400: {"model": EditErrorOut}, 502: {"model": EditErrorOut}},
+    responses={
+        400: {"model": EditErrorOut},
+        401: {"model": EditErrorOut, "description": "The token sent is not valid"},
+        502: {"model": EditErrorOut},
+        503: {"model": EditErrorOut, "description": "The token cannot be checked right now"},
+    },
 )
 async def edit(
     body: EditIn,
+    _user: OptionalUser,
     registry: Annotated[LLMRegistry, Depends(get_llm_registry)],
 ) -> EditOut:
     try:

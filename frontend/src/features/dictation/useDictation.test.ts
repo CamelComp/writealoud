@@ -53,7 +53,7 @@ describe('useDictation', () => {
     expect(socket.binaryType).toBe('arraybuffer')
     expect(hook.result.current.status).toBe('connecting')
 
-    act(() => socket.open())
+    await act(async () => socket.open())
     expect(socket.sent).toEqual([
       {
         type: 'start',
@@ -72,7 +72,7 @@ describe('useDictation', () => {
 
   it('buffers audio captured before ready, then streams it in order', async () => {
     const { hook, socket } = await startSession()
-    act(() => socket.open())
+    await act(async () => socket.open())
     act(() => mic.onChunk?.(chunk(1)))
     act(() => mic.onChunk?.(chunk(2, 0.4)))
     expect(socket.audio()).toHaveLength(0)
@@ -88,7 +88,7 @@ describe('useDictation', () => {
 
   it('replaces partials, appends finals and keeps the newest edit', async () => {
     const { hook, socket } = await startSession()
-    act(() => socket.open())
+    await act(async () => socket.open())
     act(() => socket.receive(READY))
     act(() => socket.receive({ type: 'transcript.partial', text: 'so I' }))
     act(() => socket.receive({ type: 'transcript.partial', text: 'so I think' }))
@@ -122,7 +122,7 @@ describe('useDictation', () => {
 
   it('stops: releases the microphone, sends stop and hands over the result on done', async () => {
     const { hook, socket, onFinish } = await startSession(1)
-    act(() => socket.open())
+    await act(async () => socket.open())
     act(() => socket.receive(READY))
     act(() =>
       socket.receive({
@@ -188,7 +188,7 @@ describe('useDictation', () => {
 
   it('prefers the texts in done when the server sends them', async () => {
     const { socket, onFinish } = await startSession()
-    act(() => socket.open())
+    await act(async () => socket.open())
     act(() => socket.receive(READY))
     act(() =>
       socket.receive({ type: 'transcript.final', index: 0, text: 'a', start_ms: 0, end_ms: 1 }),
@@ -210,7 +210,7 @@ describe('useDictation', () => {
 
   it('reports nothing for a cancelled or silent session', async () => {
     const { hook, socket, onFinish } = await startSession()
-    act(() => socket.open())
+    await act(async () => socket.open())
     act(() => socket.receive(READY))
     act(() => hook.result.current.cancel())
     expect(socket.messages('cancel')).toHaveLength(1)
@@ -230,7 +230,7 @@ describe('useDictation', () => {
 
   it('keeps what was said when the connection drops', async () => {
     const { hook, socket, onFinish } = await startSession()
-    act(() => socket.open())
+    await act(async () => socket.open())
     act(() => socket.receive(READY))
     act(() =>
       socket.receive({ type: 'transcript.final', index: 0, text: 'kept', start_ms: 0, end_ms: 1 }),
@@ -252,7 +252,7 @@ describe('useDictation', () => {
 
   it('shows server errors and frees the microphone on a fatal one', async () => {
     const { hook, socket } = await startSession()
-    act(() => socket.open())
+    await act(async () => socket.open())
     act(() => socket.receive(READY))
     act(() =>
       socket.receive({ type: 'error', code: 'llm_unavailable', message: 'x', fatal: false }),
@@ -285,7 +285,7 @@ describe('useDictation', () => {
 
   it('drops the connection and the microphone when the screen goes away', async () => {
     const { hook, socket } = await startSession()
-    act(() => socket.open())
+    await act(async () => socket.open())
     hook.unmount()
     expect(socket.readyState).toBe(FakeWebSocket.CLOSED)
     expect(mic.stop).toHaveBeenCalled()

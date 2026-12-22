@@ -3,6 +3,15 @@ export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000')
 /** Same host as the API, over ws:// or wss://. */
 export const WS_URL = API_URL.replace(/^http/, 'ws')
 
+/** Sign-in (Supabase Auth). null = not configured: the site has no accounts. The key is public. */
+export const SUPABASE =
+  import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+    ? {
+        url: import.meta.env.VITE_SUPABASE_URL.trim().replace(/\/+$/, ''),
+        key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY.trim(),
+      }
+    : null
+
 function numberFromEnv(value: string | undefined, fallback: number): number {
   const parsed = Number(value)
   return value !== undefined && value !== '' && Number.isFinite(parsed) ? parsed : fallback

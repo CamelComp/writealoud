@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     # Comma-separated list, e.g. "http://localhost:5173,https://writealoud.vercel.app"
     cors_origins: str = Field(default="http://localhost:5173")
 
+    # Supabase project whose sign-in tokens are accepted. Empty = no sign-in: everyone is a guest.
     supabase_url: str = ""
     supabase_secret_key: SecretStr = SecretStr("")
     openai_api_key: SecretStr = SecretStr("")

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { AuthProblem } from '../../features/auth/useAuth'
 import type { ErrorCode } from '../../features/dictation/protocol'
 
 // English, the default. fr.tsx and pt.tsx follow this shape: TypeScript flags a missing text.
@@ -27,7 +28,71 @@ export const en = {
     signIn: 'Sign in',
     createAccount: 'Create account',
     documents: 'My documents',
+    guest:
+      'You can use WriteAloud without an account. Nothing is saved: copy or download your text before you leave.',
+    signedInAs: 'Signed in as',
+    signOut: 'Sign out',
+    signOutConfirm: 'Sign out? The text on screen will be cleared.',
+    documentsSoon: 'Saved documents are coming soon.',
     version: (version: string) => `WriteAloud v${version}`,
+  },
+
+  auth: {
+    email: 'Email',
+    password: 'Password',
+    newPassword: 'New password',
+    passwordHint: 'At least 8 characters.',
+    wait: 'One moment…',
+    forgot: 'Forgot your password?',
+    noAccount: 'No account yet?',
+    haveAccount: 'Already have an account?',
+    backToSignIn: 'Back to sign in',
+    askNewLink: 'Ask for a new link',
+    continueAsGuest: 'Continue without an account',
+    checkEmail: 'Check your email',
+    linkFailed: 'That link has expired or was already used. Sign in, or ask for a new one.',
+    ended: 'Your session has ended. Sign in again.',
+    confirmSent: (email: string) =>
+      `We sent a link to ${email}. Open it to confirm your address. If you already have an account, sign in instead.`,
+    resetSent: (email: string) =>
+      `If ${email} has an account, a link to choose a new password is on its way.`,
+    modes: {
+      'sign-in': {
+        title: 'Sign in',
+        intro: 'Use the email and password of your account.',
+        submit: 'Sign in',
+      },
+      'sign-up': {
+        title: 'Create account',
+        intro: 'You only need an email and a password.',
+        submit: 'Create account',
+      },
+      'forgot-password': {
+        title: 'Forgot your password',
+        intro: 'We will email you a link to choose a new one.',
+        submit: 'Send link',
+      },
+      'new-password': {
+        title: 'New password',
+        intro: 'Choose a new password for your account.',
+        submit: 'Save password',
+      },
+    },
+    problems: {
+      missing: 'Fill in all the fields.',
+      invalid_credentials: 'That email and password do not match. Check both and try again.',
+      email_not_confirmed: 'Confirm your email first: open the link we sent you.',
+      email_taken: 'This email already has an account. Sign in instead.',
+      email_invalid: 'This email address does not look right.',
+      weak_password: 'Choose a stronger password, with at least 8 characters.',
+      same_password: 'Choose a password different from the current one.',
+      email_not_allowed: 'We cannot send emails to this address yet. Contact the WriteAloud team.',
+      too_many_attempts: 'Too many attempts. Wait a while and try again.',
+      signup_disabled: 'New accounts are closed at the moment.',
+      session_missing: 'This link is no longer valid. Ask for a new one.',
+      network: 'Could not reach the server. Check your connection and try again.',
+      unknown: 'Something went wrong. Please try again.',
+    } satisfies Record<AuthProblem, string>,
   },
 
   settings: {
