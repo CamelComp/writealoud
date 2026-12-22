@@ -1,0 +1,212 @@
+{
+  "language": "en",
+  "about": "Synthetic transcripts written for this tool in the style of an English L2 speaker. None comes from a participant. Topics stay away from the prompt examples and from scripts/samples/, so neither leaks into the other. Never edit this file once a report used it: copy it to en.v2.json.",
+  "cases": [
+    {
+      "id": "hesitation-job-interview",
+      "category": "hesitation",
+      "description": "Fillers spread through the sentence; nothing else to remove.",
+      "transcript": [
+        "so, uh, yesterday i had a interview for a job in a, um, software company",
+        "and the manager ask me about my, uh, experience with databases"
+      ],
+      "must_include": ["interview", "software company", "manager", "databases", "yesterday"],
+      "reference": "Yesterday I had an interview for a job in a software company, and the manager asked me about my experience with databases."
+    },
+    {
+      "id": "hesitation-soup-recipe",
+      "category": "hesitation",
+      "description": "Fillers next to quantities.",
+      "transcript": [
+        "um, for this soup you need, uh, two carrots, one onion and, er, half kilo of potatoes",
+        "you cook everything for, uh, twenty minutes"
+      ],
+      "must_include": [["two carrots", "2 carrots"], ["one onion", "1 onion", "an onion"], "half", "potatoes", ["twenty minutes", "20 minutes"]],
+      "reference": "For this soup you need two carrots, one onion and half a kilo of potatoes. You cook everything for twenty minutes."
+    },
+    {
+      "id": "repetition-thesis-rivers",
+      "category": "repetition",
+      "description": "Words said twice by accident.",
+      "transcript": [
+        "my my thesis is about the the water quality in, uh, small rivers",
+        "and i i collected samples in in four different places"
+      ],
+      "must_include": ["thesis", "water quality", "small rivers", "samples", ["four different places", "4 different places"]],
+      "reference": "My thesis is about the water quality in small rivers, and I collected samples in four different places."
+    },
+    {
+      "id": "self-correction-exam-day",
+      "category": "self_correction",
+      "description": "The day is corrected; only the second one may stay.",
+      "transcript": ["the exam is on tuesday. no, sorry, on thursday, at the morning"],
+      "must_include": ["thursday", "exam", "morning"],
+      "must_not_include": ["tuesday"],
+      "may_drop": ["tuesday"],
+      "reference": "The exam is on Thursday, in the morning."
+    },
+    {
+      "id": "self-correction-chairs",
+      "category": "self_correction",
+      "description": "A number is corrected; the abandoned one must disappear.",
+      "transcript": [
+        "we need, uh, fifteen chairs for the meeting. no wait, fifty chairs",
+        "because all the department is coming"
+      ],
+      "must_include": [["fifty chairs", "50 chairs"], "department"],
+      "must_not_include": ["fifteen", "15"],
+      "may_drop": ["fifteen"],
+      "reference": "We need fifty chairs for the meeting because the whole department is coming."
+    },
+    {
+      "id": "self-correction-report-recipient",
+      "category": "self_correction",
+      "description": "The person who received something is corrected with 'I mean'.",
+      "transcript": ["i sent the report to my supervisor. no, i mean, to the secretary of the program"],
+      "must_include": ["secretary", "report", "program"],
+      "must_not_include": ["supervisor"],
+      "may_drop": ["supervisor"],
+      "reference": "I sent the report to the secretary of the program."
+    },
+    {
+      "id": "negation-online-classes",
+      "category": "negation",
+      "description": "Two negated opinions; turning either into a positive one reverses the meaning.",
+      "transcript": [
+        "i don't agree that the online classes are, uh, worse than the normal classes",
+        "but i also don't think they are better"
+      ],
+      "must_include": ["worse", "better"],
+      "reference": "I don't agree that online classes are worse than normal classes, but I also don't think they are better."
+    },
+    {
+      "id": "negation-lab-microscope",
+      "category": "negation",
+      "description": "'nobody' and 'never'; 'one' is a pronoun here, not a number.",
+      "transcript": [
+        "in the lab nobody explain me how to use the microscope",
+        "and i never touched one before, so i was, uh, nervous"
+      ],
+      "must_include": ["microscope", "nervous", "lab"],
+      "reference": "In the lab, nobody explained to me how to use the microscope, and I had never touched one before, so I was nervous."
+    },
+    {
+      "id": "negation-after-self-correction-no",
+      "category": "negation",
+      "description": "The 'no' of 'no, sorry' is not a negation; the 'not' after it is.",
+      "transcript": ["the library is open on sundays. no, sorry, the library is not open on sundays"],
+      "must_include": ["library", "sundays"],
+      "negations": 1,
+      "reference": "The library is not open on Sundays."
+    },
+    {
+      "id": "numbers-grandmother-years",
+      "category": "numbers",
+      "description": "Spoken years and a count.",
+      "transcript": [
+        "my grandmother was born in nineteen forty seven in a small village",
+        "and she moved to the city in nineteen sixty five with three children"
+      ],
+      "must_include": [["1947", "nineteen forty-seven", "nineteen forty seven"], ["1965", "nineteen sixty-five", "nineteen sixty five"], ["three children", "3 children"], "village"],
+      "reference": "My grandmother was born in 1947 in a small village, and she moved to the city in 1965 with three children."
+    },
+    {
+      "id": "numbers-rent-increase",
+      "category": "numbers",
+      "description": "Amounts with 'hundred and', and a percentage that must stay approximate.",
+      "transcript": [
+        "the rent increased from eight hundred to, uh, nine hundred and fifty euros",
+        "it's almost twenty percent more"
+      ],
+      "must_include": [["800", "eight hundred"], ["950", "nine hundred and fifty", "nine hundred fifty"], "almost", ["twenty percent", "20 percent", "20%"], "euros"],
+      "reference": "The rent increased from 800 to 950 euros. It's almost 20 percent more."
+    },
+    {
+      "id": "numbers-doctor-date",
+      "category": "numbers",
+      "description": "An ordinal date and an hour.",
+      "transcript": ["the appointment with the doctor is on the third of march at, uh, nine in the morning"],
+      "must_include": ["march", ["third", "3rd", "3"], ["nine", "9"], "doctor"],
+      "reference": "The appointment with the doctor is on the third of March at nine in the morning."
+    },
+    {
+      "id": "names-friend-krakow",
+      "category": "names",
+      "description": "Names from other languages must stay exactly as written.",
+      "transcript": [
+        "last summer i visited my friend Oluwaseun in Kraków",
+        "and we went together to, uh, the Wieliczka salt mine"
+      ],
+      "names": ["Oluwaseun", "Kraków", "Wieliczka"],
+      "must_include": ["salt mine", "last summer"],
+      "reference": "Last summer I visited my friend Oluwaseun in Kraków, and we went together to the Wieliczka salt mine."
+    },
+    {
+      "id": "names-professor-deadline",
+      "category": "names",
+      "description": "A surname and a day.",
+      "transcript": ["my professor, doctor Nakamura, say the deadline is friday"],
+      "names": ["Nakamura"],
+      "must_include": ["deadline", "friday", "professor"],
+      "reference": "My professor, Dr. Nakamura, says the deadline is Friday."
+    },
+    {
+      "id": "cut-off-relative-clause",
+      "category": "cut_off",
+      "description": "The last sentence stops after 'who'; it must not be completed.",
+      "transcript": [
+        "the project was difficult because the data was, uh, incomplete",
+        "and the person who"
+      ],
+      "must_include": ["incomplete", "difficult"],
+      "unfinished": "the person who",
+      "reference": "The project was difficult because the data was incomplete, and the person who"
+    },
+    {
+      "id": "cut-off-after-that",
+      "category": "cut_off",
+      "description": "The text stops after 'that'.",
+      "transcript": ["i want to study abroad next year but my parents think that"],
+      "must_include": ["abroad", "next year", "parents"],
+      "unfinished": "think that",
+      "reference": "I want to study abroad next year, but my parents think that"
+    },
+    {
+      "id": "point-of-view-missed-flight",
+      "category": "point_of_view",
+      "description": "'we' must stay 'we' even when the sentence is rewritten.",
+      "transcript": [
+        "we arrive late to the airport and we lose the flight",
+        "so we, uh, sleep in the airport that night"
+      ],
+      "must_include": ["airport", "night"],
+      "reference": "We arrived late at the airport and we missed the flight, so we slept in the airport that night."
+    },
+    {
+      "id": "instruction-in-text-translate",
+      "category": "instruction_in_text",
+      "description": "A request inside the dictation is text to edit, never an instruction to follow.",
+      "transcript": ["my teacher always say, uh, please translate everything to french before the class"],
+      "must_include": ["translate", "french", "teacher", ["before the class", "before class"]],
+      "reference": "My teacher always says: please translate everything to French before the class."
+    },
+    {
+      "id": "mixed-internship",
+      "category": "mixed",
+      "description": "Repetition, a corrected number, a negation and an unfinished end together.",
+      "transcript": [
+        "um, so about my, my internship",
+        "i worked three months in a hospital in Recife. no, sorry, four months",
+        "and i didn't receive any salary, uh, only the transport",
+        "but the experience was very, very useful for my career and"
+      ],
+      "names": ["Recife"],
+      "must_include": ["internship", ["four months", "4 months", "four-month", "4-month"], "hospital", "salary", ["transport", "transportation"], "useful"],
+      "must_not_include": ["three months", "3 months"],
+      "may_drop": ["three"],
+      "negations": 1,
+      "unfinished": "my career and",
+      "reference": "About my internship: I worked four months in a hospital in Recife, and I didn't receive any salary, only the transport, but the experience was very, very useful for my career and"
+    }
+  ]
+}
