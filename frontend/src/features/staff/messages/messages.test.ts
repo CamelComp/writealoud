@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { en } from './en'
 import { fr } from './fr'
 import { GATE } from './gate'
+import { INVITE } from './invite'
 import { pt } from './pt'
 
 /** Every leaf of a messages object, as "path: kind". */
@@ -18,6 +19,8 @@ describe('staff translations', () => {
     ['pt', pt, en],
     ['fr gate', GATE.fr, GATE.en],
     ['pt gate', GATE.pt, GATE.en],
+    ['fr invite', INVITE.fr, INVITE.en],
+    ['pt invite', INVITE.pt, INVITE.en],
   ])('%s has the same texts as English, none empty', (_, messages, english) => {
     expect(shape(messages).sort()).toEqual(shape(english).sort())
     expect(shape(messages).filter((leaf) => leaf.endsWith('empty'))).toEqual([])

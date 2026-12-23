@@ -1,0 +1,15 @@
+"""The research team's routes, all under /staff and each behind a permission (api/access.py)."""
+
+from fastapi import APIRouter, Depends, Response
+
+from app.api.staff import access_log, team
+
+
+def _no_store(response: Response) -> None:
+    """Nothing about participants stays in a browser's cache, which others may use."""
+    response.headers["Cache-Control"] = "no-store"
+
+
+router = APIRouter(prefix="/staff", dependencies=[Depends(_no_store)])
+router.include_router(team.router)
+router.include_router(access_log.router)

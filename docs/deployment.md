@@ -50,17 +50,21 @@ The first administrator is made by hand, once:
 3. In `backend/`, with `DATABASE_URL` set (in the environment or `.env`):
 
    ```bash
-   uv run python scripts/set_role.py <user id> admin
+   uv run python scripts/set_role.py <user id> admin --name "Coordinator"
    ```
 
    It shows the database host, the role now and the new one, and asks before changing anything. It
-   creates the profile if the person has none yet.
+   creates the profile if the person has none yet. `--name` is what the team sees. The change goes
+   into the access log as made on the command line.
 
-The same in the SQL editor:
+From then on, an administrator invites the others in *Research → Team*. The site never leaves the team
+without an administrator, and neither does the script.
+
+The same in the SQL editor, which checks and logs nothing:
 
 ```sql
-insert into profiles (id, role) values ('<user id>', 'admin')
-on conflict (id) do update set role = excluded.role;
+insert into profiles (id, role, staff_name) values ('<user id>', 'admin', 'Coordinator')
+on conflict (id) do update set role = excluded.role, staff_name = excluded.staff_name;
 ```
 
 `profiles.participant_code` (such as `P-7K3QX9MD`) is what the team sees instead of a person. The

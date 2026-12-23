@@ -62,7 +62,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(
+export async function request<T>(
   accessToken: Token,
   method: string,
   path: string,

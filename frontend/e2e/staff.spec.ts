@@ -1,18 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
-import { me, openProfile, signIn, supabase, type Role } from './supabase.js'
+import { enterAs, me, openProfile, signIn, supabase } from './supabase.js'
 
 // Who sees the research team's area. Supabase and GET /me are answered by the test; the real checks
 // are on the server (backend/tests/test_route_access_db.py).
 
 const researchLink = (page: Page) => page.getByRole('link', { name: 'Research', exact: true })
-
-async function enterAs(page: Page, role: Role) {
-  await supabase(page)
-  await me(page, role)
-  await page.goto('/')
-  await signIn(page)
-  await expect(page.getByRole('link', { name: 'Documents', exact: true })).toBeVisible()
-}
 
 test('a participant sees no sign of the area, and dictates with an old choice saved', async ({
   page,

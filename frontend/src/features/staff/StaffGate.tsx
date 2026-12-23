@@ -7,6 +7,7 @@ import { useGateT } from './messages/gate'
 // Whatever goes wrong in there stays in there: the writing screen, mounted behind, goes on.
 
 const StaffArea = lazy(() => import('./StaffArea'))
+const InviteScreen = lazy(() => import('./InviteScreen'))
 
 export function StaffGate({ path }: { path: string }) {
   const t = useGateT()
@@ -31,6 +32,17 @@ export function StaffGate({ path }: { path: string }) {
         </a>
       </p>
     </main>
+  )
+}
+
+/** An invitation to the team, for whoever has the link. */
+export function InviteGate() {
+  return (
+    <Contain fallback={<Failed />}>
+      <Suspense fallback={<Loading />}>
+        <InviteScreen />
+      </Suspense>
+    </Contain>
   )
 }
 

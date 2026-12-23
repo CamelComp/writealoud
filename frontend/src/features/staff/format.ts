@@ -1,0 +1,28 @@
+import { useContext, useMemo } from 'react'
+import { LocaleContext } from '../../app/i18n'
+
+// Dates and numbers in the site's language. Times are stored in UTC and shown in this browser's
+// time zone, which every page with times names.
+
+const LANGUAGE = { en: 'en-CA', fr: 'fr-CA', pt: 'pt-BR' } as const
+
+export function timeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone
+}
+
+export function useFormat() {
+  const language = LANGUAGE[useContext(LocaleContext)]
+  return useMemo(() => {
+    const day = new Intl.DateTimeFormat(language, { dateStyle: 'medium' })
+    const moment = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' })
+    return {
+      day: (iso: string) => day.format(new Date(iso)),
+      moment: (iso: string) => moment.format(new Date(iso)),
+      number: (value: number, digits = 0) =>
+        value.toLocaleString(language, {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits,
+        }),
+    }
+  }, [language])
+}
