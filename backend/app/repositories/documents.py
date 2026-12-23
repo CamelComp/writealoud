@@ -16,6 +16,7 @@ from app.domain.document_types import (
     DictatedSegment,
     DocumentSummary,
     Level,
+    MadeBy,
     Saved,
     Segment,
     SegmentContent,
@@ -231,9 +232,14 @@ async def upsert_segment(
 
 
 async def replace_texts(
-    conn: asyncpg.Connection, segment_id: UUID, texts: Mapping[Level, str]
+    conn: asyncpg.Connection,
+    segment_id: UUID,
+    texts: Mapping[Level, str],
+    made_by: Mapping[Level, MadeBy],
 ) -> None:
-    """The segment's texts become exactly `texts`, one per level."""
+    """The segment's texts become exactly `texts`, one per level. A text that did not change keeps
+    what made it, unless `made_by` says; one that did, and is not in `made_by`, is of unknown make.
+    """
     levels = sorted(texts)
     await conn.execute(
         "delete from segment_texts where segment_id = $1 and not (level = any($2::smallint[]))",
@@ -244,14 +250,22 @@ async def replace_texts(
         return
     await conn.execute(
         """
-        insert into segment_texts (segment_id, level, text)
-        select $1, l, t from unnest($2::smallint[], $3::text[]) as x(l, t)
-        on conflict (segment_id, level) do update set text = excluded.text
+        insert into segment_texts (segment_id, level, text, llm_model, prompt_version)
+        select $1, x.* from unnest($2::smallint[], $3::text[], $4::text[], $5::text[]) as x
+        on conflict (segment_id, level) do update set
+            text = excluded.text,
+            llm_model = excluded.llm_model,
+            prompt_version = excluded.prompt_version
           where segment_texts.text is distinct from excluded.text
+             or (excluded.llm_model is not null
+                 and (segment_texts.llm_model, segment_texts.prompt_version)
+                     is distinct from (excluded.llm_model, excluded.prompt_version))
         """,
         segment_id,
         levels,
         [texts[level] for level in levels],
+        [m.model if (m := made_by.get(level)) else None for level in levels],
+        [m.prompt_version if (m := made_by.get(level)) else None for level in levels],
     )
 
 

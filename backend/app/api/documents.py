@@ -10,14 +10,16 @@ each one when it stops, and `PUT /documents/{id}/content` saves the screen's who
 versions, undo, clear, and recordings the dictation could not save).
 """
 
+import re
 from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
 from starlette.requests import HTTPConnection
 
+from app.api.events import OptionalEvents, record
 from app.core.auth import CurrentUser, TokenVerifier, get_verifier
 from app.core.logging import get_logger
 from app.domain.documents import (
@@ -27,6 +29,7 @@ from app.domain.documents import (
     DocumentNotFound,
     DocumentStore,
     DocumentSummary,
+    MadeBy,
     RevisionConflict,
     SegmentConflict,
     SegmentContent,
@@ -141,6 +144,22 @@ class DocumentOut(DocumentSummaryOut):
         )
 
 
+MODEL_NAME = re.compile(r"[\w./:@-]{1,100}")
+
+
+def read_made_by(value: object) -> dict[int, MadeBy]:
+    """`{level: {"model", "prompt_version"}}`. What does not look like it is left out: knowing the
+    model never matters more than saving the text."""
+    found: dict[int, MadeBy] = {}
+    for level, made in value.items() if isinstance(value, dict) else ():
+        if str(level) not in ("1", "2", "3") or not isinstance(made, dict):
+            continue
+        model, prompt = made.get("model"), made.get("prompt_version")
+        if all(isinstance(v, str) and MODEL_NAME.fullmatch(v) for v in (model, prompt)):
+            found[int(level)] = MadeBy(model=str(model), prompt_version=str(prompt))
+    return found
+
+
 class SegmentIn(BaseModel):
     id: UUID
     """Chosen by the browser when the recording starts (also sent in the dictation `start`)."""
@@ -150,6 +169,10 @@ class SegmentIn(BaseModel):
     """The level it was recorded at. Ignored for a segment the server already has."""
     incomplete: bool = False
     texts: dict[LevelField, Annotated[str, Field(max_length=MAX_TEXT_CHARS)]]
+    made_by: Annotated[dict[int, MadeBy], BeforeValidator(read_made_by)] = Field(
+        default_factory=dict
+    )
+    """What made each text, as `POST /edit` answered. Optional, and believed as it comes."""
 
 
 class ContentIn(BaseModel):
@@ -203,21 +226,28 @@ async def list_documents(documents: Documents, user: CurrentUser) -> list[Docume
     status_code=status.HTTP_201_CREATED,
     responses={**ERRORS, 409: {"model": ErrorOut, "description": "`document_limit`"}},
 )
-async def create_document(body: DocumentIn, documents: Documents, user: CurrentUser) -> DocumentOut:
+async def create_document(
+    body: DocumentIn, documents: Documents, user: CurrentUser, events: OptionalEvents
+) -> DocumentOut:
     try:
         summary = await documents.create(user.id, title=body.title, language=body.language)
     except DocumentLimit as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, "document_limit") from exc
     log.info("document_created", user_id=str(user.id), document_id=str(summary.id))
+    record(events, user, "document_created", document_id=summary.id)
     return DocumentOut(**DocumentSummaryOut.of(summary).model_dump(), segments=[])
 
 
 @router.get("/{document_id}", responses=ERRORS)
-async def get_document(document_id: UUID, documents: Documents, user: CurrentUser) -> DocumentOut:
+async def get_document(
+    document_id: UUID, documents: Documents, user: CurrentUser, events: OptionalEvents
+) -> DocumentOut:
     try:
-        return DocumentOut.of_document(await documents.get(user.id, document_id))
+        document = await documents.get(user.id, document_id)
     except DocumentNotFound as exc:
         raise _not_found() from exc
+    record(events, user, "document_opened", document_id=document_id)
+    return DocumentOut.of_document(document)
 
 
 @router.patch("/{document_id}", responses=ERRORS)
@@ -232,7 +262,9 @@ async def rename_document(
 
 
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT, responses=ERRORS)
-async def delete_document(document_id: UUID, documents: Documents, user: CurrentUser) -> Response:
+async def delete_document(
+    document_id: UUID, documents: Documents, user: CurrentUser, events: OptionalEvents
+) -> Response:
     """Moves the document to the trash. Its owner cannot get it back; an administrator can, for
     30 days."""
     try:
@@ -240,6 +272,7 @@ async def delete_document(document_id: UUID, documents: Documents, user: Current
     except DocumentNotFound as exc:
         raise _not_found() from exc
     log.info("document_deleted", user_id=str(user.id), document_id=str(document_id))
+    record(events, user, "document_deleted", document_id=document_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -255,7 +288,11 @@ async def delete_document(document_id: UUID, documents: Documents, user: Current
     },
 )
 async def save_content(
-    document_id: UUID, body: ContentIn, documents: Documents, user: CurrentUser
+    document_id: UUID,
+    body: ContentIn,
+    documents: Documents,
+    user: CurrentUser,
+    events: OptionalEvents,
 ) -> SavedOut:
     """Saves the writing screen's state: the document then holds exactly these segments, in this
     order, with these texts. Segments left out are deleted (undo, clear)."""
@@ -270,6 +307,7 @@ async def save_content(
                 level=s.level,
                 incomplete=s.incomplete,
                 texts=s.texts,
+                made_by=s.made_by,
             )
             for s in body.segments
         ],
@@ -288,5 +326,14 @@ async def save_content(
         document_id=str(document_id),
         revision=saved.revision,
         segments=len(body.segments),
+    )
+    record(
+        events,
+        user,
+        "document_saved",
+        document_id=document_id,
+        level=body.level,
+        levels=len(set(body.levels)),
+        recordings=len(body.segments),
     )
     return SavedOut(revision=saved.revision, updated_at=saved.updated_at)

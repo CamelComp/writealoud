@@ -8,11 +8,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import __version__
-from app.api import dictation, documents, edit, export, health, invites, me, providers, staff
+from app.api import (
+    dictation,
+    documents,
+    edit,
+    events,
+    export,
+    health,
+    invites,
+    me,
+    providers,
+    staff,
+)
 from app.core.config import Settings, get_settings
 from app.core.db import Database, DatabaseUnavailable
 from app.core.logging import configure_logging, get_logger
 from app.domain.documents import DocumentStore
+from app.domain.events import EventLog
 
 PURGE_EVERY_S = 24 * 60 * 60
 
@@ -33,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         database = await Database.open(settings)
         app.state.database = database
         app.state.documents = DocumentStore(database)
+        app.state.events = EventLog(database)
         purge = asyncio.create_task(_purge_daily(app.state.documents))
         try:
             yield
@@ -40,6 +53,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             purge.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await purge
+            await app.state.events.drain()
+            app.state.events = None
             app.state.documents = None
             app.state.database = None
             await database.close()
@@ -47,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title=settings.app_name, version=__version__, lifespan=lifespan)
     app.state.documents = None
     app.state.database = None
+    app.state.events = None
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
@@ -61,6 +77,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(edit.router)
     app.include_router(documents.router)
     app.include_router(export.router)
+    app.include_router(events.router)
     app.include_router(me.router)
     app.include_router(invites.router)
     app.include_router(staff.router)

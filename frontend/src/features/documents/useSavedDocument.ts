@@ -60,6 +60,7 @@ export function toContent(segment: Segment): SegmentContent {
     level: segment.level,
     incomplete: segment.incomplete,
     texts: segment.versions,
+    ...(segment.madeBy && { made_by: segment.madeBy }),
   }
 }
 

@@ -40,6 +40,8 @@ export interface SegmentContent {
   level: Level
   incomplete: boolean
   texts: Partial<Record<Level, string>>
+  /** What made the versions generated on this screen, for the research. */
+  made_by?: Partial<Record<Level, { model: string; prompt_version: string }>>
 }
 
 export interface Content {

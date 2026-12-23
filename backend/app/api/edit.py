@@ -6,12 +6,14 @@ Nothing is stored; that comes with documents. Guests may use it; a bearer token,
 be valid.
 """
 
+import time
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.api.access import OptionalProfiles, may_choose_providers
+from app.api.events import OptionalEvents, record
 from app.core.auth import OptionalUser
 from app.core.logging import get_logger
 from app.services.factory import get_llm_registry
@@ -71,6 +73,7 @@ async def edit(
     user: OptionalUser,
     profiles: OptionalProfiles,
     registry: Annotated[LLMRegistry, Depends(get_llm_registry)],
+    events: OptionalEvents,
 ) -> EditOut:
     if body.llm is not None and not await may_choose_providers(profiles, user):
         raise HTTPException(403, "forbidden")
@@ -82,12 +85,28 @@ async def edit(
     request = EditRequest(
         text=body.text, level=body.level, language=body.language, style=body.style
     )
+    began = time.monotonic()
+
+    def generated(ok: bool, chars_out: int) -> None:
+        record(
+            events,
+            user,
+            "version_generated",
+            level=int(body.level),
+            ok=ok,
+            latency_ms=round((time.monotonic() - began) * 1000),
+            chars_in=len(body.text),
+            chars_out=chars_out,
+        )
+
     try:
         result = await editor.edit(request)
     except Exception as exc:
+        generated(ok=False, chars_out=0)
         log.exception("reedit_failed", level=int(body.level), llm=provider)
         raise HTTPException(502, "llm_unavailable") from exc
 
+    generated(ok=True, chars_out=len(result.text))
     log.info(
         "reedit_done",
         level=int(body.level),

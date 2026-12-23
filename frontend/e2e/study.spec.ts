@@ -23,6 +23,10 @@ const RECORDING = {
   llm_latency_ms: 850,
   ai_text: 'First answer about the trip.',
   current_text: 'The trip was good.',
+  versions: [
+    { level: 1, model: null, prompt_version: null },
+    { level: 3, model: 'other-llm', prompt_version: 'level-3.v2' },
+  ],
 }
 const DOCUMENT = {
   id: ID,
@@ -93,6 +97,7 @@ test('from a participant to a text and back, with the filters', async ({ page })
     'Has 1 of 2 recordings',
   )
   await expect(page.getByRole('article', { name: 'Edited by hand' })).toHaveCount(0)
+  await expect(page.getByText('Maximum: other-llm, level-3.v2').first()).toBeVisible()
   // The first answer is not the text now: both, each named.
   await expect(page.getByRole('article', { name: 'Recording 1: first answer' })).toContainText(
     'First answer about the trip.',

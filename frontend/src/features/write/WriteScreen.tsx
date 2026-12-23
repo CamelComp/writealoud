@@ -19,6 +19,7 @@ import {
 } from '../documents/useSavedDocument'
 import { readingUnits } from '../listen/sentences'
 import { useReadAloud } from '../listen/useReadAloud'
+import { trackReading, useTrack } from '../events/track'
 import type { ProviderChoice } from '../settings/useTestProviders'
 import { LevelTabs, MissingVersion } from './LevelTabs'
 import { RecordDock, type CopyNotice } from './RecordDock'
@@ -51,6 +52,7 @@ export function WriteScreen({
   const { accessToken } = useAuth()
   const draft = useDocumentDraft()
   const { append } = draft
+  const track = useTrack(documentId)
   const saving = useRef<Pick<SavedDocumentState, 'recordingSaved' | 'documentGone'> | null>(null)
   const onFinish = useCallback(
     (result: DictationResult) => {
@@ -259,7 +261,13 @@ export function WriteScreen({
           levelTabs={
             <LevelTabs
               level={level}
-              onChange={setLevel}
+              onChange={(next) => {
+                setLevel(next)
+                // With no text at that level, it is a choice for the next recording.
+                track(draft.levels.includes(next) ? 'level_viewed' : 'level_chosen', {
+                  level: next,
+                })
+              }}
               locked={status !== 'idle'}
               hasVersion={hasText ? (option) => draft.levels.includes(option) : null}
             />
@@ -280,23 +288,38 @@ export function WriteScreen({
         onDiscard={dictation.cancel}
         hasText={editedText.length > 0}
         lastChange={draft.lastChange}
-        onUndo={draft.undo}
-        onClear={draft.clear}
+        onUndo={() => {
+          if (draft.lastChange) track('undo', { change: draft.lastChange })
+          draft.undo()
+        }}
+        onClear={() => {
+          track('clear', {})
+          draft.clear()
+        }}
         onCopy={() =>
           void navigator.clipboard.writeText(editedText).then(
-            () => flash('copied'),
+            () => {
+              track('text_copied', { level })
+              flash('copied')
+            },
             () => flash('copyFailed'),
           )
         }
-        onDownload={() => downloadText(editedText, fileName)}
+        onDownload={() => {
+          track('text_downloaded', { level, format: 'txt' })
+          downloadText(editedText, fileName)
+        }}
         onDownloadDocx={() =>
           void exportDocx(accessToken, editedText, saved.title).then(
-            (blob) => download(blob, `${fileName}.docx`),
+            (blob) => {
+              track('text_downloaded', { level, format: 'docx' })
+              download(blob, `${fileName}.docx`)
+            },
             () => flash('exportFailed'),
           )
         }
         notice={notice}
-        listen={listen}
+        listen={trackReading(listen, level, track)}
         canListen={status === 'idle' && hasVersion && !generating && units.length > 0}
       />
     </main>

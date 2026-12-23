@@ -94,6 +94,8 @@ export interface Recording {
   llm_latency_ms: number | null
   /** What the AI gave when the recording ended. */
   ai_text: string | null
+  /** What made the text now at each level; null when not known. */
+  versions: { level: Level; model: string | null; prompt_version: string | null }[]
   /** The text now at the same level. */
   current_text: string | null
 }

@@ -82,6 +82,7 @@ backend/app/
 │   ├── dictation.py         # WS /ws/dictation
 │   ├── documents.py         # REST: list/create/open/rename/delete, save the screen's state
 │   ├── export.py            # POST /export/docx (the text on screen as a Word file)
+│   ├── events.py            # POST /events, and recording the server's own usage events
 │   ├── me.py                # GET /me: the caller's role and permissions
 │   ├── access.py            # dependencies: research team, administrator, one permission
 │   ├── invites.py           # following an invitation to the team, for anyone with an account
@@ -95,6 +96,7 @@ backend/app/
 │   ├── profiles.py          # ProfileStore: a person's role
 │   ├── team.py              # TeamStore: members, roles, invitations (team_types.py)
 │   ├── study.py             # StudyStore: what the team reads about participants (study_types.py)
+│   ├── events.py            # the catalog of usage events, and writing them (docs/usage-events.md)
 │   ├── access_log.py        # who on the team did what (access_log_types.py)
 │   ├── document_types.py    # its dataclasses (shared with the repository)
 │   └── docx.py              # minimal .docx writer, standard library only
@@ -104,7 +106,7 @@ backend/app/
 │   ├── team.py              # invitations, role changes
 │   ├── study.py             # participants, their documents, the trash
 │   ├── access_log.py
-│   └── events.py            # (planned)
+│   └── events.py
 └── services/
     ├── factory.py           # builds the adapters from ASR_ENABLED / LLM_ENABLED
     ├── asr/   base.py  + fake.py + <provider>.py
@@ -310,6 +312,7 @@ frontend/src/
 │   │   ├── useDictationSocket.ts
 │   │   └── ...
 │   ├── documents/               # list, create, rename, export, manual edit, revert to AI text
+│   ├── events/                  # usage events the browser sends
 │   ├── listen/                  # read-aloud: SpeechEngine interface, player, sentence units
 │   ├── auth/                    # sign-in, session (consent screen planned)
 │   └── staff/                   # the research team's area (#/staff), one tab per kind of work
@@ -373,11 +376,11 @@ Defined in `supabase/migrations/`. In short:
   at (`ai_text`, never rewritten), style, language, models, prompt version and latencies.
   `raw_transcript` keeps one ASR final per line (re-editing depends on it).
 - `segment_texts`: the current edited text of each segment at each of its levels, one row per
-  (segment, level). Generating a level writes here, without the model that made it.
+  (segment, level), with the model and prompt that made it when known (`docs/usage-events.md`).
 - `profiles.staff_name`: what the team calls a member; null for participants.
 - `staff_invites`: invitations to the team, with the hash of the secret.
 - `access_log`: what the team did with people's data and roles. Insert only.
-- `events`: interaction log for the research (`type` + `payload` jsonb).
+- `events`: what people with an account do, for the research, never text (`docs/usage-events.md`).
 
 ## 6. Deployment
 

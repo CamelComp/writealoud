@@ -14,6 +14,7 @@ from starlette.websockets import WebSocketState
 
 from app.api.access import OptionalProfiles, may_choose_providers
 from app.api.documents import get_documents
+from app.api.events import DictationEvents, OptionalEvents
 from app.core.auth import (
     AuthUnavailable,
     InvalidToken,
@@ -40,6 +41,7 @@ from app.domain.dictation_messages import (
 )
 from app.domain.dictation_session import DictationSession, Persist
 from app.domain.documents import DocumentStore
+from app.domain.events import DictationOutcome
 from app.domain.profiles import ProfileStore
 from app.services.asr.registry import ASRRegistry
 from app.services.factory import get_asr_registry, get_llm_registry
@@ -68,11 +70,17 @@ class Connection:
     def __init__(self, websocket: WebSocket) -> None:
         self.ws = websocket
         self._lock = asyncio.Lock()
+        self.lost = False
+        """The client left while something was being sent to it."""
 
     async def send(self, message: ServerMessage) -> None:
         async with self._lock:
             if self.ws.application_state == WebSocketState.CONNECTED:
-                await self.ws.send_text(message.model_dump_json())
+                try:
+                    await self.ws.send_text(message.model_dump_json())
+                except Exception:
+                    self.lost = True
+                    raise
 
     async def close(self, code: int) -> None:
         with contextlib.suppress(RuntimeError):
@@ -131,8 +139,11 @@ async def dictation(
     verifier: Annotated[TokenVerifier | None, Depends(get_verifier)],
     documents: Annotated[DocumentStore | None, Depends(get_documents)],
     profiles: OptionalProfiles,
+    events: OptionalEvents,
 ) -> None:
     await websocket.accept()
+    usage = DictationEvents(events)
+    outcome: DictationOutcome = "failed"
     conn = Connection(websocket)
     session: DictationSession | None = None
     try:
@@ -159,14 +170,21 @@ async def dictation(
             segment_position=position,
         )
         await session.open()
-        await _run(conn, session)
+        usage.started(user, start)
+        outcome = await _run(conn, session)
     except ProtocolError as err:
         await conn.fail(err)
+    except asyncio.CancelledError:
+        outcome = "disconnected"  # the server cut it off, with the client gone or as it shuts down
+        raise
     except Exception:
         log.exception("dictation_internal_error")
         await conn.fail(ProtocolError("internal", "Unexpected server error.", CLOSE_INTERNAL))
     finally:
         if session is not None:
+            if outcome == "failed" and conn.lost:
+                outcome = "disconnected"
+            usage.ended(outcome, session.speech_duration_ms)
             await session.abort()
 
 
@@ -233,8 +251,8 @@ async def _receive_start(conn: Connection, timeout_s: float) -> StartMessage | N
     return validate_start(parse_client_message(text))
 
 
-async def _run(conn: Connection, session: DictationSession) -> None:
-    """Receives frames until the session ends, the client leaves or the session fails."""
+async def _run(conn: Connection, session: DictationSession) -> DictationOutcome:
+    """Receives frames until the session ends, the client leaves or the session fails: which."""
     failed = asyncio.create_task(session.failed.wait())
     try:
         while True:
@@ -243,26 +261,26 @@ async def _run(conn: Connection, session: DictationSession) -> None:
             if failed.done():
                 receive.cancel()
                 await conn.close(CLOSE_INTERNAL)
-                return
+                return "failed"
             message = receive.result()
 
             if message["type"] == "websocket.disconnect":
-                return
+                return "disconnected"
             if (chunk := message.get("bytes")) is not None:
                 validate_audio_chunk(chunk)
                 if session.push_audio(chunk):
                     await _end(conn, session, limit_exceeded=True)
-                    return
+                    return "failed" if session.failed.is_set() else "limit"
                 continue
 
             parsed = parse_client_message(message.get("text") or "")
             if isinstance(parsed, StopMessage):
                 await _end(conn, session)
-                return
+                return "failed" if session.failed.is_set() else "stopped"
             if isinstance(parsed, CancelMessage):
                 await session.cancel()
                 await conn.close(CLOSE_NORMAL)
-                return
+                return "cancelled"
             raise ProtocolError("bad_message", "'start' can only be sent once.")
     finally:
         failed.cancel()

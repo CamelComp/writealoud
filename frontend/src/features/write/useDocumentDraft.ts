@@ -12,6 +12,12 @@ import type { DictationResult } from '../dictation/useDictation'
 // at each of them. A segment missing one is filled by POST /edit (see useVersionFill), which is how
 // a new version is made and how a new recording reaches the versions it wasn't recorded in.
 
+/** As POST /edit answers it. */
+export interface MadeBy {
+  model: string
+  prompt_version: string
+}
+
 export interface Segment {
   /** A UUID chosen when the recording started; the server keeps the same id. */
   id: string
@@ -22,6 +28,8 @@ export interface Segment {
   finals: string[]
   /** Edited text per level. */
   versions: Partial<Record<Level, string>>
+  /** What made each version generated on this screen, saved with it. */
+  madeBy?: Partial<Record<Level, MadeBy>>
   /** The connection dropped mid-recording; the AI text may lag behind the transcript. */
   incomplete: boolean
 }
@@ -41,9 +49,21 @@ interface Draft extends Snapshot {
 }
 
 /** Writes one segment's text at one level, wherever that segment is (undo history included). */
-function withVersion(segments: Segment[], id: string, level: Level, text: string): Segment[] {
+function withVersion(
+  segments: Segment[],
+  id: string,
+  level: Level,
+  text: string,
+  madeBy?: MadeBy,
+): Segment[] {
   return segments.map((s) =>
-    s.id === id ? { ...s, versions: { ...s.versions, [level]: text } } : s,
+    s.id === id
+      ? {
+          ...s,
+          versions: { ...s.versions, [level]: text },
+          ...(madeBy && { madeBy: { ...s.madeBy, [level]: madeBy } }),
+        }
+      : s,
   )
 }
 
@@ -110,15 +130,15 @@ export function useDocumentDraft() {
   )
 
   const setVersion = useCallback(
-    (id: string, level: Level, text: string) =>
+    (id: string, level: Level, text: string, madeBy?: MadeBy) =>
       setDraft((d) => ({
         ...d,
         version: d.version + 1,
-        segments: withVersion(d.segments, id, level, text),
+        segments: withVersion(d.segments, id, level, text, madeBy),
         // Undo goes back to a recording, not to before a version was generated.
         history: d.history.map((h) => ({
           ...h,
-          segments: withVersion(h.segments, id, level, text),
+          segments: withVersion(h.segments, id, level, text, madeBy),
         })),
       })),
     [],

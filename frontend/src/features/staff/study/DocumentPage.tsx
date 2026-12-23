@@ -135,11 +135,13 @@ function Recordings({ recordings }: { recordings: Recording[] }) {
       <Table label={t.recordings}>
         <thead>
           <tr>
-            {['#', t.time, t.level, t.duration, t.editTime, t.asr, t.llm, t.prompt].map((name) => (
-              <th key={name} className={TH}>
-                {name}
-              </th>
-            ))}
+            {['#', t.time, t.level, t.duration, t.editTime, t.asr, t.llm, t.prompt, t.madeBy].map(
+              (name) => (
+                <th key={name} className={TH}>
+                  {name}
+                </th>
+              ),
+            )}
           </tr>
         </thead>
         <tbody>
@@ -159,6 +161,13 @@ function Recordings({ recordings }: { recordings: Recording[] }) {
               <td className={TD}>{known(r.asr_model)}</td>
               <td className={TD}>{known(r.llm_model)}</td>
               <td className={TD}>{known(r.prompt_version)}</td>
+              <td className={TD}>
+                {r.versions.map(({ level, model, prompt_version }) => (
+                  <span key={level} className="block">
+                    {levels[level].name}: {model ? `${model}, ${prompt_version}` : t.unknown}
+                  </span>
+                ))}
+              </td>
             </tr>
           ))}
         </tbody>
