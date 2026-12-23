@@ -1,0 +1,83 @@
+"""Who may do what: the caller's role, read from the database on every request.
+
+    async def route(member: CurrentStaff): ...                     # anyone on the research team
+    async def route(member: CurrentAdmin): ...                     # administrators
+    async def route(member: Annotated[StaffMember, Depends(requires("view_costs"))]): ...
+
+401 without an account, 403 `forbidden` for anyone the role table (`app/domain/roles.py`) does not
+allow, 404 `staff_off` on a server without sign-in or without a database. Someone who loses their
+role loses access on their next request. The role never comes from the browser, the token or its
+`user_metadata`, which people can edit themselves.
+"""
+
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import Depends, HTTPException, status
+from starlette.requests import HTTPConnection
+
+from app.core.auth import CurrentUser, TokenVerifier, get_verifier
+from app.core.db import Database
+from app.domain.profiles import ProfileStore
+from app.domain.roles import STAFF_ROLES, Permission, Role, may
+
+
+def get_database(connection: HTTPConnection) -> Database | None:
+    """The database, or None when the app runs without one."""
+    return getattr(connection.app.state, "database", None)
+
+
+def get_profiles(
+    database: Annotated[Database | None, Depends(get_database)],
+    verifier: Annotated[TokenVerifier | None, Depends(get_verifier)],
+) -> ProfileStore | None:
+    """None when this server keeps no accounts: it needs both sign-in and a database."""
+    return ProfileStore(database) if database and verifier else None
+
+
+OptionalProfiles = Annotated[ProfileStore | None, Depends(get_profiles)]
+
+
+def require_profiles(profiles: OptionalProfiles) -> ProfileStore:
+    if profiles is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "staff_off")
+    return profiles
+
+
+@dataclass(frozen=True, slots=True)
+class StaffMember:
+    id: UUID
+    role: Role
+
+
+def _forbidden() -> HTTPException:
+    return HTTPException(status.HTTP_403_FORBIDDEN, "forbidden")
+
+
+async def current_staff(
+    profiles: Annotated[ProfileStore, Depends(require_profiles)], user: CurrentUser
+) -> StaffMember:
+    role = await profiles.role_of(user.id)
+    if role not in STAFF_ROLES:
+        raise _forbidden()
+    return StaffMember(id=user.id, role=role)
+
+
+CurrentStaff = Annotated[StaffMember, Depends(current_staff)]
+
+
+def requires(permission: Permission) -> Callable[[StaffMember], Awaitable[StaffMember]]:
+    """A dependency that lets in only the roles with `permission`."""
+
+    async def allowed(member: CurrentStaff) -> StaffMember:
+        if not may(member.role, permission):
+            raise _forbidden()
+        return member
+
+    return allowed
+
+
+# Whoever manages the team is an administrator.
+CurrentAdmin = Annotated[StaffMember, Depends(requires("manage_team"))]

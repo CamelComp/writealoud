@@ -37,6 +37,36 @@ the rest works; a merge never requires a database.
 
 To stop saving, remove `DATABASE_URL`; the data stays in the database.
 
+### Roles and the first administrator
+
+Everyone who signs up is a participant. The research team has two more roles, `researcher` and
+`admin`; what each may do is in one table, `backend/app/domain/roles.py`. The backend reads the role
+from `profiles.role` on every request, so a change applies at once.
+
+The first administrator is made by hand, once:
+
+1. The person creates an account on the site.
+2. Copy their id from *Authentication → Users* in the Supabase dashboard.
+3. In `backend/`, with `DATABASE_URL` set (in the environment or `.env`):
+
+   ```bash
+   uv run python scripts/set_role.py <user id> admin
+   ```
+
+   It shows the database host, the role now and the new one, and asks before changing anything. It
+   creates the profile if the person has none yet.
+
+The same in the SQL editor:
+
+```sql
+insert into profiles (id, role) values ('<user id>', 'admin')
+on conflict (id) do update set role = excluded.role;
+```
+
+`profiles.participant_code` (such as `P-7K3QX9MD`) is what the team sees instead of a person. The
+database gives each profile one and refuses to change it. Who a code belongs to can only be looked
+up here, by the user id.
+
 ### Recovering a deleted document
 
 A deleted document stays in the table for 30 days, then the backend erases it (at startup and once

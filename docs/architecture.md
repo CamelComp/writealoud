@@ -82,16 +82,21 @@ backend/app/
 │   ├── dictation.py         # WS /ws/dictation
 │   ├── documents.py         # REST: list/create/open/rename/delete, save the screen's state
 │   ├── export.py            # POST /export/docx (the text on screen as a Word file)
+│   ├── me.py                # GET /me: the caller's role and permissions
+│   ├── access.py            # dependencies: research team, administrator, one permission
 │   └── research.py          # (planned) REST: researcher views and CSV export
 ├── domain/
 │   ├── dictation_messages.py  # protocol messages (Pydantic)
 │   ├── dictation_session.py
 │   ├── edit_trigger.py      # (only if the edit trigger outgrows DictationSession)
 │   ├── documents.py         # DocumentStore: every operation scoped to the caller
+│   ├── roles.py             # roles and what each may do (the only place that decides it)
+│   ├── profiles.py          # ProfileStore: a person's role
 │   ├── document_types.py    # its dataclasses (shared with the repository)
 │   └── docx.py              # minimal .docx writer, standard library only
 ├── repositories/
-│   ├── documents.py         # profiles, documents, segments, segment_texts
+│   ├── documents.py         # documents, segments, segment_texts
+│   ├── profiles.py          # roles
 │   └── events.py            # (planned)
 └── services/
     ├── factory.py           # builds the adapters from ASR_ENABLED / LLM_ENABLED
@@ -171,10 +176,25 @@ guest can use the whole writing screen, and nothing is saved.
 - Without `SUPABASE_URL` (backend) tokens are ignored; without `VITE_SUPABASE_*` (site) the account
   options are disabled.
 
-The `profiles` row is created with the person's first document, under their Supabase user id and
+The `profiles` row is created with the person's first document or role, under their Supabase user id and
 with no e-mail; everyone starts as a `participant`. Repositories always filter by the user id passed
 in: RLS has no policies, so **the backend is the only access-control layer**. Another sign-in
 provider is another `TokenVerifier` and another client in `features/auth/`.
+
+**Roles.** There is one way in for everyone; the role in `profiles.role` makes the difference:
+`participant` (everyone who signs up), `researcher` and `admin`.
+
+- **What a role may do** is one table, `domain/roles.py`. Routes and screens ask for a permission,
+  never for a role. The split between researcher and administrator is a proposal to be validated.
+- **Every request reads the role from the database** (`api/access.py`: `CurrentStaff`,
+  `CurrentAdmin`, `requires(permission)`), never from the browser, the token or its
+  `user_metadata`, which people can edit. Losing a role takes effect on the next request.
+- Staff routes live under `/staff`: 401 without an account, 403 without the permission, 404
+  `staff_off` on a server without accounts. `tests/test_route_access_db.py` goes through every route
+  of the app and fails for a new one nobody classified, and for a staff route without the check.
+- `GET /me` tells the site the role and permissions, to decide what to show. Asking creates no
+  profile. Without sign-in or a database nobody has a role, and anyone may choose the test services.
+- The team knows a participant by `profiles.participant_code`, a random code that never changes.
 
 ### 2.6 Documents
 
@@ -291,8 +311,8 @@ Generated types are committed; regenerate them whenever a REST model changes.
 
 Defined in `supabase/migrations/`. In short:
 
-- `profiles`: people with a document; `id` = their Supabase user id, `role` = `participant` |
-  `researcher`.
+- `profiles`: people with a document or a role; `id` = their Supabase user id, `role` =
+  `participant` | `researcher` | `admin`, `participant_code` = the random code the team sees.
 - `documents`: one text, made of its segments. `levels` lists the levels the person has a version
   of; `level` is the one on screen at the last save; `revision` grows on every change; `deleted_at`
   puts it in the trash. `raw_transcript` and `ai_text` (at `level`) are the segments' texts joined,
