@@ -6,7 +6,7 @@
 | -------- | ------ | ------------------------------------------------------------- |
 | Frontend | Vercel | on every push to `main` (root `frontend`, `VITE_API_URL` points at the backend) |
 | Backend  | Render | the Docker image in `backend/`, on every push to `main` once CI passes |
-| Database | none yet | the schema below is ready but the backend does not read or write it |
+| Database | none yet | without `DATABASE_URL` nothing is saved |
 
 ## Sign-in
 
@@ -25,10 +25,37 @@ for guests only, with the account options disabled.
 5. Site, then rebuild it: `VITE_SUPABASE_URL` (the same address) and `VITE_SUPABASE_PUBLISHABLE_KEY`
    (`sb_publishable_...`, public by design; never the secret key).
 
-## Database (not used yet)
+## Database
 
-The schema lives in `supabase/migrations/` and CI applies it to a throwaway local database on every
-push. Nothing in the backend reads or writes it yet; `SUPABASE_SECRET_KEY` can stay empty. To try the schema, there are two options:
+Saved documents need Postgres and sign-in (above). Until `DATABASE_URL` is set nothing is saved and
+the rest works; a merge never requires a database.
+
+1. Create the database (a Supabase project, or any Postgres 15+).
+2. Apply every file in `supabase/migrations/`, in order: `npx supabase link --project-ref <ref>` and
+   `npx supabase db push`, or `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f <file>` for each.
+3. Backend: `DATABASE_URL`, as a secret. On Supabase use the **session pooler** string (port 5432).
+
+To stop saving, remove `DATABASE_URL`; the data stays in the database.
+
+### Recovering a deleted document
+
+A deleted document stays in the table for 30 days, then the backend erases it (at startup and once
+a day while it runs). Until then, in the SQL editor:
+
+```sql
+select d.id, u.email, d.title, d.deleted_at
+from documents d join auth.users u on u.id = d.user_id
+where d.deleted_at is not null order by d.deleted_at desc;
+
+update documents set deleted_at = null where id = '<id>';
+```
+
+Deleting a user in Supabase Auth does not delete their documents: also run
+`delete from profiles where id = '<user id>'`, which erases everything of theirs at once.
+
+### Trying the schema
+
+CI applies it to a clean Postgres and to the Supabase local stack on every push. To try it:
 
 **a) Hosted development project (no Docker).** Create a Supabase project for development, link it
 and apply the migrations:
@@ -76,14 +103,14 @@ The image is a regular container listening on `$PORT`, which is exactly Cloud Ru
    gcloud artifacts repositories create writealoud --repository-format=docker --location=northamerica-northeast1
    gcloud builds submit ./backend --tag northamerica-northeast1-docker.pkg.dev/<PROJECT>/writealoud/backend
    ```
-2. Store the secrets in Secret Manager (`SUPABASE_SECRET_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`).
+2. Store the secrets in Secret Manager (`DATABASE_URL`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`).
 3. Deploy:
    ```bash
    gcloud run deploy writealoud-backend \
      --image northamerica-northeast1-docker.pkg.dev/<PROJECT>/writealoud/backend \
      --region northamerica-northeast1 --allow-unauthenticated \
      --set-env-vars CORS_ORIGINS=https://<frontend>,SUPABASE_URL=https://<ref>.supabase.co \
-     --set-secrets SUPABASE_SECRET_KEY=supabase-secret-key:latest,OPENAI_API_KEY=openai-key:latest,ANTHROPIC_API_KEY=anthropic-key:latest \
+     --set-secrets DATABASE_URL=database-url:latest,OPENAI_API_KEY=openai-key:latest,ANTHROPIC_API_KEY=anthropic-key:latest \
      --timeout 3600 --session-affinity
    ```
    `--timeout 3600` and `--session-affinity` matter for the long-lived dictation WebSocket connections.
@@ -103,9 +130,8 @@ no reference to `auth.users`.
    pg_dump --no-owner --no-privileges --schema=public "$SUPABASE_DB_URL" > dump.sql
    psql "$NEW_DATABASE_URL" -f dump.sql
    ```
-3. Point the backend at the new database. The backend does not persist anything yet; the planned
-   data layer talks to Postgres directly through `DATABASE_URL` (asyncpg, see `docs/architecture.md`),
-   so the move needs no provider-specific code.
+3. Point the backend's `DATABASE_URL` at the new database. The backend talks to Postgres directly
+   (asyncpg, see `docs/architecture.md`), so the move needs no provider-specific code.
 4. The `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` statements are harmless outside Supabase: with no
    policies, the table owner keeps full access.
 
@@ -113,6 +139,7 @@ no reference to `auth.users`.
 
 - **No audio:** no column or bucket for audio.
 - **No version history:** `documents` keeps only the current state (`raw_transcript`, `ai_text`,
-  `edited_text`).
+  `edited_text`), and `segment_texts` one current text per recording and level.
+- **Trash:** a deleted document is erased 30 days later (`deleted_at`).
 - **RLS:** enabled with **no policies**, so Supabase's public API (anon key) cannot access anything;
   all access goes through the backend, which scopes every query to the signed-in person.

@@ -19,7 +19,7 @@ export function useVersionFill({
   levels: Level[]
   /** LLM provider id chosen on the test screen; null = the server's default. */
   llm: string | null
-  onText: (id: number, level: Level, text: string) => void
+  onText: (id: string, level: Level, text: string) => void
 }) {
   const { accessToken, sessionEnded } = useAuth()
   const inFlight = useRef(new Set<string>())

@@ -20,12 +20,12 @@ const ACTIVE = `${OPTION} text-ink-2 no-underline transition-colors duration-150
 export function ProfileDrawer({
   open,
   onClose,
-  hasText,
+  unsaved,
 }: {
   open: boolean
   onClose: () => void
-  /** There is text on screen, which signing out clears. */
-  hasText: boolean
+  /** There is text not saved, or a recording under way, which signing out loses. */
+  unsaved: boolean
 }) {
   const t = useT()
   const { status, user, ended, signOut } = useAuth()
@@ -117,16 +117,17 @@ export function ProfileDrawer({
             )}
             {status === 'signedIn' && (
               <>
-                <Disabled
+                <LinkOption
                   Icon={FileText}
                   label={t.profile.documents}
-                  hint={t.profile.documentsSoon}
+                  href="#/documents"
+                  onOpen={close}
                 />
                 {!confirming && (
                   <li>
                     <button
                       type="button"
-                      onClick={() => (hasText ? setConfirming(true) : leave())}
+                      onClick={() => (unsaved ? setConfirming(true) : leave())}
                       className={ACTIVE}
                     >
                       <LogOut aria-hidden className="size-5" />
@@ -191,20 +192,17 @@ function LinkOption({
   )
 }
 
-function Disabled({ Icon, label, hint }: { Icon: LucideIcon; label: string; hint?: string }) {
+function Disabled({ Icon, label }: { Icon: LucideIcon; label: string }) {
   return (
     <li>
       <button
         type="button"
         disabled
-        aria-describedby={hint ? undefined : 'profile-note'}
+        aria-describedby="profile-note"
         className={`${OPTION} cursor-not-allowed text-ink-3`}
       >
         <Icon aria-hidden className="size-5 shrink-0" />
-        <span className="flex flex-col">
-          {label}
-          {hint && <span className="text-sm font-normal">{hint}</span>}
-        </span>
+        {label}
       </button>
     </li>
   )

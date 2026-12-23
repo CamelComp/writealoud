@@ -37,6 +37,9 @@ class StartMessage(_ClientMessage):
     protocol: int
     token: str | None = None
     document_id: UUID | None = None
+    segment_id: UUID | None = None
+    """Id for the segment this recording creates, chosen by the client so a later save of the
+    same recording (PUT /documents/{id}/content) cannot duplicate it. Null = the server picks."""
     language: str = Field(min_length=2, max_length=8)
     level: EditLevel
     style: str | None = Field(default=None, max_length=100)
@@ -108,6 +111,7 @@ ErrorCode = Literal[
     "unsupported_audio",
     "unauthorized",
     "forbidden",
+    "save_failed",
     "limit_exceeded",
     "asr_unavailable",
     "llm_unavailable",
@@ -129,6 +133,10 @@ class DoneMessage(_ServerMessage):
     raw_transcript: str
     ai_text: str
     speech_duration_ms: int
+    segment_id: UUID | None = None
+    """The segment written to the document; null when nothing was persisted."""
+    document_revision: int | None = None
+    """The document's revision after the segment was written; null when nothing was."""
 
 
 ServerMessage = (

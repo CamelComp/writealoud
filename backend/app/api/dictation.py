@@ -5,14 +5,24 @@ Thin layer: handles the WebSocket, validates frames and drives a `DictationSessi
 
 import asyncio
 import contextlib
+from functools import partial
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, WebSocket
 from pydantic import ValidationError
 from starlette.websockets import WebSocketState
 
-from app.core.auth import AuthUnavailable, InvalidToken, TokenVerifier, get_verifier, user_for_token
+from app.api.documents import get_documents
+from app.core.auth import (
+    AuthUnavailable,
+    InvalidToken,
+    TokenVerifier,
+    User,
+    get_verifier,
+    user_for_token,
+)
 from app.core.config import Settings, get_settings
+from app.core.db import DatabaseUnavailable
 from app.core.logging import get_logger
 from app.domain.dictation_messages import (
     MAX_AUDIO_CHUNK_BYTES,
@@ -27,7 +37,8 @@ from app.domain.dictation_messages import (
     StopMessage,
     client_message_adapter,
 )
-from app.domain.dictation_session import DictationSession
+from app.domain.dictation_session import DictationSession, Persist
+from app.domain.documents import DocumentStore
 from app.services.asr.registry import ASRRegistry
 from app.services.factory import get_asr_registry, get_llm_registry
 from app.services.llm.registry import LLMRegistry
@@ -91,9 +102,6 @@ def validate_start(message: ClientMessage) -> StartMessage:
         raise ProtocolError(
             "unsupported_audio", "Audio must be pcm_s16le, 16000 Hz, mono."
         ) from exc
-    if message.document_id is not None:
-        # No documents can be opened until the documents API exists.
-        raise ProtocolError("forbidden", "Document not found.")
     return message
 
 
@@ -119,6 +127,7 @@ async def dictation(
     asr_registry: Annotated[ASRRegistry, Depends(get_asr_registry)],
     llm_registry: Annotated[LLMRegistry, Depends(get_llm_registry)],
     verifier: Annotated[TokenVerifier | None, Depends(get_verifier)],
+    documents: Annotated[DocumentStore | None, Depends(get_documents)],
 ) -> None:
     await websocket.accept()
     conn = Connection(websocket)
@@ -127,7 +136,8 @@ async def dictation(
         start = await _receive_start(conn, settings.dictation_start_timeout_s)
         if start is None:
             return
-        await _check_token(verifier, start.token)
+        user = await _check_token(verifier, start.token)
+        persist, position = await _open_document(documents, user, start)
         try:
             asr_provider, asr = asr_registry.create(start.asr)
             llm_provider, llm = llm_registry.create(start.llm)
@@ -141,6 +151,8 @@ async def dictation(
             llm_provider=llm_provider,
             send=conn.send,
             max_audio_s=settings.dictation_max_audio_s,
+            persist=persist,
+            segment_position=position,
         )
         await session.open()
         await _run(conn, session)
@@ -154,15 +166,39 @@ async def dictation(
             await session.abort()
 
 
-async def _check_token(verifier: TokenVerifier | None, token: str | None) -> None:
+async def _check_token(verifier: TokenVerifier | None, token: str | None) -> User | None:
     """Guests may dictate; a token that is sent must be valid. It travels in `start`, not in the
     URL, so it never shows up in access logs."""
     try:
-        await user_for_token(verifier, token)
+        return await user_for_token(verifier, token)
     except InvalidToken as exc:
         raise ProtocolError("unauthorized", "Sign in again.") from exc
     except AuthUnavailable as exc:
         raise ProtocolError("internal", "Sign-in cannot be checked.", CLOSE_INTERNAL) from exc
+
+
+async def _open_document(
+    documents: DocumentStore | None, user: User | None, start: StartMessage
+) -> tuple[Persist | None, int | None]:
+    """The document the recording is appended to: how to persist it and where it will go.
+
+    No `document_id` = scratch session (nothing persisted). A document that does not exist or
+    belongs to someone else, or any document for a guest or without a database, is `forbidden`."""
+    if start.document_id is None:
+        return None, None
+    if documents is None or user is None:
+        raise ProtocolError("forbidden", "Document not found.")
+    persist = partial(documents.add_dictated_segment, user.id, start.document_id)
+    try:
+        position = await documents.next_position(user.id, start.document_id)
+    except DatabaseUnavailable:
+        # Dictating never waits for the database: it may be back by the time the recording stops,
+        # and if not, `save_failed` tells the client to save the text itself.
+        log.warning("dictation_database_unavailable")
+        return persist, None
+    if position is None:
+        raise ProtocolError("forbidden", "Document not found.")
+    return persist, position
 
 
 async def _receive_start(conn: Connection, timeout_s: float) -> StartMessage | None:

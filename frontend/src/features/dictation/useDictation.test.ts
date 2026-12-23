@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { signedIn } from '../../test/auth'
 import { FakeWebSocket } from '../../test/FakeWebSocket'
 import type { PcmChunk } from './audio/pcm-worklet'
 import type { ReadyMessage } from './protocol'
@@ -60,6 +61,7 @@ describe('useDictation', () => {
         protocol: 1,
         token: null,
         document_id: null,
+        segment_id: expect.any(String) as string,
         language: 'en',
         level: 3,
         style: 'email',
@@ -172,6 +174,8 @@ describe('useDictation', () => {
       }),
     )
     expect(onFinish).toHaveBeenCalledExactlyOnceWith({
+      segmentId: socket.messages('start')[0].segment_id as string,
+      savedRevision: null,
       rawTranscript: 'first line second line',
       finals: ['first line', 'second line'],
       aiText: 'First line. Second line.',
@@ -186,7 +190,7 @@ describe('useDictation', () => {
     expect(onFinish).toHaveBeenCalledOnce()
   })
 
-  it('prefers the texts in done when the server sends them', async () => {
+  it('takes the AI text and the revision from done, and keeps the finals as they came', async () => {
     const { socket, onFinish } = await startSession()
     await act(async () => socket.open())
     act(() => socket.receive(READY))
@@ -201,10 +205,16 @@ describe('useDictation', () => {
         raw_transcript: 'raw from server',
         ai_text: 'AI from server.',
         speech_duration_ms: 1,
+        document_revision: 4,
       }),
     )
     expect(onFinish).toHaveBeenCalledWith(
-      expect.objectContaining({ rawTranscript: 'raw from server', aiText: 'AI from server.' }),
+      expect.objectContaining({
+        rawTranscript: 'a',
+        finals: ['a'],
+        aiText: 'AI from server.',
+        savedRevision: 4,
+      }),
     )
   })
 
@@ -239,6 +249,8 @@ describe('useDictation', () => {
     act(() => socket.close())
 
     expect(onFinish).toHaveBeenCalledExactlyOnceWith({
+      segmentId: socket.messages('start')[0].segment_id as string,
+      savedRevision: null,
       rawTranscript: 'kept half a',
       finals: ['kept', 'half a'],
       aiText: '',
@@ -275,6 +287,40 @@ describe('useDictation', () => {
     expect(hook.result.current.error).toBe(code)
     expect(hook.result.current.status).toBe('idle')
     expect(socket.readyState).toBe(FakeWebSocket.CLOSED)
+  })
+
+  it('sends the document once it has been created, and leaves save_failed to the screen', async () => {
+    const { wrapper } = signedIn()
+    const hook = renderHook(() => useDictation(), { wrapper })
+    let created: (id: string) => void = () => {}
+    const document = new Promise<string>((resolve) => (created = resolve))
+    await act(() => hook.result.current.start(2, {}, { document, segmentId: 'seg' }))
+    const socket = FakeWebSocket.latest()
+    await act(async () => socket.open())
+    expect(hook.result.current.status).toBe('connecting')
+    expect(socket.sent).toEqual([])
+    await act(async () => created('doc'))
+    expect(socket.messages('start')[0]).toMatchObject({
+      token: 'token-1',
+      document_id: 'doc',
+      segment_id: 'seg',
+    })
+
+    act(() => socket.receive(READY))
+    act(() => socket.receive({ type: 'error', code: 'save_failed', message: 'x', fatal: false }))
+    expect(hook.result.current.error).toBeNull()
+  })
+
+  it('tells the screen when the document is gone', async () => {
+    const onGone = vi.fn()
+    const hook = renderHook(() => useDictation(vi.fn(), onGone))
+    await act(() => hook.result.current.start(2))
+    const socket = FakeWebSocket.latest()
+    await act(async () => socket.open())
+    act(() => socket.receive({ type: 'error', code: 'forbidden', message: 'x', fatal: true }))
+    act(() => socket.close())
+    expect(onGone).toHaveBeenCalledOnce()
+    expect(hook.result.current.error).toBeNull()
   })
 
   it('opens one session at a time', async () => {

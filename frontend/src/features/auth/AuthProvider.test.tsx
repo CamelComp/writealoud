@@ -36,7 +36,11 @@ function render() {
 
 describe('AuthProvider', () => {
   it('starts as a guest, without waiting for Supabase', () => {
-    expect(render().current).toMatchObject({ status: 'guest', user: null, ended: false })
+    const auth = render()
+    expect(auth.current).toMatchObject({ status: 'guest', user: null, ended: false })
+    expect(auth.current.restoring).toBe(true)
+    emit('INITIAL_SESSION', null)
+    expect(auth.current).toMatchObject({ status: 'guest', restoring: false })
   })
 
   it("keeps a guest's text when they sign in", async () => {

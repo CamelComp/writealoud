@@ -15,6 +15,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 function SupabaseAuth({ client, children }: { client: Client; children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
+  const [restoring, setRestoring] = useState(true)
   const [ended, setEnded] = useState(false)
   const [workspace, setWorkspace] = useState(0)
   /** Whose text may be on screen: kept when a session ends on its own. */
@@ -26,6 +27,7 @@ function SupabaseAuth({ client, children }: { client: Client; children: ReactNod
     const { data } = client.onAuthStateChange((event, session) => {
       // The link in a "forgot password" e-mail signs the person in to choose a new one.
       if (event === 'PASSWORD_RECOVERY') goTo('new-password')
+      setRestoring(false)
       if (session) {
         const { id, email = '' } = session.user
         if (owner.current && owner.current !== id) setWorkspace((n) => n + 1)
@@ -78,8 +80,15 @@ function SupabaseAuth({ client, children }: { client: Client; children: ReactNod
   }, [client])
 
   const value = useMemo<Auth>(
-    () => ({ ...actions, status: user ? 'signedIn' : 'guest', user, ended, workspace }),
-    [actions, user, ended, workspace],
+    () => ({
+      ...actions,
+      status: user ? 'signedIn' : 'guest',
+      user,
+      restoring,
+      ended,
+      workspace,
+    }),
+    [actions, user, restoring, ended, workspace],
   )
   return <AuthContext value={value}>{children}</AuthContext>
 }

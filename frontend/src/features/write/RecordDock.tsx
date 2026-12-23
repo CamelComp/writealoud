@@ -2,6 +2,7 @@ import {
   Check,
   Copy,
   Download,
+  FileText,
   Mic,
   Square,
   Trash2,
@@ -16,7 +17,7 @@ import { ListenBar } from '../listen/ListenBar'
 import type { ReadAloud } from '../listen/useReadAloud'
 import type { Change } from './useDocumentDraft'
 
-export type CopyNotice = 'copied' | 'copyFailed'
+export type CopyNotice = 'copied' | 'copyFailed' | 'exportFailed'
 
 export function RecordDock({
   status,
@@ -30,6 +31,7 @@ export function RecordDock({
   onClear,
   onCopy,
   onDownload,
+  onDownloadDocx,
   notice,
   listen,
   canListen,
@@ -46,6 +48,7 @@ export function RecordDock({
   onClear: () => void
   onCopy: () => void
   onDownload: () => void
+  onDownloadDocx: () => void
   /** Short confirmation after Copy, announced politely. */
   notice: CopyNotice | null
   /** The read-aloud player. */
@@ -150,6 +153,7 @@ export function RecordDock({
                 onClick={onCopy}
               />
               <DockButton Icon={Download} label={t.dock.download} onClick={onDownload} />
+              <DockButton Icon={FileText} label={t.dock.downloadDocx} onClick={onDownloadDocx} />
             </>
           )}
         </div>

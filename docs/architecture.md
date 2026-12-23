@@ -3,7 +3,8 @@
 This document describes how WriteAloud is put together and why. It is the reference for anyone
 adding code: if a change does not fit the structure below, update this document in the same PR.
 
-Status: **foundation in place; dictation flow running end to end with fake providers.** Sections marked *(planned)*
+Status: **foundation in place; dictation flow running end to end; accounts and saved
+documents, both optional.** Sections marked *(planned)*
 describe the agreed target, not existing code.
 
 ## 1. System overview
@@ -74,23 +75,24 @@ backend/app/
 ├── core/
 │   ├── config.py            # pydantic-settings, env vars only
 │   ├── logging.py           # structlog
-│   ├── db.py                # (planned) asyncpg pool from DATABASE_URL
+│   ├── db.py                # asyncpg pool from DATABASE_URL, connected on first use
 │   └── auth.py              # Supabase token → current user, or a guest
 ├── api/
 │   ├── health.py
 │   ├── dictation.py         # WS /ws/dictation
-│   ├── documents.py         # (planned) REST: list/create/rename/delete/export, manual edits
+│   ├── documents.py         # REST: list/create/open/rename/delete, save the screen's state
+│   ├── export.py            # POST /export/docx (the text on screen as a Word file)
 │   └── research.py          # (planned) REST: researcher views and CSV export
 ├── domain/
 │   ├── dictation_messages.py  # protocol messages (Pydantic)
 │   ├── dictation_session.py
 │   ├── edit_trigger.py      # (only if the edit trigger outgrows DictationSession)
-│   └── documents.py         # (planned)
-├── repositories/            # (planned)
-│   ├── documents.py
-│   ├── segments.py
-│   ├── events.py
-│   └── profiles.py
+│   ├── documents.py         # DocumentStore: every operation scoped to the caller
+│   ├── document_types.py    # its dataclasses (shared with the repository)
+│   └── docx.py              # minimal .docx writer, standard library only
+├── repositories/
+│   ├── documents.py         # profiles, documents, segments, segment_texts
+│   └── events.py            # (planned)
 └── services/
     ├── factory.py           # builds the adapters from ASR_ENABLED / LLM_ENABLED
     ├── asr/   base.py  + fake.py + <provider>.py
@@ -169,10 +171,46 @@ guest can use the whole writing screen, and nothing is saved.
 - Without `SUPABASE_URL` (backend) tokens are ignored; without `VITE_SUPABASE_*` (site) the account
   options are disabled.
 
-*(planned)* The `profiles` row, with its role (`participant` or `researcher`), arrives with saved
-documents; everyone who signs up is a participant. Repositories always filter by the user id passed
+The `profiles` row is created with the person's first document, under their Supabase user id and
+with no e-mail; everyone starts as a `participant`. Repositories always filter by the user id passed
 in: RLS has no policies, so **the backend is the only access-control layer**. Another sign-in
 provider is another `TokenVerifier` and another client in `features/auth/`.
+
+### 2.6 Documents
+
+For people with an account, on a server with both `SUPABASE_URL` and `DATABASE_URL`; otherwise the
+routes answer 404 `documents_off`. A document is a list of segments, one per recording, each with
+its transcript and one edited text per level (`segment_texts`). A guest's text stays in the page and
+is saved as a new document when they sign in.
+
+Two writers, one rule each:
+
+- **The dictation session** appends its segment when the recording stops (protocol §6), with the
+  metrics only the server knows. The client chooses the segment's id (`start.segment_id`).
+- **The writing screen** saves its whole state with `PUT /documents/{id}/content` after every
+  change: a generated version, Undo, Clear, and any recording the dictation could not save. The
+  server makes the document hold exactly those segments, in that order: missing ones are deleted,
+  unknown ones inserted, known ones keep their transcript and metrics and get their texts replaced.
+  A segment id that belongs to another document is refused (`segment_conflict`).
+
+Both lock the document row and move `revision` on. A save names the revision it was based on; a
+stale one gets 409 `revision_conflict`. The screen then reads the document: if the server has
+nothing the screen lacks (typically its own recording whose `done` was lost), it saves again on the
+new revision; otherwise it stops saving and says so. Saves wait while a recording runs and never
+overlap. A failed save keeps the text on screen and is retried (2, 5, 15, then every 30 s).
+
+- **The database is never needed to dictate.** Nothing connects at startup, and the site works for
+  guests if it is down. A signed-in person can still record; the screen says the text is not saved
+  and keeps trying (503 `database_unavailable`).
+- **Empty documents.** A document is created when its first recording starts, so the server can
+  store the metrics. Until it has text or a title it is not listed or counted, and it is erased
+  after a day.
+- **Limit:** 100 documents per account (409 `document_limit`).
+- **Trash.** Deleting sets `deleted_at`: the document is gone for its owner at once, an
+  administrator can recover it for 30 days (`docs/deployment.md`), and then the backend erases it
+  (at startup and once a day). Undo and Clear are not covered: what they remove is erased on save.
+- Undo history lives in the page: after a reload the document is as it was saved, without Undo.
+- Export: copy and `.txt` in the browser; `.docx` from `POST /export/docx`, for guests too.
 
 ## 3. Frontend
 
@@ -253,11 +291,17 @@ Generated types are committed; regenerate them whenever a REST model changes.
 
 Defined in `supabase/migrations/`. In short:
 
-- `profiles`: people in the study, `role` = `participant` | `researcher`.
-- `documents`: one text, keeping three versions: `raw_transcript`, `ai_text`, `edited_text`
-  (null until the first manual edit). No version history.
-- `segments`: each spoken segment, with what the ASR and the LLM produced, the level, style,
-  language, models, prompt version and latencies.
+- `profiles`: people with a document; `id` = their Supabase user id, `role` = `participant` |
+  `researcher`.
+- `documents`: one text, made of its segments. `levels` lists the levels the person has a version
+  of; `level` is the one on screen at the last save; `revision` grows on every change; `deleted_at`
+  puts it in the trash. `raw_transcript` and `ai_text` (at `level`) are the segments' texts joined,
+  kept for quick reading; `edited_text` is null until the first manual edit. No version history.
+- `segments`: each recording, with what the ASR and the LLM produced at the level it was recorded
+  at (`ai_text`, never rewritten), style, language, models, prompt version and latencies.
+  `raw_transcript` keeps one ASR final per line (re-editing depends on it).
+- `segment_texts`: the current edited text of each segment at each of its levels, one row per
+  (segment, level). Generating a level writes here, without the model that made it.
 - `events`: interaction log for the research (`type` + `payload` jsonb).
 
 ## 6. Deployment

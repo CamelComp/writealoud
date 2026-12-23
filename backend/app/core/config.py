@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     # Supabase project whose sign-in tokens are accepted. Empty = no sign-in: everyone is a guest.
     supabase_url: str = ""
     supabase_secret_key: SecretStr = SecretStr("")
+
+    # Postgres connection string. Empty = nothing is saved. Documents need SUPABASE_URL too.
+    database_url: SecretStr = SecretStr("")
+    database_pool_max: int = 5
+
     openai_api_key: SecretStr = SecretStr("")
     anthropic_api_key: SecretStr = SecretStr("")
 
@@ -49,6 +54,10 @@ class Settings(BaseSettings):
     # Dictation sessions (docs/dictation-protocol.md §7).
     dictation_max_audio_s: int = 600
     dictation_start_timeout_s: float = 10.0
+
+    @property
+    def database_enabled(self) -> bool:
+        return bool(self.database_url.get_secret_value().strip())
 
     @property
     def cors_origin_list(self) -> list[str]:

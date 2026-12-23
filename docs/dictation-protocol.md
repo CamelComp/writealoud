@@ -74,6 +74,7 @@ Must be the first message. Audio sent before `start` is a protocol error.
   "protocol": 1,
   "token": null,
   "document_id": "6f1c2a9e-1b7d-4c55-9a43-0d2f5e8b7c10",
+  "segment_id": "b7d0e2f4-3c1a-4e8b-9d6f-1a2b3c4d5e6f",
   "language": "en",
   "level": 2,
   "style": "academic",
@@ -87,7 +88,8 @@ Must be the first message. Audio sent before `start` is a protocol error.
 | ------------- | --------------- | ----- |
 | `protocol`    | int             | Must be `1`. |
 | `token`       | string \| null  | Supabase Auth access token. Sent in the message, not in the URL, so it does not end up in access logs. `null` = a guest. Checked only at the start; ignored when the server has no sign-in. |
-| `document_id` | uuid \| null    | Document the dictation is appended to. `null` = scratch session: nothing is persisted (development and demos, until the documents API exists). |
+| `document_id` | uuid \| null    | Document the dictation is appended to, one of the signed-in person's (`POST /documents` creates one). `null` = scratch session: nothing is persisted. Always `null` for guests and without a database, where any document is `forbidden`. |
+| `segment_id`  | uuid \| null    | Optional. Id for the segment this recording creates, chosen by the client. The client uses the same id when it later saves the document (`PUT /documents/{id}/content`), so a recording is never stored twice, even if `done` was lost. `null` or absent = the server picks one. Ignored in a scratch session. |
 | `language`    | string          | BCP 47 primary tag: `en` now; `fr`, `pt` later. |
 | `level`       | int             | Intervention level (`EditLevel`): `1` minimal (fixes grammar, L2 errors, fillers and self-corrections, keeps the person's sentences), `2` medium (also makes sentences read naturally, keeps the order of ideas), `3` maximum (free to reorganize). No level adds or drops information. |
 | `style`       | string \| null  | Style or text format (`academic`, `email`, ...); free text until the styles are defined. `null` = neutral. |
@@ -242,7 +244,8 @@ update). On `stop`, any running edit is dropped and the final pass runs.
 | `unsupported_protocol` | yes | `protocol` is not 1. |
 | `unsupported_audio`  | yes   | `audio` does not match section 3, or a chunk has an odd byte count or is over 32 KB. |
 | `unauthorized`       | yes   | The token sent is invalid or expired. A missing token is a guest, not an error. |
-| `forbidden`          | yes   | `document_id` does not exist or belongs to someone else. |
+| `forbidden`          | yes   | `document_id` does not exist, was deleted or belongs to someone else (same answer for all), or documents are off. |
+| `save_failed`        | no    | Writing the recording to the document failed. Sent just before `done`, which then reports nothing persisted; the client still has the text and saves it itself (section 6). |
 | `limit_exceeded`     | no    | Session duration or usage/spending cap reached. The server then ends the session as if `stop` had been received: final edit, persistence, `done`. |
 | `asr_unavailable`    | both  | ASR provider failed. Non-fatal while the server retries; fatal when it gives up. |
 | `llm_unavailable`    | no    | An edit call failed; the raw transcript keeps flowing and the next trigger retries. |
@@ -260,21 +263,31 @@ closes the connection right after with code 1000.
   "segment_position": 3,
   "raw_transcript": "so I think the main point is uh that students they need more time",
   "ai_text": "So, I think the main point is that students need more time.",
-  "speech_duration_ms": 4210
+  "speech_duration_ms": 4210,
+  "segment_id": "b7d0e2f4-3c1a-4e8b-9d6f-1a2b3c4d5e6f",
+  "document_revision": 7
 }
 ```
 
 `raw_transcript` and `ai_text` are exactly what was persisted (empty and not persisted when
-`cancelled` or in a scratch session), so the client can reconcile its view.
+`cancelled`, in a scratch session, when nothing was said, or after `save_failed`), so the client
+can reconcile its view. `raw_transcript` has one ASR final per line. `segment_id` and
+`document_revision` (the document's revision after the write, see `PUT /documents/{id}/content`)
+are `null` whenever nothing was persisted.
 
 ## 6. Persistence
 
-One session creates **one row in `segments`** at `segment_position`, written once, on `stop`:
-`raw_transcript` (all finals), `ai_text` (the final `edit`), level, style, language, `asr_model`,
-`llm_model`, `prompt_version`, `speech_duration_ms` and the latencies. The document's
-`raw_transcript` and `ai_text` are then updated by appending the segment. Nothing is written
-during the session, and a dropped connection persists nothing (the client still has the text on
-screen and can retry; a recovery path is planned).
+One session creates **one row in `segments`**, appended after the document's last segment,
+written once, on `stop` (or `limit_exceeded`), after the final edit: `raw_transcript` (the finals,
+one per line), `ai_text` (the final `edit`), level, style, language, `asr_model`, `llm_model`,
+`prompt_version`, `speech_duration_ms` and the LLM latency. Its text at the recording's level goes
+to `segment_texts` (the AI text, or the transcript if no edit succeeded). The level is added to the
+document's `levels`, and the document's `raw_transcript`, `ai_text` and `revision` are updated.
+Nothing is written during the session; a cancelled or silent session writes nothing.
+
+If the connection drops before `done`, or the write fails (`save_failed`), nothing is lost: the
+client has the text on screen and saves it with the rest of the document
+(`PUT /documents/{id}/content`, under the same `segment_id`).
 
 ## 7. Limits and connection closing
 
