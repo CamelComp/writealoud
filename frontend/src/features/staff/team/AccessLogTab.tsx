@@ -3,7 +3,9 @@ import { staffHref, type StaffAddress } from '../address'
 import { useFormat } from '../format'
 import { useStaffT } from '../messages'
 import { useGateT } from '../messages/gate'
+import type { Table as TableName } from '../exports/api'
 import type { Role } from '../access'
+import { useExportT } from '../messages/exports'
 import { Loading, Table, TimeZoneNote } from '../parts'
 import { FIELD, LABEL, SECONDARY, TD, TH } from '../ui'
 import { useLoad } from '../useLoad'
@@ -109,13 +111,22 @@ function Log({ action }: { action: string }) {
 function About({ entry }: { entry: LogEntry }) {
   const t = useStaffT().log
   const { roles } = useGateT()
-  const { from, to, role } = entry.details
+  const { from, to, role, table, rows, texts, participant } = entry.details
+  const files = useExportT()
+  const { number } = useFormat()
   const name = (value: unknown) => roles[value as Role] ?? String(value)
   return (
     <span className="flex flex-wrap gap-x-2">
       {entry.participant_code && <span>{entry.participant_code}</span>}
       {entry.subject_name && <span>{entry.subject_name}</span>}
       {role && <span className="text-ink-2">{name(role)}</span>}
+      {table && (
+        <span className="text-ink-2">
+          {files.tables[table as TableName]?.name ?? table}, {files.log.rows(number(Number(rows)))},{' '}
+          {texts ? files.log.texts : files.log.noTexts}
+          {participant && `, ${participant}`}
+        </span>
+      )}
       {from && to && <span className="text-ink-2">{t.fromTo(name(from), name(to))}</span>}
     </span>
   )

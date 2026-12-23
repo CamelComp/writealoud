@@ -7,6 +7,7 @@ export const pt: StaffMessages = {
     overview: 'Visão geral',
     participants: 'Participantes',
     documents: 'Documentos',
+    export: 'Exportar',
     trash: 'Lixeira',
     team: 'Equipe',
     log: 'Registro de acessos',

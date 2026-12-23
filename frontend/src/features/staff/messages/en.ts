@@ -11,6 +11,7 @@ export const en = {
     overview: 'Overview',
     participants: 'Participants',
     documents: 'Documents',
+    export: 'Export',
     trash: 'Trash',
     team: 'Team',
     log: 'Access log',

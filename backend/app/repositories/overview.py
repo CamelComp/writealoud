@@ -10,7 +10,7 @@ import asyncpg
 from app.domain.overview_types import Day, Dictation, LevelUse, Spread, Totals
 from app.domain.study_types import Filters, Page
 from app.repositories.measures import CURRENT
-from app.repositories.study import RECORDINGS, filter_args
+from app.repositories.study import EVENTS, RECORDINGS, filter_args
 
 
 class UnknownTimeZone(ValueError):
@@ -153,18 +153,7 @@ def _spreads(rows: Sequence[Any], *, enough: int, enough_high: int) -> list[Spre
     return spreads
 
 
-# How recordings ended, with the same filters. The ones not saved have no document, so a filter by
-# level, which is about documents, leaves them out.
-_ENDED = """
-  from events e
-  join profiles p on p.id = e.user_id and p.role = 'participant'
-  left join documents d on d.id = e.document_id
-  where e.type = 'dictation_ended' and d.deleted_at is null
-    and ($1::text is null or strpos(p.participant_code, $1) > 0)
-    and ($2::timestamptz is null or e.created_at >= $2)
-    and ($3::timestamptz is null or e.created_at < $3)
-    and ($4::smallint is null or $4 = any(d.levels))
-"""
+_ENDED = f"{EVENTS} and e.type = 'dictation_ended'"
 
 
 async def outcomes(conn: asyncpg.Connection, f: Filters) -> dict[str, int]:
