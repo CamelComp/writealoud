@@ -37,4 +37,16 @@ describe('useHashRoute', () => {
     act(() => goTo('#/write/not-an-id'))
     expect(result.current).toEqual({ route: 'write', documentId: null })
   })
+
+  it('hands the rest of a staff address to the staff area', () => {
+    const { result } = renderHook(() => useHashRoute())
+    act(() => goTo('#/staff'))
+    expect(result.current).toEqual({ route: 'staff', documentId: null, staffPath: '' })
+    act(() => goTo('#/staff/documents/abc?from=2026-12-01'))
+    expect(result.current.staffPath).toBe('documents/abc?from=2026-12-01')
+    act(() => goTo('#/staff?from=2026-12-01'))
+    expect(result.current.staffPath).toBe('?from=2026-12-01')
+    act(() => goTo('#/staffroom'))
+    expect(result.current).toEqual({ route: 'write', documentId: null })
+  })
 })

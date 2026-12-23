@@ -48,8 +48,8 @@ research team) can always see what the AI changed. The same text can be read at 
   LLM's job, and the before/after is part of what the research studies.
 - A document keeps three versions: raw transcript, AI text, and the person's manual edit (no other
   version history).
-- The speech recognizer and the editing model are fixed and equal for all participants; choosing
-  them is only for test and researcher screens.
+- The speech recognizer and the editing model are fixed and equal for all participants; with
+  accounts on, only the research team can choose them.
 
 ## Capabilities and Constraints
 

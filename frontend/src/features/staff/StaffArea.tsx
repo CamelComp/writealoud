@@ -1,0 +1,54 @@
+import type { ComponentType } from 'react'
+import { useAccess, type Permission } from './access'
+import { parseStaffPath, staffHref, type StaffAddress } from './address'
+import { AccessTab } from './AccessTab'
+import { useStaffT, type StaffMessages } from './messages'
+
+// The research team's area: one tab per kind of work, each shown only to who may use it. The tab,
+// the open item and the filters are in the address, so Back, reload and links work.
+
+type TabId = keyof StaffMessages['tabs']
+
+const TABS: {
+  id: TabId
+  /** Null = everyone on the team. */
+  permission: Permission | null
+  Screen: ComponentType<{ address: StaffAddress }>
+}[] = [{ id: 'access', permission: null, Screen: AccessTab }]
+
+export default function StaffArea({ path }: { path: string }) {
+  const t = useStaffT()
+  const { can } = useAccess()
+  const address = parseStaffPath(path)
+  const tabs = TABS.filter((tab) => tab.permission === null || can(tab.permission))
+  // An address for someone else's tab, or none: the first one.
+  const open = tabs.find((tab) => tab.id === address.tab) ?? tabs[0]
+
+  return (
+    <main id="main" className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
+      <h1 className="text-2xl font-bold tracking-tight">{t.title}</h1>
+      <nav aria-label={t.tabsLabel} className="mt-4 overflow-x-auto border-b border-line">
+        <ul className="flex gap-1">
+          {tabs.map(({ id }) => (
+            <li key={id}>
+              <a
+                href={staffHref(id)}
+                aria-current={id === open.id ? 'page' : undefined}
+                className={`block border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap no-underline -outline-offset-2 transition-colors duration-150 ${
+                  id === open.id
+                    ? 'border-accent text-accent-strong'
+                    : 'border-transparent text-ink-2 hover:text-ink'
+                }`}
+              >
+                {t.tabs[id]}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className="pt-6">
+        <open.Screen address={open.id === address.tab ? address : parseStaffPath(open.id)} />
+      </div>
+    </main>
+  )
+}
