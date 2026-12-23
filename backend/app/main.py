@@ -14,6 +14,7 @@ from app.api import (
     edit,
     events,
     export,
+    groups,
     health,
     invites,
     me,
@@ -86,6 +87,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(events.router)
     app.include_router(me.router)
     app.include_router(invites.router)
+    app.include_router(groups.router)
     app.include_router(staff.router)
 
     log.info(

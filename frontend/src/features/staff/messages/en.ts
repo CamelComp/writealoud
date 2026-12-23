@@ -11,6 +11,7 @@ export const en = {
     overview: 'Overview',
     participants: 'Participants',
     documents: 'Documents',
+    groups: 'Groups',
     export: 'Export',
     trash: 'Trash',
     costs: 'Costs',
@@ -92,6 +93,8 @@ export const en = {
       document_opened: 'Opened a text',
       document_recovered: 'Recovered a document',
       data_exported: 'Exported data',
+      participant_added: 'Added a participant to a group',
+      participant_removed: 'Took a participant out of a group',
     } satisfies Record<Action, string>,
   },
 

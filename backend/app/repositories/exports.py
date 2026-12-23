@@ -49,8 +49,8 @@ def _next(f: Filters, after: After | None, limit: int) -> list[Any]:
 
 def _page(at: str, id_: str) -> str:
     return f"""
-      where ($5::timestamptz is null or ({at}, {id_}) > ($5, $6::uuid))
-      order by {at}, {id_} limit $7
+      where ($6::timestamptz is null or ({at}, {id_}) > ($6, $7::uuid))
+      order by {at}, {id_} limit $8
     """
 
 
@@ -64,7 +64,8 @@ async def documents(
           select document_id, document_created_at as at, participant_code,
                  min(created_at) as first_at, max(created_at) as last_at, count(*) as recordings,
                  coalesce(sum(speech_duration_ms), 0)::bigint as speech_ms,
-                 count(*) filter (where speech_duration_ms is null) as untimed
+                 count(*) filter (where speech_duration_ms is null) as untimed,
+                 (array_agg(group_name order by created_at, id))[1] as group_name
           from recordings group by 1, 2, 3
         ),
         page as (select * from uses {_page("at", "document_id")})
@@ -91,11 +92,13 @@ async def recordings(
         f"""
         with {RECORDINGS},
         page as (
-          select id, created_at as at, participant_code from recordings {_page("created_at", "id")}
+          select id, created_at as at, participant_code, group_name
+          from recordings {_page("created_at", "id")}
         )
-        select page.at, page.participant_code, s.id, s.document_id, s.position + 1 as number,
-               s.level, s.style, s.language, s.incomplete, s.asr_model, s.llm_model,
-               s.prompt_version, s.speech_duration_ms, s.asr_latency_ms, s.llm_latency_ms
+        select page.at, page.participant_code, page.group_name, s.id, s.document_id,
+               s.position + 1 as number, s.level, s.style, s.language, s.incomplete, s.asr_model,
+               s.llm_model, s.prompt_version, s.speech_duration_ms, s.asr_latency_ms,
+               s.llm_latency_ms
                {text_columns if texts else ""}
         from page join segments s on s.id = page.id order by page.at, page.id
         """,
@@ -112,7 +115,8 @@ async def measures(
         f"""
         with {RECORDINGS},
         page as (
-          select id, created_at as at, document_id, participant_code, level as recorded_level
+          select id, created_at as at, document_id, participant_code, group_name,
+                 level as recorded_level
           from recordings {_page("created_at", "id")}
         )
         select page.*, t.level, t.llm_model, t.prompt_version, m.words_before, m.words_after,
@@ -134,10 +138,11 @@ async def events(
 ) -> list[asyncpg.Record]:
     return await conn.fetch(  # type: ignore[no-any-return]
         f"""
-        select e.id, e.created_at as at, p.participant_code, e.document_id, e.type,
+        select e.id, e.created_at as at, p.participant_code, g.name as group_name,
+               e.document_id, e.type,
                e.payload::text as payload
-        {EVENTS} and ($5::timestamptz is null or (e.created_at, e.id) > ($5, $6::uuid))
-        order by e.created_at, e.id limit $7
+        {EVENTS} and ($6::timestamptz is null or (e.created_at, e.id) > ($6, $7::uuid))
+        order by e.created_at, e.id limit $8
         """,
         *_next(f, after, limit),
     )

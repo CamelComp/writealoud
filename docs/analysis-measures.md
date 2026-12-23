@@ -86,6 +86,7 @@ statistical test.
 | Use of each level | Recordings that **have a text** at the level now, and recordings **made** at it. The first counts versions made later too. |
 | Words kept | **By participant.** Kept ÷ words before, over all the recordings of one participant; then the median and the quartiles of the participants. |
 | Editing time | **By recording**, at the level it was recorded at: the median and the 95th percentile. Only the first edit, when the recording ended; not versions made later. |
+| Groups side by side | The numbers above for each group, plus the recordings per participant (median) and the median editing time at all levels. A recording is in the group its author was in **when it was made**, so someone who changed group counts in both, with what they recorded in each. "In no group" has the rest. |
 | How recordings ended | From the usage events (`docs/usage-events.md`), so recordings that were not saved count too. Guests and the time before the events are missing. |
 
 **By participant or by recording** give different answers. Example: Ana recorded 9 times and the AI kept half

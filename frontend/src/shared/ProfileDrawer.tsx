@@ -10,6 +10,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '../app/i18n'
 import { useAuth } from '../features/auth/useAuth'
+import { GroupSection } from '../features/groups/GroupSection'
 import { useAccess } from '../features/staff/access'
 import { useGateT } from '../features/staff/messages/gate'
 
@@ -147,6 +148,8 @@ export function ProfileDrawer({
               </>
             )}
           </ul>
+
+          {open && status === 'signedIn' && role === 'participant' && <GroupSection />}
 
           {confirming && (
             <div role="alert" className="rounded-xl border border-line-strong bg-sunken px-4 py-3">

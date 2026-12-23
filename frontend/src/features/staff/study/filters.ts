@@ -10,10 +10,13 @@ export interface StudyFilters {
   from: string
   to: string
   level: '' | '1' | '2' | '3'
+  /** A study group's id: what was recorded while its author was in it. */
+  group: string
 }
 
-export const FILTERS = ['participant', 'from', 'to', 'level'] as const
+export const FILTERS = ['participant', 'from', 'to', 'level', 'group'] as const
 
+const GROUP = /^[0-9a-f-]{36}$/
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 export function readFilters(params: URLSearchParams): StudyFilters {
@@ -27,6 +30,7 @@ export function readFilters(params: URLSearchParams): StudyFilters {
     from: day('from'),
     to: day('to'),
     level: /^[123]$/.test(level) ? (level as StudyFilters['level']) : '',
+    group: GROUP.test(params.get('group') ?? '') ? params.get('group')! : '',
   }
 }
 
@@ -78,5 +82,6 @@ export function filterQuery(filters: StudyFilters): URLSearchParams {
     query.set('until', end.toISOString())
   }
   if (filters.level) query.set('level', filters.level)
+  if (filters.group) query.set('group', filters.group)
   return query
 }

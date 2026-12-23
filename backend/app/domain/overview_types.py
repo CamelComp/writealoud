@@ -50,6 +50,22 @@ class Spread:
 
 
 @dataclass(frozen=True, slots=True)
+class GroupNumbers:
+    """One study group beside the others. Someone who changed group is in both, each with what they
+    recorded while in it."""
+
+    id: UUID | None
+    """None = recorded while in no group."""
+    name: str | None
+    totals: Totals
+    recordings_each: float | None
+    """Median of the participants."""
+    kept: Sequence[Spread]
+    editing_ms: float | None
+    """Median of the recordings."""
+
+
+@dataclass(frozen=True, slots=True)
 class Overview:
     totals: Totals
     days: Sequence[Day]
@@ -60,6 +76,8 @@ class Overview:
     first and third quartiles."""
     editing_ms: Sequence[Spread]
     """How long the AI took: the median recording, and the 95th percentile as `high`."""
+    groups: Sequence[GroupNumbers]
+    """Empty when nobody is in a group, or when the filters choose one."""
     outcomes: Mapping[str, int]
     """How recordings ended, from the usage events."""
     uncounted: int

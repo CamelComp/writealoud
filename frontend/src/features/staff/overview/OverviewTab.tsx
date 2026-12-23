@@ -13,6 +13,7 @@ import { useLoad } from '../useLoad'
 import { OUTCOMES, readOverview, type Day, type Overview, type Spread } from './api'
 import { Rows, TimeBars } from './charts'
 import { DictationList } from './DictationList'
+import { GroupsPanel } from './GroupsPanel'
 
 const NUMBER = `${TD} text-right tabular-nums`
 const NUMBER_TH = `${TH} text-right`
@@ -60,6 +61,12 @@ function StudyOverview({ address }: { address: StaffAddress }) {
                   <Editing spreads={overview.editing_ms} list={list} />
                   <Outcomes outcomes={overview.outcomes} byLevel={!!filters.level} list={list} />
                 </div>
+                {overview.groups.length > 0 && (
+                  <GroupsPanel
+                    groups={overview.groups}
+                    href={(group) => list('overview', { group })}
+                  />
+                )}
               </>
             )}
             {overview.totals.recordings === 0 && (

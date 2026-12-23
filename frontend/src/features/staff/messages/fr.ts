@@ -7,6 +7,7 @@ export const fr: StaffMessages = {
     overview: 'Vue d’ensemble',
     participants: 'Participants',
     documents: 'Documents',
+    groups: 'Groupes',
     export: 'Exporter',
     trash: 'Corbeille',
     costs: 'Coûts',
@@ -89,6 +90,8 @@ export const fr: StaffMessages = {
       document_opened: 'A ouvert un texte',
       document_recovered: 'A récupéré un document',
       data_exported: 'A exporté des données',
+      participant_added: 'A ajouté un participant à un groupe',
+      participant_removed: 'A retiré un participant d’un groupe',
     },
   },
 

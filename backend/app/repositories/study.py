@@ -25,19 +25,25 @@ from app.domain.study_types import (
 )
 
 # The recordings the filters let through, one row each. Every number shown to the team is counted
-# from here, so the same filters give the same numbers on every screen.
+# from here, so the same filters give the same numbers on every screen. A recording belongs to the
+# study group its author was in when it was made; stays do not overlap, so there is one at most.
 RECORDINGS = """
   recordings as (
     select s.id, s.document_id, s.created_at, s.level, s.speech_duration_ms, s.llm_latency_ms,
            d.user_id, d.levels, d.created_at as document_created_at,
-           d.edited_text is not null as has_manual_edit, p.participant_code
+           d.edited_text is not null as has_manual_edit, p.participant_code,
+           g.id as group_id, g.name as group_name
     from segments s
     join documents d on d.id = s.document_id and d.deleted_at is null
     join profiles p on p.id = d.user_id and p.role = 'participant'
+    left join group_stays y on y.user_id = p.id and s.created_at >= y.joined_at
+                               and (y.left_at is null or s.created_at < y.left_at)
+    left join study_groups g on g.id = y.group_id
     where ($1::text is null or strpos(p.participant_code, $1) > 0)
       and ($2::timestamptz is null or s.created_at >= $2)
       and ($3::timestamptz is null or s.created_at < $3)
       and ($4::smallint is null or $4 = any(d.levels))
+      and ($5::uuid is null or g.id = $5)
   )
 """
 
@@ -47,17 +53,21 @@ EVENTS = """
   from events e
   join profiles p on p.id = e.user_id and p.role = 'participant'
   left join documents d on d.id = e.document_id
+  left join group_stays y on y.user_id = p.id and e.created_at >= y.joined_at
+                             and (y.left_at is null or e.created_at < y.left_at)
+  left join study_groups g on g.id = y.group_id
   where d.deleted_at is null
     and ($1::text is null or strpos(p.participant_code, $1) > 0)
     and ($2::timestamptz is null or e.created_at >= $2)
     and ($3::timestamptz is null or e.created_at < $3)
     and ($4::smallint is null or $4 = any(d.levels))
+    and ($5::uuid is null or g.id = $5)
 """
 
 
 def filter_args(f: Filters) -> list[Any]:
     """The parameters of `RECORDINGS` and `EVENTS`, in order. A query's own come after them."""
-    return [f.participant, f.since, f.until, f.level]
+    return [f.participant, f.since, f.until, f.level, f.group]
 
 
 def _where_next(args: Sequence[Any]) -> tuple[str, str]:
@@ -99,12 +109,14 @@ async def participants(
           group by r.user_id
         ),
         matching as (
-          select p.participant_code, u.*, l.levels as used_levels,
+          select p.participant_code, g.name as group_name, u.*, l.levels as used_levels,
                  row_number() over (order by {_PARTICIPANT_ORDER[sort]} {direction} nulls last,
                                              p.participant_code) as place
           from profiles p
           {"left join" if everyone else "join"} uses u on u.user_id = p.id
           left join used_levels l on l.user_id = p.id
+          left join group_stays y on y.user_id = p.id and y.left_at is null
+          left join study_groups g on g.id = y.group_id
           where p.role = 'participant' and ($1::text is null or strpos(p.participant_code, $1) > 0)
         )
         select m.*, (select count(*) from matching) as total
@@ -117,6 +129,7 @@ async def participants(
     return rows[0]["total"] if rows else 0, [
         Participant(
             code=r["participant_code"],
+            group=r["group_name"],
             first_recording_at=r["first_at"],
             last_recording_at=r["last_at"],
             documents=r["documents"] or 0,

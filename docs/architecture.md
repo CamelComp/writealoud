@@ -86,6 +86,7 @@ backend/app/
 │   ├── me.py                # GET /me: the caller's role and permissions
 │   ├── access.py            # dependencies: research team, administrator, one permission
 │   ├── invites.py           # following an invitation to the team, for anyone with an account
+│   ├── groups.py            # a participant's own study group: seeing it, joining with a code
 │   └── staff/               # REST: the research team's routes, one file per tab
 ├── domain/
 │   ├── dictation_messages.py  # protocol messages (Pydantic)
@@ -98,6 +99,7 @@ backend/app/
 │   ├── text_compare.py      # what changed between two texts (docs/analysis-measures.md)
 │   ├── study.py             # StudyStore: what the team reads about participants (study_types.py)
 │   ├── overview.py          # OverviewStore: the study at a glance (overview_types.py)
+│   ├── groups.py            # GroupStore: study groups and who was in them, when (group_types.py)
 │   ├── exports.py           # the study as CSV files (docs/data-dictionary.md); csv_format.py writes them
 │   ├── events.py            # the catalog of usage events, and writing them (docs/usage-events.md)
 │   ├── access_log.py        # who on the team did what (access_log_types.py)
@@ -111,6 +113,7 @@ backend/app/
 │   ├── study.py             # participants, their documents, the trash
 │   ├── overview.py, measures.py # the overview's numbers; the word counts it keeps
 │   ├── exports.py           # rows of the CSV files, a batch at a time
+│   ├── groups.py
 │   ├── access_log.py
 │   ├── usage.py
 │   └── events.py
@@ -280,7 +283,7 @@ Participants, Documents and Trash (`features/staff/study/`).
   the trash. One SQL fragment, `RECORDINGS`, says it for every query, so the same filters give the
   same numbers everywhere. Someone who joins the team leaves the study at once, and comes back if
   removed.
-- **Filters**: participant (a code or part of it), period, and a level the document has a version at.
+- **Filters**: participant (a code or part of it), period, group, and a level the document has a version at.
   A document is in a period when something was recorded in it, and counts only show those recordings.
   The site sends the period as instants, from whole days in the reader's time zone.
 - **Lists show nothing a participant wrote**, titles included. Opening a document is read-only and
@@ -301,6 +304,14 @@ Participants, Documents and Trash (`features/staff/study/`).
   connections are held by a slow download. The answer has begun when an error can come, so a broken file
   says so twice: the connection is cut, and its last line is `THIS FILE IS INCOMPLETE`. The page saves neither.
   Texts are left out unless asked for.
+- **Groups** (`manage_groups`, `domain/groups.py`): a class, a pilot, a condition. A participant joins with a short
+  code, in the profile panel, after reading the group's name; the team can also add and remove people by
+  participant code, which goes into the access log. A group only sorts: neither it nor its code opens anything.
+  - Someone is in one group at most. `group_stays` keeps when each stay began and ended, and `RECORDINGS` finds
+    the group **at the moment of the recording**. So the filter, the comparison and the files agree, and moving
+    someone does not change the past.
+  - A code that is wrong, old or closed gets the same answer. After 10 of those in an hour, a person's codes are
+    all refused, right ones included.
 - **Trash**, for administrators: participants' deleted documents, without title or text, and the days
   left. Recovering works even over the limit of documents per account, and is logged.
 - Lists come in pages of 50, sorted by the server.
@@ -348,6 +359,7 @@ frontend/src/
 │   │   └── ...
 │   ├── documents/               # list, create, rename, export, manual edit, revert to AI text
 │   ├── events/                  # usage events the browser sends
+│   ├── groups/                  # the study group in the profile panel
 │   ├── listen/                  # read-aloud: SpeechEngine interface, player, sentence units
 │   ├── auth/                    # sign-in, session (consent screen planned)
 │   └── staff/                   # the research team's area (#/staff), one tab per kind of work
@@ -417,6 +429,8 @@ Defined in `supabase/migrations/`. In short:
 - `profiles.staff_name`: what the team calls a member; null for participants.
 - `staff_invites`: invitations to the team, with the hash of the secret.
 - `access_log`: what the team did with people's data and roles. Insert only.
+- `study_groups`, `group_stays`, `group_code_misses`: the groups, who was in each and when, and how many wrong codes
+  each person tried in the last hour (never the codes).
 - `service_usage`: each use of a paid service, with the price it was counted at. When a person is erased their
   rows stay, without them.
 - `events`: what people with an account do, for the research, never text (`docs/usage-events.md`).

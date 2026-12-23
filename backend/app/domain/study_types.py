@@ -20,6 +20,8 @@ class Filters:
     """Recordings made from `since` on and before `until`."""
     level: Level | None = None
     """Only documents that have a version at this level."""
+    group: UUID | None = None
+    """Only what was recorded while its author was in this study group."""
 
 
 ParticipantSort = Literal["code", "first", "last", "documents", "recordings", "speech"]
@@ -38,6 +40,8 @@ class Participant:
     """A participant, counting only the recordings the filters let through."""
 
     code: str
+    group: str | None
+    """The study group they are in now."""
     first_recording_at: datetime | None
     last_recording_at: datetime | None
     documents: int
