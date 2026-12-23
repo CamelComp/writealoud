@@ -28,6 +28,18 @@ const RECORDING = {
     { level: 3, model: 'other-llm', prompt_version: 'level-3.v2' },
   ],
 }
+const MEASURES = {
+  words_before: 5,
+  words_after: 4,
+  kept: 4,
+  removed: 1,
+  added: 0,
+  kept_share: 0.8,
+  sentences_after: 1,
+  words_per_sentence: 4,
+  hesitations_before: 1,
+  hesitations_removed: 1,
+}
 const DOCUMENT = {
   id: ID,
   participant_code: CODE,
@@ -40,6 +52,10 @@ const DOCUMENT = {
     { id: 'said', text: 'um the trip was good', recordings: 2 },
     { id: '1', text: 'The trip was good.', recordings: 2 },
     { id: '3', text: 'It was a good trip.', recordings: 1 },
+  ],
+  changes: [
+    { ...MEASURES, version: '1', recordings: 2 },
+    { ...MEASURES, version: '3', recordings: 1, kept_share: null },
   ],
   recordings: [
     RECORDING,
@@ -62,6 +78,20 @@ const study = (page: Page) =>
       documents: [{ id: ID, participant_code: CODE, has_manual_edit: false, ...TIMES, ...COUNTS }],
     },
     [`GET /staff/documents/${ID}`]: DOCUMENT,
+    [`GET /staff/documents/${ID}/comparison`]: {
+      measures: MEASURES,
+      parts: [
+        {
+          recording: 1,
+          runs: [
+            { kind: 'out', text: 'um ' },
+            { kind: 'same', text: 'The trip was ' },
+            { kind: 'in', text: 'really ' },
+            { kind: 'same', text: 'good.' },
+          ],
+        },
+      ],
+    },
   })
 
 const research = (page: Page) => page.getByRole('link', { name: 'Research', exact: true }).click()
@@ -116,6 +146,28 @@ test('from a participant to a text and back, with the filters', async ({ page })
   await expect(page.getByLabel('Has a version at')).toHaveValue('3')
   await page.getByRole('button', { name: 'Clear filters' }).click()
   await expect(page.getByLabel('Participant code')).toHaveValue('')
+})
+
+test('what changed between two versions', async ({ page }) => {
+  const asked = await study(page)
+  await enterAs(page, 'researcher')
+  await page.goto(`/#/staff/documents/${ID}`)
+  const changes = page.getByRole('region', { name: 'What the AI changed' }).last()
+  await expect(changes.getByRole('row', { name: /^Minimal/ })).toContainText('80%')
+  await expect(changes.getByRole('row', { name: /^Maximum/ })).toContainText('Only the 1 of 2')
+
+  const part = page.getByRole('article', { name: 'Recording 1', exact: true })
+  // Marked by shape too, not by color alone.
+  await expect(part.getByRole('deletion')).toHaveText('um ')
+  await expect(part.getByRole('deletion')).toHaveCSS('text-decoration-line', 'line-through')
+  await expect(part.getByRole('insertion')).toHaveCSS('text-decoration-line', 'underline')
+  await expect(page.getByText('1 of 2 recordings have both versions')).toBeVisible()
+
+  await page.getByRole('combobox', { name: 'From' }).selectOption('Minimal')
+  await page.getByRole('combobox', { name: 'To' }).selectOption('Maximum')
+  await expect.poll(() => asked.at(-1)?.query).toBe('?before=1&after=3')
+  await page.getByRole('combobox', { name: 'To' }).selectOption('Minimal')
+  await expect(page.getByText('Choose two different versions.')).toBeVisible()
 })
 
 test('part of a code is enough to find someone', async ({ page }) => {

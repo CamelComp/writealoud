@@ -26,6 +26,9 @@ Architecture and design decisions: [`docs/architecture.md`](docs/architecture.md
 Checking that the editor keeps the meaning (synthetic cases, automatic checks, optional LLM
 judge, Markdown report): [`docs/fidelity-eval.md`](docs/fidelity-eval.md).
 
+What is recorded for the research: [`docs/usage-events.md`](docs/usage-events.md). What the research area's
+numbers mean: [`docs/analysis-measures.md`](docs/analysis-measures.md).
+
 Deployment, the database schema and how to move to another provider: [`docs/deployment.md`](docs/deployment.md).
 
 Privacy: **audio is never stored.** It is processed in memory and discarded. The database
