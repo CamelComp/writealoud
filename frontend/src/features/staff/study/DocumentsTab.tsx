@@ -11,7 +11,7 @@ import { readFilters } from './filters'
 import { readList } from './list'
 import { LevelNames, Minutes, Pager, SortTh } from './listing'
 
-const SORTS: DocumentSort[] = ['code', 'created', 'last', 'recordings', 'speech']
+const SORTS: DocumentSort[] = ['code', 'created', 'last', 'recordings', 'speech', 'slowest']
 
 /** The list, or the document open in the address. Its filters stay there meanwhile. */
 export function DocumentsTab({ address }: { address: StaffAddress }) {
@@ -20,7 +20,11 @@ export function DocumentsTab({ address }: { address: StaffAddress }) {
 }
 
 function DocumentList({ address }: { address: StaffAddress }) {
-  const { documents: t, table } = useStudyT()
+  const {
+    documents: t,
+    table,
+    document: { seconds },
+  } = useStudyT()
   const { moment, number } = useFormat()
   const query = readList(address, SORTS, 'last')
   const found = useLoad(`documents ${address.filters}`, (token) =>
@@ -57,6 +61,9 @@ function DocumentList({ address }: { address: StaffAddress }) {
                     <SortTh {...sorting} sort="speech" right>
                       {table.minutes}
                     </SortTh>
+                    <SortTh {...sorting} sort="slowest" right>
+                      {table.slowest}
+                    </SortTh>
                     <th className={TH}>{table.levels}</th>
                     <th className={TH}>
                       <span className="sr-only">{table.open}</span>
@@ -72,6 +79,11 @@ function DocumentList({ address }: { address: StaffAddress }) {
                       <td className={`${TD} text-right tabular-nums`}>{number(row.recordings)}</td>
                       <td className={`${TD} text-right tabular-nums`}>
                         <Minutes ms={row.speech_ms} untimed={row.untimed} />
+                      </td>
+                      <td className={`${TD} text-right tabular-nums`}>
+                        {row.slowest_edit_ms === null
+                          ? '–'
+                          : seconds(number(row.slowest_edit_ms / 1000, 1))}
                       </td>
                       <td className={TD}>
                         <LevelNames levels={row.levels} />

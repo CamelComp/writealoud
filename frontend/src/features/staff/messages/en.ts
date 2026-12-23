@@ -8,6 +8,7 @@ export const en = {
   title: 'Research',
   tabsLabel: 'Research area',
   tabs: {
+    overview: 'Overview',
     participants: 'Participants',
     documents: 'Documents',
     trash: 'Trash',

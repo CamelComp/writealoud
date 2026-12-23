@@ -61,7 +61,8 @@ export function withParams(
   return next
 }
 
-const startOf = (day: string) => {
+/** The first instant of a day in this browser's time zone. */
+export const startOf = (day: string) => {
   const [year, month, date] = day.split('-').map(Number)
   return new Date(year, month - 1, date)
 }

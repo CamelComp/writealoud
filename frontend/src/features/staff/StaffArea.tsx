@@ -3,6 +3,7 @@ import { useAccess, type Permission } from './access'
 import { parseStaffPath, staffHref, type StaffAddress } from './address'
 import { AccessTab } from './AccessTab'
 import { useStaffT, type StaffMessages } from './messages'
+import { OverviewTab } from './overview/OverviewTab'
 import { DocumentsTab } from './study/DocumentsTab'
 import { sharedFilters } from './study/filters'
 import { ParticipantsTab } from './study/ParticipantsTab'
@@ -23,6 +24,7 @@ const TABS: {
   /** Shares the study's filters: changing between these tabs keeps them. */
   study?: true
 }[] = [
+  { id: 'overview', permission: 'view_participants', Screen: OverviewTab, study: true },
   { id: 'participants', permission: 'view_participants', Screen: ParticipantsTab, study: true },
   { id: 'documents', permission: 'view_participants', Screen: DocumentsTab, study: true },
   { id: 'trash', permission: 'recover_documents', Screen: TrashTab },

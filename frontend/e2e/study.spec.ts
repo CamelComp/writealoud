@@ -75,7 +75,16 @@ const study = (page: Page) =>
     'GET /staff/documents': {
       total: 1,
       page_size: 50,
-      documents: [{ id: ID, participant_code: CODE, has_manual_edit: false, ...TIMES, ...COUNTS }],
+      documents: [
+        {
+          id: ID,
+          participant_code: CODE,
+          has_manual_edit: false,
+          slowest_edit_ms: 850,
+          ...TIMES,
+          ...COUNTS,
+        },
+      ],
     },
     [`GET /staff/documents/${ID}`]: DOCUMENT,
     [`GET /staff/documents/${ID}/comparison`]: {
@@ -94,7 +103,11 @@ const study = (page: Page) =>
     },
   })
 
-const research = (page: Page) => page.getByRole('link', { name: 'Research', exact: true }).click()
+async function research(page: Page) {
+  await page.getByRole('link', { name: 'Research', exact: true }).click()
+  await page.getByRole('link', { name: 'Participants', exact: true }).click()
+  await page.getByLabel('Only people with recordings').waitFor()
+}
 
 test('from a participant to a text and back, with the filters', async ({ page }) => {
   const asked = await study(page)

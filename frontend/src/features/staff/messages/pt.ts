@@ -4,6 +4,7 @@ export const pt: StaffMessages = {
   title: 'Pesquisa',
   tabsLabel: 'Área da pesquisa',
   tabs: {
+    overview: 'Visão geral',
     participants: 'Participantes',
     documents: 'Documentos',
     trash: 'Lixeira',

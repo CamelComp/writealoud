@@ -97,6 +97,7 @@ backend/app/
 │   ├── team.py              # TeamStore: members, roles, invitations (team_types.py)
 │   ├── text_compare.py      # what changed between two texts (docs/analysis-measures.md)
 │   ├── study.py             # StudyStore: what the team reads about participants (study_types.py)
+│   ├── overview.py          # OverviewStore: the study at a glance (overview_types.py)
 │   ├── events.py            # the catalog of usage events, and writing them (docs/usage-events.md)
 │   ├── access_log.py        # who on the team did what (access_log_types.py)
 │   ├── document_types.py    # its dataclasses (shared with the repository)
@@ -106,6 +107,7 @@ backend/app/
 │   ├── profiles.py          # roles
 │   ├── team.py              # invitations, role changes
 │   ├── study.py             # participants, their documents, the trash
+│   ├── overview.py, measures.py # the overview's numbers; the word counts it keeps
 │   ├── access_log.py
 │   └── events.py
 └── services/
@@ -286,6 +288,10 @@ Participants, Documents and Trash (`features/staff/study/`).
 - **What changed** between two versions is counted by `domain/text_compare.py`, a pure module, word by
   word; `docs/analysis-measures.md` defines each number. It runs in a thread, so a long text does not
   hold the server.
+- **Overview**: totals, use per day, levels, words kept, editing time and how recordings ended, on the same
+  recordings and filters as the lists. Counting words is slow (about 1 ms a text), so the counts are kept in
+  `text_measures`: a cache of numbers, never text. A request counts for at most 1.5 seconds and
+  says how many texts are left; the page asks again.
 - **Trash**, for administrators: participants' deleted documents, without title or text, and the days
   left. Recovering works even over the limit of documents per account, and is logged.
 - Lists come in pages of 50, sorted by the server.
@@ -381,6 +387,8 @@ Defined in `supabase/migrations/`. In short:
   `raw_transcript` keeps one ASR final per line (re-editing depends on it).
 - `segment_texts`: the current edited text of each segment at each of its levels, one row per
   (segment, level), with the model and prompt that made it when known (`docs/usage-events.md`).
+- `text_measures`: the word counts of each edited text, with the version of the calculation. It can be emptied
+  at any moment.
 - `profiles.staff_name`: what the team calls a member; null for participants.
 - `staff_invites`: invitations to the team, with the hash of the secret.
 - `access_log`: what the team did with people's data and roles. Insert only.
