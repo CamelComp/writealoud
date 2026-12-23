@@ -25,6 +25,8 @@ from app.core.db import Database, DatabaseUnavailable
 from app.core.logging import configure_logging, get_logger
 from app.domain.documents import DocumentStore
 from app.domain.events import EventLog
+from app.domain.prices import Prices
+from app.domain.usage import UsageLog
 
 PURGE_EVERY_S = 24 * 60 * 60
 
@@ -46,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.database = database
         app.state.documents = DocumentStore(database)
         app.state.events = EventLog(database)
+        app.state.usage = UsageLog(database, Prices.parse(settings.usage_prices))
         purge = asyncio.create_task(_purge_daily(app.state.documents))
         try:
             yield
@@ -54,7 +57,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             with contextlib.suppress(asyncio.CancelledError):
                 await purge
             await app.state.events.drain()
+            await app.state.usage.drain()
             app.state.events = None
+            app.state.usage = None
             app.state.documents = None
             app.state.database = None
             await database.close()
@@ -63,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.documents = None
     app.state.database = None
     app.state.events = None
+    app.state.usage = None
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,

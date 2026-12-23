@@ -152,6 +152,7 @@ the flow, not transcription or editing quality.
 | `ANTHROPIC_API_KEY`    | Anthropic key, for `anthropic`                                  |
 | `OPENAI_LLM_MODEL`, `ANTHROPIC_LLM_MODEL` | Model ids: `gpt-6-luna`, `claude-haiku-5-5` (defaults) |
 | `LLM_PROMPT_VERSION`   | Prompt version in `backend/prompts/<language>/level-N.<version>.md` (default `v2`) |
+| `USAGE_PRICES`         | What each model costs, as JSON, for the Costs page (default empty: use without cost; see `backend/.env.example`) |
 | `OPENAI_REASONING_EFFORT` | OpenAI reasoning effort for Minimal,Medium,Maximum (default `none,none,low`) |
 | `LOG_FORMAT`           | `json` (default, production) or `console`                       |
 | `LOG_LEVEL`            | `INFO`, `DEBUG`...                                              |

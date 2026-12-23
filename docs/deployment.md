@@ -35,6 +35,9 @@ the rest works; a merge never requires a database.
    `npx supabase db push`, or `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f <file>` for each.
 3. Backend: `DATABASE_URL`, as a secret. On Supabase use the **session pooler** string (port 5432).
 
+4. Optional: `USAGE_PRICES`, what each model costs, for the Costs page (`backend/.env.example` shows how). Without
+   it use is recorded without a cost. Set it before opening the site to more people: prices count only from then on.
+
 To stop saving, remove `DATABASE_URL`; the data stays in the database.
 
 ### Roles and the first administrator

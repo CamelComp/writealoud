@@ -11,15 +11,16 @@ a `track` in the browser (frontend/src/features/events/track.ts).
 Recording never gets in anyone's way: it happens after the answer, and a failure is only logged.
 """
 
-import asyncio
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app.core.background import BackgroundWrites
 from app.core.db import Database
 from app.core.logging import get_logger
 from app.repositories import events as repo
@@ -113,7 +114,6 @@ CATALOG: dict[str, EventSpec] = {
 MAX_BATCH = 50
 MAX_AGE = timedelta(minutes=10)
 """The browser sends events a little after they happen, and says how long after."""
-MAX_WAITING = 500
 
 
 class InvalidEvent(ValueError):
@@ -146,7 +146,7 @@ class BrowserEvent:
 class EventLog:
     def __init__(self, database: Database) -> None:
         self._db = database
-        self._writing: set[asyncio.Task[None]] = set()
+        self._writes = BackgroundWrites("event")
 
     def record(
         self, user_id: UUID, type_: str, *, document_id: UUID | None = None, **payload: Any
@@ -157,20 +157,12 @@ class EventLog:
         except InvalidEvent:
             log.exception("event_refused", event_type=type_)
             return
-        if len(self._writing) >= MAX_WAITING:  # the database is not keeping up, or not there
-            log.warning("event_dropped", event_type=type_)
-            return
         row = EventRow(type_, document_id, checked.model_dump(mode="json"), datetime.now(UTC))
-        task = asyncio.create_task(self._write(user_id, row))
-        self._writing.add(task)
-        task.add_done_callback(self._writing.discard)
+        self._writes.add(partial(self._write, user_id, row), event_type=type_)
 
     async def _write(self, user_id: UUID, row: EventRow) -> None:
-        try:
-            async with self._db.connection() as conn, conn.transaction():
-                await repo.insert(conn, user_id, [row])
-        except Exception as exc:
-            log.warning("event_not_recorded", event_type=row.type, reason=type(exc).__name__)
+        async with self._db.connection() as conn, conn.transaction():
+            await repo.insert(conn, user_id, [row])
 
     async def record_from_browser(self, user_id: UUID, events: Iterable[BrowserEvent]) -> int:
         """How many were written. The rest are not in the catalog, or are about a document that is
@@ -193,6 +185,4 @@ class EventLog:
             return await repo.insert(conn, user_id, rows)
 
     async def drain(self) -> None:
-        """Waits for the events still being written."""
-        if self._writing:
-            await asyncio.wait(set(self._writing), timeout=5)
+        await self._writes.drain()

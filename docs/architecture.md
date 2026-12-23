@@ -101,6 +101,7 @@ backend/app/
 │   ├── exports.py           # the study as CSV files (docs/data-dictionary.md); csv_format.py writes them
 │   ├── events.py            # the catalog of usage events, and writing them (docs/usage-events.md)
 │   ├── access_log.py        # who on the team did what (access_log_types.py)
+│   ├── usage.py, prices.py  # what the paid services were used for (usage_types.py)
 │   ├── document_types.py    # its dataclasses (shared with the repository)
 │   └── docx.py              # minimal .docx writer, standard library only
 ├── repositories/
@@ -111,6 +112,7 @@ backend/app/
 │   ├── overview.py, measures.py # the overview's numbers; the word counts it keeps
 │   ├── exports.py           # rows of the CSV files, a batch at a time
 │   ├── access_log.py
+│   ├── usage.py
 │   └── events.py
 └── services/
     ├── factory.py           # builds the adapters from ASR_ENABLED / LLM_ENABLED
@@ -303,6 +305,22 @@ Participants, Documents and Trash (`features/staff/study/`).
   left. Recovering works even over the limit of documents per account, and is logged.
 - Lists come in pages of 50, sorted by the server.
 
+### 2.8 Use and cost of the services
+
+`domain/usage.py` wraps the text editor and the speech recognition of each request (`Meter`), with the same
+interfaces, so neither the session nor `POST /edit` knows it is measured. Each edit and each recognition
+session leaves a row in `service_usage`: service, model, what it was for, how it ended, audio, tokens, time.
+Never text, never audio.
+
+- **Guests count too**, without an owner: they spend the same credits.
+- During a recording the text is edited many times, and an edit that is cancelled halfway may be charged. Its
+  tokens do not come back, so its cost is unknown, and the page says how many are like that.
+- **Prices** come from `USAGE_PRICES` (`domain/prices.py`), empty by default, and are never written in the code. The
+  price used is kept in the row: a new table does not change the past. A table that cannot be read stops
+  nothing; the page and the log say so.
+- Rows are written on the side (`core/background.py`, like the events): a failure is only logged.
+- It only measures. There is no limit here.
+
 ## 3. Frontend
 
 ### 3.1 Principles
@@ -399,6 +417,8 @@ Defined in `supabase/migrations/`. In short:
 - `profiles.staff_name`: what the team calls a member; null for participants.
 - `staff_invites`: invitations to the team, with the hash of the secret.
 - `access_log`: what the team did with people's data and roles. Insert only.
+- `service_usage`: each use of a paid service, with the price it was counted at. When a person is erased their
+  rows stay, without them.
 - `events`: what people with an account do, for the research, never text (`docs/usage-events.md`).
 
 ## 6. Deployment

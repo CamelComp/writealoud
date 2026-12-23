@@ -3,6 +3,7 @@ import { useAccess, type Permission } from './access'
 import { parseStaffPath, staffHref, type StaffAddress } from './address'
 import { AccessTab } from './AccessTab'
 import { useStaffT, type StaffMessages } from './messages'
+import { CostsTab } from './costs/CostsTab'
 import { ExportTab } from './exports/ExportTab'
 import { OverviewTab } from './overview/OverviewTab'
 import { DocumentsTab } from './study/DocumentsTab'
@@ -30,6 +31,7 @@ const TABS: {
   { id: 'documents', permission: 'view_participants', Screen: DocumentsTab, study: true },
   { id: 'export', permission: 'export_data', Screen: ExportTab, study: true },
   { id: 'trash', permission: 'recover_documents', Screen: TrashTab },
+  { id: 'costs', permission: 'view_costs', Screen: CostsTab },
   { id: 'team', permission: 'manage_team', Screen: TeamTab },
   { id: 'log', permission: 'view_access_log', Screen: AccessLogTab },
   { id: 'access', permission: null, Screen: AccessTab },

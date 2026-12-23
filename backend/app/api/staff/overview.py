@@ -24,6 +24,10 @@ def get_overview(database: Annotated[Database, Depends(require_database)]) -> Ov
 Overviews = Annotated[OverviewStore, Depends(get_overview)]
 
 
+TimeZone = Annotated[str, Query(pattern=r"^[A-Za-z0-9_+/-]{1,64}$")]
+"""The time zone days begin in, such as `America/Toronto`."""
+
+
 class TotalsOut(BaseModel):
     participants: int
     documents: int
@@ -78,9 +82,8 @@ async def get_study_overview(
     _member: Reader,
     overviews: Overviews,
     filters: StudyFilters,
-    zone: Annotated[str, Query(pattern=r"^[A-Za-z0-9_+/-]{1,64}$")] = "UTC",
+    zone: TimeZone = "UTC",
 ) -> OverviewOut:
-    """`zone`: the time zone days begin in, such as `America/Toronto`."""
     try:
         o = await overviews.overview(filters, zone)
     except UnknownTimeZone as exc:

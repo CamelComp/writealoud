@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     openai_reasoning_effort: str = "none,none,low"
     llm_timeout_s: float = 20.0
 
+    # What each model costs, as JSON (app/domain/prices.py). Empty = use is recorded without a cost.
+    usage_prices: str = ""
+
     # Dictation sessions (docs/dictation-protocol.md §7).
     dictation_max_audio_s: int = 600
     dictation_start_timeout_s: float = 10.0
