@@ -3,6 +3,10 @@ import { useAccess, type Permission } from './access'
 import { parseStaffPath, staffHref, type StaffAddress } from './address'
 import { AccessTab } from './AccessTab'
 import { useStaffT, type StaffMessages } from './messages'
+import { DocumentsTab } from './study/DocumentsTab'
+import { sharedFilters } from './study/filters'
+import { ParticipantsTab } from './study/ParticipantsTab'
+import { TrashTab } from './study/TrashTab'
 import { AccessLogTab } from './team/AccessLogTab'
 import { TeamTab } from './team/TeamTab'
 
@@ -16,7 +20,12 @@ const TABS: {
   /** Null = everyone on the team. */
   permission: Permission | null
   Screen: ComponentType<{ address: StaffAddress }>
+  /** Shares the study's filters: changing between these tabs keeps them. */
+  study?: true
 }[] = [
+  { id: 'participants', permission: 'view_participants', Screen: ParticipantsTab, study: true },
+  { id: 'documents', permission: 'view_participants', Screen: DocumentsTab, study: true },
+  { id: 'trash', permission: 'recover_documents', Screen: TrashTab },
   { id: 'team', permission: 'manage_team', Screen: TeamTab },
   { id: 'log', permission: 'view_access_log', Screen: AccessLogTab },
   { id: 'access', permission: null, Screen: AccessTab },
@@ -35,10 +44,10 @@ export default function StaffArea({ path }: { path: string }) {
       <h1 className="text-2xl font-bold tracking-tight">{t.title}</h1>
       <nav aria-label={t.tabsLabel} className="mt-4 overflow-x-auto border-b border-line">
         <ul className="flex gap-1">
-          {tabs.map(({ id }) => (
+          {tabs.map(({ id, study }) => (
             <li key={id}>
               <a
-                href={staffHref(id)}
+                href={staffHref(id, null, study ? sharedFilters(address.filters) : {})}
                 aria-current={id === open.id ? 'page' : undefined}
                 className={`block border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap no-underline -outline-offset-2 transition-colors duration-150 ${
                   id === open.id

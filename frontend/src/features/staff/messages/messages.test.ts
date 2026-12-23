@@ -4,6 +4,7 @@ import { fr } from './fr'
 import { GATE } from './gate'
 import { INVITE } from './invite'
 import { pt } from './pt'
+import { STUDY } from './study'
 
 /** Every leaf of a messages object, as "path: kind". */
 function shape(value: unknown, path = ''): string[] {
@@ -21,6 +22,8 @@ describe('staff translations', () => {
     ['pt gate', GATE.pt, GATE.en],
     ['fr invite', INVITE.fr, INVITE.en],
     ['pt invite', INVITE.pt, INVITE.en],
+    ['fr study', STUDY.fr, STUDY.en],
+    ['pt study', STUDY.pt, STUDY.en],
   ])('%s has the same texts as English, none empty', (_, messages, english) => {
     expect(shape(messages).sort()).toEqual(shape(english).sort())
     expect(shape(messages).filter((leaf) => leaf.endsWith('empty'))).toEqual([])

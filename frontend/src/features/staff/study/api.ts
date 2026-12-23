@@ -1,0 +1,131 @@
+import type { Auth } from '../../auth/useAuth'
+import { request } from '../../documents/api'
+import type { Level } from '../../dictation/protocol'
+import { filterQuery, type StudyFilters } from './filters'
+
+// Participants, their documents and the trash. Types mirror backend/app/api/staff/study.py.
+
+type Token = Auth['accessToken']
+
+export interface ListQuery<Sort extends string> {
+  sort: Sort
+  descending: boolean
+  page: number
+}
+
+export type ParticipantSort = 'code' | 'first' | 'last' | 'documents' | 'recordings' | 'speech'
+export type DocumentSort = 'code' | 'created' | 'last' | 'recordings' | 'speech'
+
+interface Counted {
+  recordings: number
+  speech_ms: number
+  /** Recordings without a known duration, missing from `speech_ms`. */
+  untimed: number
+  levels: Level[]
+}
+
+export interface Participant extends Counted {
+  code: string
+  first_recording_at: string | null
+  last_recording_at: string | null
+  documents: number
+}
+
+export interface DocumentRow extends Counted {
+  id: string
+  participant_code: string
+  created_at: string
+  last_recording_at: string
+  has_manual_edit: boolean
+}
+
+interface Paged {
+  total: number
+  page_size: number
+}
+
+function list(path: string, filters: StudyFilters, query: ListQuery<string>, more = {}) {
+  const params = filterQuery(filters)
+  const all = { ...query, ...more }
+  for (const [name, value] of Object.entries(all)) params.set(name, String(value))
+  return `/staff/${path}?${params}`
+}
+
+export const listParticipants = (
+  token: Token,
+  filters: StudyFilters,
+  query: ListQuery<ParticipantSort>,
+  recorded: boolean,
+) =>
+  request<Paged & { participants: Participant[] }>(
+    token,
+    'GET',
+    list('participants', filters, query, { recorded }),
+  )
+
+export const listDocuments = (
+  token: Token,
+  filters: StudyFilters,
+  query: ListQuery<DocumentSort>,
+) => request<Paged & { documents: DocumentRow[] }>(token, 'GET', list('documents', filters, query))
+
+/** What was said, one of the levels, or the person's own edit. */
+export type VersionId = 'said' | '1' | '2' | '3' | 'edited'
+
+export interface Version {
+  id: VersionId
+  text: string
+  /** How many of the document's recordings are in it. */
+  recordings: number
+}
+
+export interface Recording {
+  id: string
+  created_at: string
+  level: Level
+  style: string | null
+  language: string
+  incomplete: boolean
+  asr_model: string | null
+  llm_model: string | null
+  prompt_version: string | null
+  speech_ms: number | null
+  asr_latency_ms: number | null
+  llm_latency_ms: number | null
+  /** What the AI gave when the recording ended. */
+  ai_text: string | null
+  /** The text now at the same level. */
+  current_text: string | null
+}
+
+export interface StudyDocument {
+  id: string
+  participant_code: string
+  title: string
+  language: string
+  level: Level
+  created_at: string
+  updated_at: string
+  versions: Version[]
+  recordings: Recording[]
+}
+
+/** Writes to the access log. */
+export const openDocument = (token: Token, id: string) =>
+  request<StudyDocument>(token, 'GET', `/staff/documents/${encodeURIComponent(id)}`)
+
+export interface DeletedDocument {
+  id: string
+  participant_code: string
+  created_at: string
+  deleted_at: string
+  erased_at: string
+  recordings: number
+  speech_ms: number
+}
+
+export const listTrash = (token: Token, page: number) =>
+  request<Paged & { documents: DeletedDocument[] }>(token, 'GET', `/staff/trash?page=${page}`)
+
+export const recoverDocument = (token: Token, id: string) =>
+  request<void>(token, 'POST', `/staff/trash/${id}/recover`)

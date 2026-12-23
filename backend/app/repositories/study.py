@@ -1,0 +1,279 @@
+"""Read-only queries about participants, for the research team, and recovering from the trash.
+
+Two rules hold in every query, because `RECORDINGS` states them once: only people whose role is
+`participant` now, and no document in the trash. Nothing returns a user id: a participant is a code.
+The caller has already checked the permission.
+"""
+
+import json
+from collections.abc import Sequence
+from typing import Any
+from uuid import UUID
+
+import asyncpg
+
+from app.domain.study_types import (
+    DeletedDocument,
+    DocumentSort,
+    Filters,
+    OpenedDocument,
+    Page,
+    Participant,
+    ParticipantSort,
+    Recording,
+    StudyDocument,
+)
+
+# The recordings the filters let through, one row each. Every number shown to the team is counted
+# from here, so the same filters give the same numbers on every screen.
+RECORDINGS = """
+  recordings as (
+    select s.id, s.document_id, s.created_at, s.level, s.speech_duration_ms, s.llm_latency_ms,
+           d.user_id, d.levels, d.created_at as document_created_at,
+           d.edited_text is not null as has_manual_edit, p.participant_code
+    from segments s
+    join documents d on d.id = s.document_id and d.deleted_at is null
+    join profiles p on p.id = d.user_id and p.role = 'participant'
+    where ($1::text is null or strpos(p.participant_code, $1) > 0)
+      and ($2::timestamptz is null or s.created_at >= $2)
+      and ($3::timestamptz is null or s.created_at < $3)
+      and ($4::smallint is null or $4 = any(d.levels))
+  )
+"""
+
+
+def filter_args(f: Filters) -> list[Any]:
+    """The parameters of `RECORDINGS`, in order. A query's own come after them."""
+    return [f.participant, f.since, f.until, f.level]
+
+
+def _where_next(args: Sequence[Any]) -> tuple[str, str]:
+    return f"${len(args) + 1}", f"${len(args) + 2}"
+
+
+_PARTICIPANT_ORDER: dict[ParticipantSort, str] = {
+    "code": "p.participant_code",
+    "first": "u.first_at",
+    "last": "u.last_at",
+    "documents": "coalesce(u.documents, 0)",
+    "recordings": "coalesce(u.recordings, 0)",
+    "speech": "coalesce(u.speech_ms, 0)",
+}
+
+
+async def participants(
+    conn: asyncpg.Connection, f: Filters, sort: ParticipantSort, page: Page, *, everyone: bool
+) -> tuple[int, list[Participant]]:
+    """How many there are, and one page. `everyone` also lists people without any recording the
+    filters let through."""
+    args = filter_args(f)
+    limit, offset = _where_next(args)
+    direction = "desc" if page.descending else "asc"
+    rows = await conn.fetch(
+        f"""
+        with {RECORDINGS},
+        uses as (
+          select user_id, min(created_at) as first_at, max(created_at) as last_at,
+                 count(distinct document_id) as documents, count(*) as recordings,
+                 coalesce(sum(speech_duration_ms), 0)::bigint as speech_ms,
+                 count(*) filter (where speech_duration_ms is null) as untimed
+          from recordings group by user_id
+        ),
+        used_levels as (
+          select r.user_id, array_agg(distinct l order by l) as levels
+          from (select distinct user_id, document_id, levels from recordings) r,
+               unnest(r.levels) as l
+          group by r.user_id
+        ),
+        matching as (
+          select p.participant_code, u.*, l.levels as used_levels,
+                 row_number() over (order by {_PARTICIPANT_ORDER[sort]} {direction} nulls last,
+                                             p.participant_code) as place
+          from profiles p
+          {"left join" if everyone else "join"} uses u on u.user_id = p.id
+          left join used_levels l on l.user_id = p.id
+          where p.role = 'participant' and ($1::text is null or strpos(p.participant_code, $1) > 0)
+        )
+        select m.*, (select count(*) from matching) as total
+        from matching m order by m.place limit {limit} offset {offset}
+        """,
+        *args,
+        page.limit,
+        page.offset,
+    )
+    return rows[0]["total"] if rows else 0, [
+        Participant(
+            code=r["participant_code"],
+            first_recording_at=r["first_at"],
+            last_recording_at=r["last_at"],
+            documents=r["documents"] or 0,
+            recordings=r["recordings"] or 0,
+            speech_ms=r["speech_ms"] or 0,
+            untimed=r["untimed"] or 0,
+            levels=r["used_levels"] or [],
+        )
+        for r in rows
+    ]
+
+
+_DOCUMENT_ORDER: dict[DocumentSort, str] = {
+    "code": "participant_code",
+    "created": "document_created_at",
+    "last": "last_at",
+    "recordings": "recordings",
+    "speech": "speech_ms",
+}
+
+
+async def documents(
+    conn: asyncpg.Connection, f: Filters, sort: DocumentSort, page: Page
+) -> tuple[int, list[StudyDocument]]:
+    """Documents with at least one recording the filters let through."""
+    args = filter_args(f)
+    limit, offset = _where_next(args)
+    direction = "desc" if page.descending else "asc"
+    rows = await conn.fetch(
+        f"""
+        with {RECORDINGS},
+        matching as (
+          select document_id, participant_code, document_created_at, levels, has_manual_edit,
+                 max(created_at) as last_at, count(*) as recordings,
+                 coalesce(sum(speech_duration_ms), 0)::bigint as speech_ms,
+                 count(*) filter (where speech_duration_ms is null) as untimed
+          from recordings
+          group by document_id, participant_code, document_created_at, levels, has_manual_edit
+        )
+        select m.*, (select count(*) from matching) as total
+        from matching m
+        order by {_DOCUMENT_ORDER[sort]} {direction}, document_created_at desc, document_id
+        limit {limit} offset {offset}
+        """,
+        *args,
+        page.limit,
+        page.offset,
+    )
+    return rows[0]["total"] if rows else 0, [
+        StudyDocument(
+            id=r["document_id"],
+            participant_code=r["participant_code"],
+            created_at=r["document_created_at"],
+            last_recording_at=r["last_at"],
+            recordings=r["recordings"],
+            speech_ms=r["speech_ms"],
+            untimed=r["untimed"],
+            levels=sorted(r["levels"]),
+            has_manual_edit=r["has_manual_edit"],
+        )
+        for r in rows
+    ]
+
+
+async def document(conn: asyncpg.Connection, document_id: UUID) -> OpenedDocument | None:
+    row = await conn.fetchrow(
+        """
+        select d.id, p.participant_code, d.title, d.language, d.level, d.levels, d.created_at,
+               d.updated_at, d.edited_text
+        from documents d
+        join profiles p on p.id = d.user_id and p.role = 'participant'
+        where d.id = $1 and d.deleted_at is null
+        """,
+        document_id,
+    )
+    if row is None:
+        return None
+    recordings = await conn.fetch(
+        """
+        select s.*, coalesce(
+                 (select jsonb_object_agg(t.level::text, t.text)
+                  from segment_texts t where t.segment_id = s.id),
+                 '{}'::jsonb)::text as texts
+        from segments s where s.document_id = $1 order by s.position
+        """,
+        document_id,
+    )
+    return OpenedDocument(
+        id=row["id"],
+        participant_code=row["participant_code"],
+        title=row["title"],
+        language=row["language"],
+        level=row["level"],
+        levels=sorted(row["levels"]),
+        created_at=row["created_at"],
+        updated_at=row["updated_at"],
+        edited_text=row["edited_text"],
+        recordings=[
+            Recording(
+                id=r["id"],
+                position=r["position"],
+                created_at=r["created_at"],
+                level=r["level"],
+                style=r["style"],
+                language=r["language"],
+                incomplete=r["incomplete"],
+                raw_transcript=r["raw_transcript"],
+                ai_text=r["ai_text"],
+                texts={int(k): v for k, v in json.loads(r["texts"]).items()},
+                asr_model=r["asr_model"],
+                llm_model=r["llm_model"],
+                prompt_version=r["prompt_version"],
+                speech_ms=r["speech_duration_ms"],
+                asr_latency_ms=r["asr_latency_ms"],
+                llm_latency_ms=r["llm_latency_ms"],
+            )
+            for r in recordings
+        ],
+    )
+
+
+async def trash(
+    conn: asyncpg.Connection, *, trash_days: int, limit: int, offset: int
+) -> tuple[int, list[DeletedDocument]]:
+    """Participants' deleted documents, the latest first. Ones that never had anything are left
+    out, as in their owner's list."""
+    rows = await conn.fetch(
+        """
+        with deleted as (
+          select d.id, p.participant_code, d.created_at, d.deleted_at,
+                 (count(s.id))::int as recordings,
+                 coalesce(sum(s.speech_duration_ms), 0)::bigint as speech_ms
+          from documents d
+          join profiles p on p.id = d.user_id and p.role = 'participant'
+          left join segments s on s.document_id = d.id
+          where d.deleted_at is not null
+          group by d.id, p.participant_code
+          having d.title <> '' or count(s.id) > 0
+        )
+        select t.*, t.deleted_at + make_interval(days => $1) as erased_at,
+               (select count(*) from deleted) as total
+        from deleted t order by t.deleted_at desc, t.id limit $2 offset $3
+        """,
+        trash_days,
+        limit,
+        offset,
+    )
+    return rows[0]["total"] if rows else 0, [
+        DeletedDocument(
+            id=r["id"],
+            participant_code=r["participant_code"],
+            created_at=r["created_at"],
+            deleted_at=r["deleted_at"],
+            erased_at=r["erased_at"],
+            recordings=r["recordings"],
+            speech_ms=r["speech_ms"],
+        )
+        for r in rows
+    ]
+
+
+async def recover(conn: asyncpg.Connection, document_id: UUID) -> str | None:
+    """Takes a participant's document out of the trash; their code, or None if it is not there."""
+    return await conn.fetchval(  # type: ignore[no-any-return]
+        """
+        update documents d set deleted_at = null
+        from profiles p
+        where d.id = $1 and d.deleted_at is not null
+          and p.id = d.user_id and p.role = 'participant'
+        returning p.participant_code
+        """,
+        document_id,
+    )
