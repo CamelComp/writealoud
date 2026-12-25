@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import __version__
-from app.api import dictation, documents, edit, export, health, providers
+from app.api import dictation, documents, edit, export, health, me, providers
 from app.core.config import Settings, get_settings
 from app.core.db import Database, DatabaseUnavailable
 from app.core.logging import configure_logging, get_logger
@@ -31,6 +31,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
             return
         database = await Database.open(settings)
+        app.state.database = database
         app.state.documents = DocumentStore(database)
         purge = asyncio.create_task(_purge_daily(app.state.documents))
         try:
@@ -40,10 +41,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             with contextlib.suppress(asyncio.CancelledError):
                 await purge
             app.state.documents = None
+            app.state.database = None
             await database.close()
 
     app = FastAPI(title=settings.app_name, version=__version__, lifespan=lifespan)
     app.state.documents = None
+    app.state.database = None
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
@@ -58,6 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(edit.router)
     app.include_router(documents.router)
     app.include_router(export.router)
+    app.include_router(me.router)
 
     log.info(
         "app_started",

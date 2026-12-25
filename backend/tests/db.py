@@ -129,6 +129,16 @@ def user_id(name: str) -> Any:
     return uuid5(NAMESPACE_DNS, name)
 
 
+def set_role(name: str, role: str) -> None:
+    """Gives a person a role, with a profile if they have none, outside the app."""
+    sql(
+        "insert into profiles (id, role) values ($1, $2) "
+        "on conflict (id) do update set role = excluded.role",
+        user_id(name),
+        role,
+    )
+
+
 def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 

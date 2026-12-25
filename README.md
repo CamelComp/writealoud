@@ -79,6 +79,8 @@ uv run uvicorn app.main:app --reload        # http://localhost:8000/health
   With the default `ASR_ENABLED=fake` and `LLM_ENABLED=fake` it runs without API keys.
 - `POST /edit`: edit a transcript again at another level, without audio (the writing screen's
   versions); see the protocol's section 10.
+- `GET /me`: the caller's role and permissions. Making the first administrator:
+  [`docs/deployment.md`](docs/deployment.md#roles-and-the-first-administrator).
 - Interactive docs: http://localhost:8000/docs
 
 ```bash
