@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react'
 
-// Test-only choice of speech recognition and editing services. Participants never see
-// it: with nothing chosen, the server's defaults are used, so everyone in a study gets the same ones.
+// Choice of speech recognition and editing services, for the research team (and for anyone on a site
+// without accounts, to try it out). Participants never see it and get the server's defaults, so
+// everyone in a study has the same ones; a choice left in their browser is not sent (App.tsx).
 
 const KEY = 'writealoud.testProviders'
 
@@ -9,6 +10,8 @@ export interface ProviderChoice {
   asr: string | null
   llm: string | null
 }
+
+export const DEFAULT_PROVIDERS: ProviderChoice = { asr: null, llm: null }
 
 function read(): ProviderChoice {
   try {

@@ -18,10 +18,10 @@ from uuid import UUID
 from fastapi import Depends, HTTPException, status
 from starlette.requests import HTTPConnection
 
-from app.core.auth import CurrentUser, TokenVerifier, get_verifier
+from app.core.auth import CurrentUser, TokenVerifier, User, get_verifier
 from app.core.db import Database
 from app.domain.profiles import ProfileStore
-from app.domain.roles import STAFF_ROLES, Permission, Role, may
+from app.domain.roles import STAFF_ROLES, WITHOUT_ACCOUNTS, Permission, Role, may
 
 
 def get_database(connection: HTTPConnection) -> Database | None:
@@ -81,3 +81,10 @@ def requires(permission: Permission) -> Callable[[StaffMember], Awaitable[StaffM
 
 # Whoever manages the team is an administrator.
 CurrentAdmin = Annotated[StaffMember, Depends(requires("manage_team"))]
+
+
+async def may_choose_providers(profiles: ProfileStore | None, user: User | None) -> bool:
+    """Whether the caller may ask for a speech recognition or text editing service by name."""
+    if profiles is None:
+        return "choose_providers" in WITHOUT_ACCOUNTS
+    return user is not None and may(await profiles.role_of(user.id), "choose_providers")

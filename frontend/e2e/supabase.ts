@@ -53,3 +53,37 @@ export async function signIn(page: Page) {
   await page.getByLabel('Password').fill('correct horse')
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
+
+export type Role = 'participant' | 'researcher' | 'admin'
+
+const RESEARCHER = ['choose_providers', 'view_participants', 'export_data', 'manage_groups']
+const PERMISSIONS: Record<Role, string[]> = {
+  participant: [],
+  researcher: RESEARCHER,
+  admin: [...RESEARCHER, 'view_costs', 'manage_team', 'view_access_log', 'recover_documents'],
+}
+
+export const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': '*, authorization, content-type',
+  'access-control-allow-methods': '*',
+}
+
+/** GET /me, answered as a server with accounts does. The test backend has none, so without this
+    everyone may choose the services. */
+export async function me(page: Page, role: Role) {
+  await page.route(/127\.0\.0\.1:\d+\/me$/, async (route) => {
+    const request = route.request()
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
+    const signedIn = Boolean(request.headers().authorization)
+    return route.fulfill({
+      headers: CORS,
+      json: {
+        signed_in: signedIn,
+        accounts: true,
+        role: signedIn ? role : null,
+        permissions: signedIn ? PERMISSIONS[role] : [],
+      },
+    })
+  })
+}

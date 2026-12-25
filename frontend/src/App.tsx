@@ -6,7 +6,10 @@ import { AuthScreen } from './features/auth/AuthScreen'
 import { useAuth, type Auth } from './features/auth/useAuth'
 import { DocumentsScreen, type Block } from './features/documents/DocumentsScreen'
 import { SettingsScreen } from './features/settings/SettingsScreen'
-import { useTestProviders } from './features/settings/useTestProviders'
+import { DEFAULT_PROVIDERS, useTestProviders } from './features/settings/useTestProviders'
+import { AccessProvider } from './features/staff/AccessProvider'
+import { useAccess } from './features/staff/access'
+import { StaffGate } from './features/staff/StaffGate'
 import { WriteScreen } from './features/write/WriteScreen'
 import { AppHeader } from './shared/AppHeader'
 
@@ -15,7 +18,9 @@ export default function App() {
   return (
     <LocaleContext value={locale}>
       <AuthProvider>
-        <Shell locale={locale} onLocaleChange={setLocale} />
+        <AccessProvider>
+          <Shell locale={locale} onLocaleChange={setLocale} />
+        </AccessProvider>
       </AuthProvider>
     </LocaleContext>
   )
@@ -33,6 +38,8 @@ function Shell({
   const route = routeFor(location.route, auth)
   const named = auth.status === 'off' ? null : location.documentId
   const [providers, setProviders] = useTestProviders()
+  // A choice saved in this browser counts only for who may choose: the server refuses it otherwise.
+  const canChoose = useAccess().can('choose_providers')
   const [block, setBlock] = useState<Block | null>(null)
 
   // The document on the writing screen. The screen is remade (new key) only to show another one: a
@@ -81,7 +88,7 @@ function Shell({
       <div className={route === 'write' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
         <WriteScreen
           key={screen.key}
-          providers={providers}
+          providers={canChoose ? providers : DEFAULT_PROVIDERS}
           documentId={screen.documentId}
           onDocumentCreated={onDocumentCreated}
           onBlock={setBlock}
@@ -104,6 +111,8 @@ function Shell({
               locale={locale}
               onLocaleChange={onLocaleChange}
             />
+          ) : route === 'staff' ? (
+            <StaffGate path={location.staffPath ?? ''} />
           ) : (
             <AuthScreen key={route} mode={route} />
           )}

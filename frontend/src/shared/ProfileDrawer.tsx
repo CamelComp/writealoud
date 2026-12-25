@@ -10,6 +10,8 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '../app/i18n'
 import { useAuth } from '../features/auth/useAuth'
+import { useAccess } from '../features/staff/access'
+import { useGateT } from '../features/staff/messages/gate'
 
 // Profile panel, opened from the header. On a site without sign-in the account options are shown
 // disabled. A modal <dialog> gives focus trapping and Esc for free.
@@ -29,6 +31,8 @@ export function ProfileDrawer({
 }) {
   const t = useT()
   const { status, user, ended, signOut } = useAuth()
+  const { staff, role } = useAccess()
+  const gate = useGateT()
   const [confirming, setConfirming] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
 
@@ -84,6 +88,11 @@ export function ProfileDrawer({
                   <p className="truncate font-semibold" title={user.email}>
                     {user.email}
                   </p>
+                  {staff && role && (
+                    <p className="text-sm text-ink-2">
+                      {gate.roleLabel}: {gate.roles[role]}
+                    </p>
+                  )}
                 </>
               ) : (
                 <>

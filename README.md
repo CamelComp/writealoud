@@ -110,7 +110,8 @@ npm install
 npm run dev                 # http://localhost:5173
 ```
 
-The Settings screen shows whether the backend answered `/health`.
+The Settings screen shows whether the backend answered `/health` (on a site with accounts, only to
+the research team).
 
 ```bash
 npm run lint                # eslint

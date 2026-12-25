@@ -93,7 +93,7 @@ Must be the first message. Audio sent before `start` is a protocol error.
 | `language`    | string          | BCP 47 primary tag: `en` now; `fr`, `pt` later. |
 | `level`       | int             | Intervention level (`EditLevel`): `1` minimal (fixes grammar, L2 errors, fillers and self-corrections, keeps the person's sentences), `2` medium (also makes sentences read naturally, keeps the order of ideas), `3` maximum (free to reorganize). No level adds or drops information. |
 | `style`       | string \| null  | Style or text format (`academic`, `email`, ...); free text until the styles are defined. `null` = neutral. |
-| `asr`         | string \| null  | Optional. ASR provider id from `GET /asr/providers` (`elevenlabs`, `assemblyai`, `fake`). `null` or absent = the server's default. Only the test and researcher screens send it; participants always get the default, so everyone in a study is transcribed by the same model. An unknown or disabled provider is `bad_message`. |
+| `asr`         | string \| null  | Optional. ASR provider id from `GET /asr/providers` (`elevenlabs`, `assemblyai`, `fake`). `null` or absent = the server's default. On a server with accounts only the research team may send it: from anyone else any value is `bad_message`, so everyone in a study is transcribed by the same model. On a server without sign-in or without a database anyone may. An unknown or disabled provider is `bad_message`. |
 | `llm`         | string \| null  | Optional. LLM provider id from `GET /llm/providers` (`openai`, `anthropic`, `fake`), same rules as `asr`. |
 | `audio`       | object          | Must match section 3. Present so a future format can be negotiated. |
 
@@ -377,7 +377,7 @@ and that is all", "level": 3, "language": "en",
 
 `text` is 1 to 20,000 characters, `level` 1 to 3, `llm` follows the same rules as in `start`.
 Errors: `422` for an invalid body, `400 {"detail": "bad_message"}` for an unknown or disabled
-provider, `502 {"detail": "llm_unavailable"}` when the model fails. Guests may call it; a signed-in person sends
+provider, `403 {"detail": "forbidden"}` for an `llm` from someone who may not choose, `502 {"detail": "llm_unavailable"}` when the model fails. Guests may call it; a signed-in person sends
 `Authorization: Bearer <token>`, and gets `401 {"detail": "unauthorized"}` if the token is invalid or
 `503 {"detail": "auth_unavailable"}` if it cannot be checked right now.
 

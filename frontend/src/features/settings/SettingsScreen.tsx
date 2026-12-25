@@ -2,6 +2,7 @@ import { LOCALE_NAMES, LOCALES, useT, type Locale } from '../../app/i18n'
 import { API_URL } from '../../lib/config'
 import { useBackendHealth, type HealthState } from '../../lib/useBackendHealth'
 import { useProviders, type Providers } from '../dictation/useProviders'
+import { useAccess } from '../staff/access'
 import type { ProviderChoice } from './useTestProviders'
 
 export function SettingsScreen({
@@ -16,9 +17,7 @@ export function SettingsScreen({
   onLocaleChange: (locale: Locale) => void
 }) {
   const t = useT()
-  const health = useBackendHealth()
-  const asrProviders = useProviders('asr')
-  const llmProviders = useProviders('llm')
+  const { can } = useAccess()
 
   return (
     <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6">
@@ -46,41 +45,59 @@ export function SettingsScreen({
         </label>
       </section>
 
-      <section aria-labelledby="test-services" className="mt-10">
-        <h2 id="test-services" className="text-lg font-semibold">
-          {t.settings.testServices}
-        </h2>
-        <p className="mt-1 max-w-prose text-ink-2">{t.settings.testServicesIntro}</p>
-
-        <div className="mt-5 grid gap-5 rounded-xl border border-line bg-surface p-5 sm:grid-cols-2">
-          <ProviderSelect
-            label={t.settings.asr}
-            providers={asrProviders}
-            value={choice.asr ?? asrProviders?.default ?? null}
-            onChange={(asr) => onChange({ asr })}
-          />
-          <ProviderSelect
-            label={t.settings.llm}
-            providers={llmProviders}
-            value={choice.llm ?? llmProviders?.default ?? null}
-            onChange={(llm) => onChange({ llm })}
-          />
-          <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-            <HealthBadge health={health} />
-            <span className="text-sm text-ink-3">API: {API_URL}</span>
-            {(choice.asr || choice.llm) && (
-              <button
-                type="button"
-                onClick={() => onChange({ asr: null, llm: null })}
-                className="ml-auto rounded-lg px-3 py-1.5 text-sm font-medium text-accent-strong hover:bg-accent-soft"
-              >
-                {t.settings.useDefaults}
-              </button>
-            )}
-          </div>
-        </div>
-      </section>
+      {can('choose_providers') && <TestServices choice={choice} onChange={onChange} />}
     </main>
+  )
+}
+
+/** For the research team, and for anyone on a site without accounts. */
+function TestServices({
+  choice,
+  onChange,
+}: {
+  choice: ProviderChoice
+  onChange: (patch: Partial<ProviderChoice>) => void
+}) {
+  const t = useT()
+  const health = useBackendHealth()
+  const asrProviders = useProviders('asr')
+  const llmProviders = useProviders('llm')
+
+  return (
+    <section aria-labelledby="test-services" className="mt-10">
+      <h2 id="test-services" className="text-lg font-semibold">
+        {t.settings.testServices}
+      </h2>
+      <p className="mt-1 max-w-prose text-ink-2">{t.settings.testServicesIntro}</p>
+
+      <div className="mt-5 grid gap-5 rounded-xl border border-line bg-surface p-5 sm:grid-cols-2">
+        <ProviderSelect
+          label={t.settings.asr}
+          providers={asrProviders}
+          value={choice.asr ?? asrProviders?.default ?? null}
+          onChange={(asr) => onChange({ asr })}
+        />
+        <ProviderSelect
+          label={t.settings.llm}
+          providers={llmProviders}
+          value={choice.llm ?? llmProviders?.default ?? null}
+          onChange={(llm) => onChange({ llm })}
+        />
+        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+          <HealthBadge health={health} />
+          <span className="text-sm text-ink-3">API: {API_URL}</span>
+          {(choice.asr || choice.llm) && (
+            <button
+              type="button"
+              onClick={() => onChange({ asr: null, llm: null })}
+              className="ml-auto rounded-lg px-3 py-1.5 text-sm font-medium text-accent-strong hover:bg-accent-soft"
+            >
+              {t.settings.useDefaults}
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
   )
 }
 

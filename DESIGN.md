@@ -245,6 +245,9 @@ With an account, the writing screen has a bar above the panes: the title, editab
 ### Account Screens
 Sign in, Create account, Forgot your password and New password share one centred white card (16px radius, hairline, pane shadow, max 384px): title, one line of context, the fields, a full-width primary button and the links to the other screens. "Continue without an account" sits under the card. Problems use the Error alert at the top of the form. When the next step is in the person's email, the card says so instead of showing the form.
 
+### Research Area
+For the research team only (`#/staff`): the wide container (80rem), a Display title and a row of tabs underlined in Accent Blue, one per kind of work, each a link. It is a place of work: tables, 0.875rem text in dense rows, hairlines instead of cards. "Research" appears in the nav only for the team, whose role shows under their email in the profile drawer. Anyone else who opens the address gets a plain "This page is not available".
+
 ### Navigation
 Nav tabs are 0.875rem/500 labels with 16px icons, 8px radius. Inactive in Ink Secondary with a Sunken hover; the current one is an Accent Wash chip with Accent Blue Deep text.
 

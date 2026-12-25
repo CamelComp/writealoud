@@ -84,7 +84,7 @@ backend/app/
 │   ├── export.py            # POST /export/docx (the text on screen as a Word file)
 │   ├── me.py                # GET /me: the caller's role and permissions
 │   ├── access.py            # dependencies: research team, administrator, one permission
-│   └── research.py          # (planned) REST: researcher views and CSV export
+│   └── staff/               # (planned) REST: the research team's routes
 ├── domain/
 │   ├── dictation_messages.py  # protocol messages (Pydantic)
 │   ├── dictation_session.py
@@ -194,6 +194,13 @@ provider is another `TokenVerifier` and another client in `features/auth/`.
   of the app and fails for a new one nobody classified, and for a staff route without the check.
 - `GET /me` tells the site the role and permissions, to decide what to show. Asking creates no
   profile. Without sign-in or a database nobody has a role, and anyone may choose the test services.
+- **Choosing the ASR or LLM** is for the team: `asr` and `llm` from anyone else are refused, in
+  `start` and in `POST /edit`. The site does not send a choice left in a participant's browser.
+- **The staff area** (`#/staff`, `features/staff/`) is a separate file, loaded only for the team and
+  behind an error boundary, so a problem there never reaches the writing screen. `AccessProvider`
+  asks `GET /me`; until it answers, or if it fails, the person counts as a participant. Tab, open
+  item and filters live in the address (`address.ts`): codes, ids and dates, never text. Its texts
+  are in `features/staff/messages/`.
 - The team knows a participant by `profiles.participant_code`, a random code that never changes.
 
 ### 2.6 Documents
@@ -260,7 +267,7 @@ frontend/src/
 │   ├── documents/               # list, create, rename, export, manual edit, revert to AI text
 │   ├── listen/                  # read-aloud: SpeechEngine interface, player, sentence units
 │   ├── auth/                    # sign-in, session (consent screen planned)
-│   └── research/                # researcher area: participants, three versions, CSV export
+│   └── staff/                   # the research team's area (#/staff), one tab per kind of work
 └── shared/
     ├── api/                     # fetch client + types generated from the backend's OpenAPI
     ├── ui/                      # generic components

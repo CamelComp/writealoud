@@ -11,6 +11,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.api.access import OptionalProfiles, may_choose_providers
 from app.core.auth import OptionalUser
 from app.core.logging import get_logger
 from app.services.factory import get_llm_registry
@@ -32,7 +33,8 @@ class EditIn(BaseModel):
     language: str = Field(default="en", min_length=2, max_length=8)
     style: str | None = Field(default=None, max_length=100)
     llm: str | None = Field(default=None, max_length=40)
-    """LLM provider id from `GET /llm/providers`; null = the server's default."""
+    """LLM provider id from `GET /llm/providers`; null = the server's default. On a server with
+    accounts only the research team may choose."""
 
 
 class EditOut(BaseModel):
@@ -44,7 +46,14 @@ class EditOut(BaseModel):
 
 
 class EditErrorOut(BaseModel):
-    detail: Literal["bad_message", "llm_unavailable", "unauthorized", "auth_unavailable"]
+    detail: Literal[
+        "bad_message",
+        "forbidden",
+        "llm_unavailable",
+        "unauthorized",
+        "auth_unavailable",
+        "database_unavailable",
+    ]
 
 
 @router.post(
@@ -52,15 +61,19 @@ class EditErrorOut(BaseModel):
     responses={
         400: {"model": EditErrorOut},
         401: {"model": EditErrorOut, "description": "The token sent is not valid"},
+        403: {"model": EditErrorOut, "description": "`llm` is for the research team only"},
         502: {"model": EditErrorOut},
-        503: {"model": EditErrorOut, "description": "The token cannot be checked right now"},
+        503: {"model": EditErrorOut, "description": "The token or the role cannot be checked now"},
     },
 )
 async def edit(
     body: EditIn,
-    _user: OptionalUser,
+    user: OptionalUser,
+    profiles: OptionalProfiles,
     registry: Annotated[LLMRegistry, Depends(get_llm_registry)],
 ) -> EditOut:
+    if body.llm is not None and not await may_choose_providers(profiles, user):
+        raise HTTPException(403, "forbidden")
     try:
         provider, editor = registry.create(body.llm)
     except ProviderUnavailable as exc:

@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, WebSocket
 from pydantic import ValidationError
 from starlette.websockets import WebSocketState
 
+from app.api.access import OptionalProfiles, may_choose_providers
 from app.api.documents import get_documents
 from app.core.auth import (
     AuthUnavailable,
@@ -39,6 +40,7 @@ from app.domain.dictation_messages import (
 )
 from app.domain.dictation_session import DictationSession, Persist
 from app.domain.documents import DocumentStore
+from app.domain.profiles import ProfileStore
 from app.services.asr.registry import ASRRegistry
 from app.services.factory import get_asr_registry, get_llm_registry
 from app.services.llm.registry import LLMRegistry
@@ -128,6 +130,7 @@ async def dictation(
     llm_registry: Annotated[LLMRegistry, Depends(get_llm_registry)],
     verifier: Annotated[TokenVerifier | None, Depends(get_verifier)],
     documents: Annotated[DocumentStore | None, Depends(get_documents)],
+    profiles: OptionalProfiles,
 ) -> None:
     await websocket.accept()
     conn = Connection(websocket)
@@ -137,6 +140,7 @@ async def dictation(
         if start is None:
             return
         user = await _check_token(verifier, start.token)
+        await _check_choice(profiles, user, start)
         persist, position = await _open_document(documents, user, start)
         try:
             asr_provider, asr = asr_registry.create(start.asr)
@@ -175,6 +179,21 @@ async def _check_token(verifier: TokenVerifier | None, token: str | None) -> Use
         raise ProtocolError("unauthorized", "Sign in again.") from exc
     except AuthUnavailable as exc:
         raise ProtocolError("internal", "Sign-in cannot be checked.", CLOSE_INTERNAL) from exc
+
+
+async def _check_choice(
+    profiles: ProfileStore | None, user: User | None, start: StartMessage
+) -> None:
+    """On a server with accounts only the research team chooses the services. Without a choice
+    nothing is asked of the database, so dictating never waits for it."""
+    if start.asr is None and start.llm is None:
+        return
+    try:
+        allowed = await may_choose_providers(profiles, user)
+    except DatabaseUnavailable as exc:
+        raise ProtocolError("internal", "Your role cannot be checked.", CLOSE_INTERNAL) from exc
+    if not allowed:
+        raise ProtocolError("bad_message", "Only the research team can choose the services.")
 
 
 async def _open_document(
