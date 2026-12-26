@@ -41,7 +41,7 @@ stores only text and metrics, and only for people with an account.
 | -------- | ---------------------------------------------------------------- | -------------------------- |
 | Frontend | React 19 + Vite + TypeScript + Tailwind v4 (plain static site)   | Vercel                     |
 | Backend  | FastAPI (Python 3.12) + WebSocket, managed with `uv`, in Docker  | Render                     |
-| Database | Postgres schema in `supabase/migrations/` (optional)             | none yet                   |
+| Database | Postgres schema in `supabase/migrations/` (optional)             | Supabase                   |
 | CI       | GitHub Actions: lint, unit and browser tests, build, docker build and migrations | on every push |
 
 ```
