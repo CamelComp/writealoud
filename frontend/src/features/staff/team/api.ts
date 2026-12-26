@@ -84,6 +84,8 @@ export interface OfferedInvite {
   name: string
   role: StaffRole
   expires_at: string
+  /** The person has texts, which would leave the study's data. */
+  has_documents: boolean
 }
 
 export const checkInvite = (token: Token, secret: string) =>
