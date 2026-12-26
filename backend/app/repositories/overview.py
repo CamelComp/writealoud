@@ -7,7 +7,7 @@ from typing import Any
 
 import asyncpg
 
-from app.domain.overview_types import Day, Dictation, LevelUse, Spread, Totals
+from app.domain.overview_types import Day, Dictation, GroupNumbers, LevelUse, Spread, Totals
 from app.domain.study_types import Filters, Page
 from app.repositories.measures import CURRENT
 from app.repositories.study import EVENTS, RECORDINGS, filter_args
@@ -103,21 +103,26 @@ async def levels(conn: asyncpg.Connection, f: Filters) -> list[LevelUse]:
     return [LevelUse(**dict(r)) for r in rows]
 
 
-async def kept(conn: asyncpg.Connection, f: Filters, *, enough: int) -> list[Spread]:
-    """Of each participant's words, summed over their recordings, the share that was kept; then the
-    quartiles of the participants."""
-    args = filter_args(f)
-    rows = await conn.fetch(
-        f"""
-        with {RECORDINGS},
+def _shares(columns: str) -> str:
+    """Of each participant's words, summed over their recordings, the share that was kept."""
+    return f"""
         shares as (
-          select t.level, sum(m.kept)::float / sum(m.words_before) as share
+          select {columns}, t.level, sum(m.kept)::float / sum(m.words_before) as share
           from recordings r
           join segment_texts t on t.segment_id = r.id
           join text_measures m on m.segment_id = t.segment_id and m.level = t.level and {CURRENT}
-          group by t.level, r.user_id
+          group by {columns}, t.level
           having sum(m.words_before) > 0
         )
+    """
+
+
+async def kept(conn: asyncpg.Connection, f: Filters, *, enough: int) -> list[Spread]:
+    """The quartiles of the participants' shares."""
+    args = filter_args(f)
+    rows = await conn.fetch(
+        f"""
+        with {RECORDINGS}, {_shares("r.user_id")}
         select level, count(*) as sample,
                percentile_cont(array[0.25, 0.5, 0.75]) within group (order by share) as at
         from shares group by level
@@ -151,6 +156,55 @@ def _spreads(rows: Sequence[Any], *, enough: int, enough_high: int) -> list[Spre
         low, median, high = r["at"] if r and sample >= enough else (None, None, None)
         spreads.append(Spread(level, sample, median, low, high if sample >= enough_high else None))
     return spreads
+
+
+async def by_group(conn: asyncpg.Connection, f: Filters, *, enough: int) -> list[GroupNumbers]:
+    """The groups with recordings in the filters, by name; those recorded in no group come last."""
+    args = filter_args(f)
+    rows = await conn.fetch(
+        f"""
+        with {RECORDINGS},
+        each as (select group_id, user_id, count(*) as n from recordings group by 1, 2)
+        select group_id as id, group_name as name, count(distinct user_id) as participants,
+               count(distinct document_id) as documents, count(*) as recordings,
+               coalesce(sum(speech_duration_ms), 0)::bigint as speech_ms,
+               count(*) filter (where speech_duration_ms is null) as untimed,
+               (select percentile_cont(0.5) within group (order by n) from each
+                where each.group_id is not distinct from r.group_id) as recordings_each,
+               count(llm_latency_ms) as edits,
+               percentile_cont(0.5) within group (order by llm_latency_ms) as editing_ms
+        from recordings r group by 1, 2 order by lower(group_name) nulls last
+        """,
+        *args,
+    )
+    shares = await conn.fetch(
+        f"""
+        with {RECORDINGS}, {_shares("r.user_id, r.group_id")}
+        select group_id, level, count(*) as sample,
+               percentile_cont(array[0.25, 0.5, 0.75]) within group (order by share) as at
+        from shares group by 1, 2
+        """,
+        *args,
+    )
+    return [
+        GroupNumbers(
+            id=r["id"],
+            name=r["name"],
+            totals=Totals(
+                participants=r["participants"],
+                documents=r["documents"],
+                recordings=r["recordings"],
+                speech_ms=r["speech_ms"],
+                untimed=r["untimed"],
+            ),
+            recordings_each=r["recordings_each"] if r["participants"] >= enough else None,
+            kept=_spreads(
+                [s for s in shares if s["group_id"] == r["id"]], enough=enough, enough_high=enough
+            ),
+            editing_ms=r["editing_ms"] if r["edits"] >= enough else None,
+        )
+        for r in rows
+    ]
 
 
 _ENDED = f"{EVENTS} and e.type = 'dictation_ended'"

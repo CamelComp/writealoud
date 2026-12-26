@@ -8,8 +8,10 @@ tests. docs/analysis-measures.md says how each number is made.
 import asyncio
 import time
 
+from asyncpg import Connection
+
 from app.core.db import Database
-from app.domain.overview_types import Dictation, Overview
+from app.domain.overview_types import Dictation, GroupNumbers, Overview
 from app.domain.study_types import Filters, Page
 from app.domain.text_compare import Measures, measure
 from app.repositories import measures as measures_repo
@@ -50,9 +52,16 @@ class OverviewStore:
                 editing_ms=await repo.editing_ms(
                     conn, filters, enough=ENOUGH, enough_high=ENOUGH_FOR_P95
                 ),
+                groups=await self._groups(conn, filters),
                 outcomes=await repo.outcomes(conn, filters),
                 uncounted=uncounted,
             )
+
+    async def _groups(self, conn: Connection, filters: Filters) -> list[GroupNumbers]:
+        if filters.group:
+            return []
+        groups = await repo.by_group(conn, filters, enough=ENOUGH)
+        return groups if any(group.id for group in groups) else []
 
     async def _count_words(self, filters: Filters) -> int:
         """Counts texts that are new or changed since the last time; how many are still left."""

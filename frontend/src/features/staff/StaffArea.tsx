@@ -5,6 +5,7 @@ import { AccessTab } from './AccessTab'
 import { useStaffT, type StaffMessages } from './messages'
 import { CostsTab } from './costs/CostsTab'
 import { ExportTab } from './exports/ExportTab'
+import { GroupsTab } from './groups/GroupsTab'
 import { OverviewTab } from './overview/OverviewTab'
 import { DocumentsTab } from './study/DocumentsTab'
 import { sharedFilters } from './study/filters'
@@ -29,6 +30,7 @@ const TABS: {
   { id: 'overview', permission: 'view_participants', Screen: OverviewTab, study: true },
   { id: 'participants', permission: 'view_participants', Screen: ParticipantsTab, study: true },
   { id: 'documents', permission: 'view_participants', Screen: DocumentsTab, study: true },
+  { id: 'groups', permission: 'manage_groups', Screen: GroupsTab },
   { id: 'export', permission: 'export_data', Screen: ExportTab, study: true },
   { id: 'trash', permission: 'recover_documents', Screen: TrashTab },
   { id: 'costs', permission: 'view_costs', Screen: CostsTab },

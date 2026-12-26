@@ -46,9 +46,10 @@ def read_filters(
     since: Annotated[AwareDatetime | None, Query()] = None,
     until: Annotated[AwareDatetime | None, Query()] = None,
     level: Annotated[int | None, Query(ge=1, le=3)] = None,
+    group: Annotated[UUID | None, Query()] = None,
 ) -> Filters:
     """The filters every screen of the study shares. `until` is not included in the period."""
-    return Filters(participant=participant, since=since, until=until, level=level)
+    return Filters(participant=participant, since=since, until=until, level=level, group=group)
 
 
 StudyFilters = Annotated[Filters, Depends(read_filters)]
@@ -66,6 +67,8 @@ OnePage = Annotated[Page, Depends(read_page)]
 
 class ParticipantOut(BaseModel):
     code: str
+    group: str | None
+    """The one they are in now."""
     first_recording_at: datetime | None
     last_recording_at: datetime | None
     documents: int
@@ -91,8 +94,8 @@ async def list_participants(
     sort: ParticipantSort = "last",
     recorded: bool = False,
 ) -> ParticipantsOut:
-    """Everyone, or with a period, a level or `recorded`, only who has recordings in them."""
-    everyone = not (recorded or filters.since or filters.until or filters.level)
+    """Everyone, or with a period, a level, a group or `recorded`, only who has recordings there."""
+    everyone = not (recorded or filters.since or filters.until or filters.level or filters.group)
     total, found = await study.participants(filters, sort, page, everyone=everyone)
     return ParticipantsOut(
         total=total,
@@ -100,6 +103,7 @@ async def list_participants(
         participants=[
             ParticipantOut(
                 code=p.code,
+                group=p.group,
                 first_recording_at=p.first_recording_at,
                 last_recording_at=p.last_recording_at,
                 documents=p.documents,

@@ -3,8 +3,11 @@ import { useT } from '../../../app/i18n'
 import { LEVELS } from '../../write/levels'
 import { staffHref, type StaffAddress } from '../address'
 import { timeZone } from '../format'
+import { listGroups } from '../groups/api'
+import { useGroupsT } from '../messages/groups'
 import { useStudyT } from '../messages/study'
 import { FIELD, LABEL, SECONDARY } from '../ui'
+import { useLoad } from '../useLoad'
 import { FILTERS, cleanCode, readFilters, withParams } from './filters'
 
 /** The filters every screen of the study shares. They live in the address. */
@@ -63,6 +66,7 @@ export function FilterBar({ address }: { address: StaffAddress }) {
             ))}
           </select>
         </label>
+        <GroupField value={filters.group} onChange={(group) => set({ group })} />
         {some && (
           <button
             type="button"
@@ -75,6 +79,29 @@ export function FilterBar({ address }: { address: StaffAddress }) {
       </div>
       <p className="text-sm text-ink-3">{t.zone(timeZone())}</p>
     </div>
+  )
+}
+
+/** Only once there are groups, or when the address names one. */
+function GroupField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const t = useGroupsT()
+  const groups = useLoad('groups', listGroups).data?.groups ?? []
+  if (!groups.length && !value) return null
+  return (
+    <label className={LABEL}>
+      {t.filter}
+      <select value={value} onChange={(event) => onChange(event.target.value)} className={FIELD}>
+        <option value="">{t.any}</option>
+        {groups.map(({ id, name }) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        ))}
+        {value && !groups.some(({ id }) => id === value) && (
+          <option value={value}>{t.unknownGroup}</option>
+        )}
+      </select>
+    </label>
   )
 }
 

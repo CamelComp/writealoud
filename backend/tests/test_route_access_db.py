@@ -44,6 +44,9 @@ SIGNED_IN = {
     ("POST", "/events"),
     ("POST", "/invites/check"),
     ("POST", "/invites/accept"),
+    ("GET", "/groups/mine"),
+    ("POST", "/groups/check"),
+    ("POST", "/groups/join"),
 }
 
 

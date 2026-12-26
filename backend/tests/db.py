@@ -34,6 +34,9 @@ from app.services.llm.registry import LLMRegistry
 MIGRATIONS = Path(__file__).resolve().parents[2] / "supabase" / "migrations"
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "")
 TABLES = (
+    "study_groups",
+    "group_stays",
+    "group_code_misses",
     "service_usage",
     "access_log",
     "staff_invites",

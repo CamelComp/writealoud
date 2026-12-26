@@ -26,6 +26,8 @@ interface Counted {
 
 export interface Participant extends Counted {
   code: string
+  /** The study group they are in now. */
+  group: string | null
   first_recording_at: string | null
   last_recording_at: string | null
   documents: number

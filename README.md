@@ -91,6 +91,7 @@ uv run uvicorn app.main:app --reload        # http://localhost:8000/health
 uv run pytest                               # tests
 # with the documents tests, on a Postgres database that is erased each time:
 # TEST_DATABASE_URL=postgresql://user:password@localhost/writealoud_test uv run pytest
+uv run python scripts/seed_demo.py          # an invented study in a local database, for the team's area
 uv run python scripts/try_edit.py           # the LLM editor on sample transcripts, all 3 levels
 uv run python scripts/eval_fidelity.py      # fidelity evaluation report (docs/fidelity-eval.md)
 uv run ruff check . && uv run ruff format --check .   # lint

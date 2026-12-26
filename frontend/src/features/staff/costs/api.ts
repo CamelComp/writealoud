@@ -38,7 +38,7 @@ export interface Costs {
 }
 
 export const readCosts = (token: Auth['accessToken'], period: Period) => {
-  const query = filterQuery({ participant: '', level: '', ...period })
+  const query = filterQuery({ participant: '', level: '', group: '', ...period })
   query.set('zone', timeZone())
   return request<Costs>(token, 'GET', `/staff/costs?${query}`)
 }

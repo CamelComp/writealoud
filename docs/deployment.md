@@ -74,6 +74,18 @@ on conflict (id) do update set role = excluded.role, staff_name = excluded.staff
 database gives each profile one and refuses to change it. Who a code belongs to can only be looked
 up here, by the user id.
 
+### Trying the research team's area with invented data
+
+On a **local** database with every migration applied, and `DATABASE_URL` in `backend/.env`:
+
+```bash
+uv run python scripts/seed_demo.py                                  # 14 participants, 2 groups, 60 days
+uv run python scripts/set_role.py <your user id> admin --name "Me"
+```
+
+The script refuses a database that is not on this computer, and `APP_ENV=production`. Running it again replaces
+what it made. The backend still needs `SUPABASE_URL`, and the site its keys, because that is who signs you in.
+
 ### Recovering a deleted document
 
 A deleted document stays in the table for 30 days, then the backend erases it (at startup and once

@@ -28,14 +28,30 @@ export interface Day {
   speech_ms: number
 }
 
+export interface Totals {
+  participants: number
+  documents: number
+  recordings: number
+  speech_ms: number
+  untimed: number
+}
+
+export interface GroupNumbers {
+  /** Null: recorded while in no group. */
+  id: string | null
+  name: string | null
+  totals: Totals
+  /** Median of the participants. */
+  recordings_each: number | null
+  kept: Spread[]
+  /** Median of the recordings. */
+  editing_ms: number | null
+}
+
 export interface Overview {
-  totals: {
-    participants: number
-    documents: number
-    recordings: number
-    speech_ms: number
-    untimed: number
-  }
+  totals: Totals
+  /** Side by side; empty when nobody is in one, or when the filters choose one. */
+  groups: GroupNumbers[]
   days: Day[]
   by_week: boolean
   levels: { level: Level; recorded: number; versions: number; participants: number }[]

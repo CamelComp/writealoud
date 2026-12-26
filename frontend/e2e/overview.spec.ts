@@ -28,6 +28,7 @@ const OVERVIEW = {
     { level: 2, sample: 1, ...FEW },
     { level: 3, sample: 0, ...FEW },
   ],
+  groups: [],
   outcomes: { stopped: 6, failed: 2 },
   uncounted: 0,
 }

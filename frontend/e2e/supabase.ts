@@ -94,7 +94,7 @@ export type Answers = Record<string, unknown | ((body: unknown, url: URL) => unk
     what was asked, in order. */
 export async function serve(page: Page, answers: Answers) {
   const asked: { route: string; query: string; body: unknown }[] = []
-  await page.route(/127\.0\.0\.1:\d+\/(staff|invites)\b/, async (route) => {
+  await page.route(/127\.0\.0\.1:\d+\/(staff|invites|groups)\b/, async (route) => {
     const request = route.request()
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
     const url = new URL(request.url())

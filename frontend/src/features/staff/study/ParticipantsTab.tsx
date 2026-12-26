@@ -1,8 +1,9 @@
 import { staffHref, type StaffAddress } from '../address'
 import { useFormat } from '../format'
+import { useGroupsT } from '../messages/groups'
 import { useStudyT } from '../messages/study'
 import { Loading, Table } from '../parts'
-import { LINK, TD } from '../ui'
+import { LINK, TD, TH } from '../ui'
 import { useLoad } from '../useLoad'
 import { listParticipants, type ParticipantSort } from './api'
 import { FilterBar } from './FilterBar'
@@ -14,12 +15,13 @@ const SORTS: ParticipantSort[] = ['code', 'first', 'last', 'documents', 'recordi
 
 export function ParticipantsTab({ address }: { address: StaffAddress }) {
   const { participants: t, table } = useStudyT()
+  const { now } = useGroupsT()
   const { moment, number } = useFormat()
   const filters = readFilters(address.filters)
   const query = readList(address, SORTS, 'last')
   const recorded = address.filters.get('recorded') === '1'
-  // A period or a level already leaves out who has nothing in it.
-  const implied = Boolean(filters.from || filters.to || filters.level)
+  // A period, a level or a group already leaves out who has nothing in it.
+  const implied = Boolean(filters.from || filters.to || filters.level || filters.group)
   const found = useLoad(`participants ${address.filters}`, (token) =>
     listParticipants(token, filters, query, recorded),
   )
@@ -56,6 +58,7 @@ export function ParticipantsTab({ address }: { address: StaffAddress }) {
                     <SortTh {...sorting} sort="code">
                       {table.participant}
                     </SortTh>
+                    <th className={TH}>{now}</th>
                     <SortTh {...sorting} sort="first">
                       {table.first}
                     </SortTh>
@@ -71,7 +74,7 @@ export function ParticipantsTab({ address }: { address: StaffAddress }) {
                     <SortTh {...sorting} sort="speech" right>
                       {table.minutes}
                     </SortTh>
-                    <th className="px-3 py-2 text-left font-semibold text-ink-2">{table.levels}</th>
+                    <th className={TH}>{table.levels}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -89,6 +92,7 @@ export function ParticipantsTab({ address }: { address: StaffAddress }) {
                             {person.code}
                           </a>
                         </td>
+                        <td className={TD}>{person.group ?? '–'}</td>
                         <td className={`${TD} whitespace-nowrap`}>
                           {person.first_recording_at ? moment(person.first_recording_at) : '–'}
                         </td>

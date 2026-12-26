@@ -6,6 +6,7 @@ import { useGateT } from '../messages/gate'
 import type { Table as TableName } from '../exports/api'
 import type { Role } from '../access'
 import { useExportT } from '../messages/exports'
+import { useGroupsT } from '../messages/groups'
 import { Loading, Table, TimeZoneNote } from '../parts'
 import { FIELD, LABEL, SECONDARY, TD, TH } from '../ui'
 import { useLoad } from '../useLoad'
@@ -111,8 +112,9 @@ function Log({ action }: { action: string }) {
 function About({ entry }: { entry: LogEntry }) {
   const t = useStaffT().log
   const { roles } = useGateT()
-  const { from, to, role, table, rows, texts, participant } = entry.details
+  const { from, to, role, table, rows, texts, participant, group, left } = entry.details
   const files = useExportT()
+  const groups = useGroupsT().log
   const { number } = useFormat()
   const name = (value: unknown) => roles[value as Role] ?? String(value)
   return (
@@ -125,6 +127,12 @@ function About({ entry }: { entry: LogEntry }) {
           {files.tables[table as TableName]?.name ?? table}, {files.log.rows(number(Number(rows)))},{' '}
           {texts ? files.log.texts : files.log.noTexts}
           {participant && `, ${participant}`}
+        </span>
+      )}
+      {group && !table && (
+        <span className="text-ink-2">
+          {left && `${groups.outOf(String(left))}, `}
+          {(entry.action === 'participant_removed' ? groups.outOf : groups.into)(String(group))}
         </span>
       )}
       {from && to && <span className="text-ink-2">{t.fromTo(name(from), name(to))}</span>}

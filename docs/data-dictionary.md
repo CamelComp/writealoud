@@ -40,6 +40,7 @@ One row for each document with a recording in the filters.
 | --- | --- | --- |
 | `document_id` | | The document. |
 | `participant` | | Its owner's code. |
+| `group` | | The study group its owner was in at its first recording in the filters. Empty for none. |
 | `created_at_utc` | UTC | When it was created. |
 | `updated_at_utc` | UTC | Its last change, of any kind. |
 | `first_recording_at_utc` | UTC | Its first recording in the filters. |
@@ -65,6 +66,7 @@ One row for each recording. A document with three recordings gives three.
 | `recording_id` | | The recording. |
 | `document_id` | | Its document. |
 | `participant` | | Who recorded it. |
+| `group` | | The study group they were in when they recorded. Empty for none. |
 | `number_in_document` | count | Its place in the document, from 1. |
 | `created_at_utc` | UTC | When it was saved, as it ended. |
 | `level` | 1 to 3 | The level it was recorded at. |
@@ -93,6 +95,7 @@ the transcript and the text now at that level. [`analysis-measures.md`](analysis
 | `recording_id` | | The recording. |
 | `document_id` | | Its document. |
 | `participant` | | Who recorded it. |
+| `group` | | The study group they were in when they recorded. Empty for none. |
 | `recording_created_at_utc` | UTC | When the recording was saved. |
 | `level` | 1 to 3 | The level of the text measured. |
 | `recorded_at_this_level` | true/false | It was recorded at this level; false when the version was made later. |
@@ -122,6 +125,7 @@ the filters, only events about a document with that level.
 | --- | --- | --- |
 | `event_id` | | The event. |
 | `participant` | | Who did it. |
+| `group` | | The study group they were in when it happened. Empty for none. |
 | `document_id` | | The document it is about, if any. |
 | `created_at_utc` | UTC | When it happened. |
 | `type` | | What happened, such as `dictation_ended`. |

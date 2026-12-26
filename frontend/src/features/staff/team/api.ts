@@ -53,6 +53,8 @@ export const ACTIONS = [
   'document_opened',
   'document_recovered',
   'data_exported',
+  'participant_added',
+  'participant_removed',
 ] as const
 export type Action = (typeof ACTIONS)[number]
 

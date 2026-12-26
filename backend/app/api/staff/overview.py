@@ -12,7 +12,7 @@ from app.api.staff.study import PAGE, OnePage, Reader, StudyFilters
 from app.core.db import Database
 from app.domain.events import DictationOutcome
 from app.domain.overview import OverviewStore, UnknownTimeZone
-from app.domain.overview_types import Spread
+from app.domain.overview_types import Spread, Totals
 
 router = APIRouter(tags=["staff"])
 
@@ -34,6 +34,16 @@ class TotalsOut(BaseModel):
     recordings: int
     speech_ms: int
     untimed: int
+
+    @classmethod
+    def of(cls, t: Totals) -> "TotalsOut":
+        return cls(
+            participants=t.participants,
+            documents=t.documents,
+            recordings=t.recordings,
+            speech_ms=t.speech_ms,
+            untimed=t.untimed,
+        )
 
 
 class DayOut(BaseModel):
@@ -62,6 +72,18 @@ class SpreadOut(BaseModel):
         return cls(level=s.level, sample=s.sample, median=s.median, low=s.low, high=s.high)
 
 
+class GroupNumbersOut(BaseModel):
+    id: UUID | None
+    """Null = recorded while in no group."""
+    name: str | None
+    totals: TotalsOut
+    recordings_each: float | None
+    """Median of the participants."""
+    kept: list[SpreadOut]
+    editing_ms: float | None
+    """Median of the recordings."""
+
+
 class OverviewOut(BaseModel):
     totals: TotalsOut
     days: list[DayOut]
@@ -72,6 +94,8 @@ class OverviewOut(BaseModel):
     """Share of words kept: median of participants, first and third quartiles."""
     editing_ms: list[SpreadOut]
     """Median recording; `high` is the 95th percentile."""
+    groups: list[GroupNumbersOut]
+    """Side by side. Empty when nobody is in a group, or when the filters choose one."""
     outcomes: dict[str, int]
     uncounted: int
     """Texts whose words are still to be counted, so missing from `kept`. Ask again."""
@@ -88,15 +112,8 @@ async def get_study_overview(
         o = await overviews.overview(filters, zone)
     except UnknownTimeZone as exc:
         raise HTTPException(422, "unknown_time_zone") from exc
-    t = o.totals
     return OverviewOut(
-        totals=TotalsOut(
-            participants=t.participants,
-            documents=t.documents,
-            recordings=t.recordings,
-            speech_ms=t.speech_ms,
-            untimed=t.untimed,
-        ),
+        totals=TotalsOut.of(o.totals),
         days=[
             DayOut(
                 start=d.start,
@@ -118,6 +135,17 @@ async def get_study_overview(
         ],
         kept=[SpreadOut.of(s) for s in o.kept],
         editing_ms=[SpreadOut.of(s) for s in o.editing_ms],
+        groups=[
+            GroupNumbersOut(
+                id=g.id,
+                name=g.name,
+                totals=TotalsOut.of(g.totals),
+                recordings_each=g.recordings_each,
+                kept=[SpreadOut.of(s) for s in g.kept],
+                editing_ms=g.editing_ms,
+            )
+            for g in o.groups
+        ],
         outcomes=dict(o.outcomes),
         uncounted=o.uncounted,
     )
