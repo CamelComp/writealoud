@@ -122,6 +122,7 @@ _DOCUMENT_ORDER: dict[DocumentSort, str] = {
     "last": "last_at",
     "recordings": "recordings",
     "speech": "speech_ms",
+    "slowest": "coalesce(slowest, -1)",
 }
 
 
@@ -140,7 +141,8 @@ async def documents(
                  has_manual_edit,
                  max(created_at) as last_at, count(*) as recordings,
                  coalesce(sum(speech_duration_ms), 0)::bigint as speech_ms,
-                 count(*) filter (where speech_duration_ms is null) as untimed
+                 count(*) filter (where speech_duration_ms is null) as untimed,
+                 max(llm_latency_ms) as slowest
           from recordings
           group by document_id, participant_code, title, document_created_at, levels,
                    has_manual_edit
@@ -165,6 +167,7 @@ async def documents(
             speech_ms=r["speech_ms"],
             untimed=r["untimed"],
             levels=sorted(r["levels"]),
+            slowest_edit_ms=r["slowest"],
             has_manual_edit=r["has_manual_edit"],
         )
         for r in rows

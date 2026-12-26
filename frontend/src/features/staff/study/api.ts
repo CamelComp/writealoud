@@ -14,7 +14,7 @@ export interface ListQuery<Sort extends string> {
 }
 
 export type ParticipantSort = 'code' | 'first' | 'last' | 'documents' | 'recordings' | 'speech'
-export type DocumentSort = 'code' | 'created' | 'last' | 'recordings' | 'speech'
+export type DocumentSort = 'code' | 'created' | 'last' | 'recordings' | 'speech' | 'slowest'
 
 interface Counted {
   recordings: number
@@ -37,6 +37,8 @@ export interface DocumentRow extends Counted {
   title: string
   created_at: string
   last_recording_at: string
+  /** The longest the AI took with one of the recordings. */
+  slowest_edit_ms: number | null
   has_manual_edit: boolean
 }
 

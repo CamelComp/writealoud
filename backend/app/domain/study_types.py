@@ -23,7 +23,7 @@ class Filters:
 
 
 ParticipantSort = Literal["code", "first", "last", "documents", "recordings", "speech"]
-DocumentSort = Literal["code", "created", "last", "recordings", "speech"]
+DocumentSort = Literal["code", "created", "last", "recordings", "speech", "slowest"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,6 +61,8 @@ class StudyDocument:
     speech_ms: int
     untimed: int
     levels: Sequence[Level]
+    slowest_edit_ms: int | None
+    """The longest the AI took with one of the recordings."""
     has_manual_edit: bool
 
 

@@ -15,8 +15,10 @@ export function useFormat() {
   return useMemo(() => {
     const day = new Intl.DateTimeFormat(language, { dateStyle: 'medium' })
     const moment = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' })
+    const shortDay = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' })
     return {
       day: (iso: string) => day.format(new Date(iso)),
+      shortDay: (iso: string) => shortDay.format(new Date(iso)),
       moment: (iso: string) => moment.format(new Date(iso)),
       number: (value: number, digits = 0) =>
         value.toLocaleString(language, {

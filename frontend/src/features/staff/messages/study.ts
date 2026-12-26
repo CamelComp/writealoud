@@ -23,6 +23,7 @@ const en = {
     documents: 'Documents',
     recordings: 'Recordings',
     minutes: 'Minutes spoken',
+    slowest: 'Slowest edit',
     levels: 'Levels',
     untimed: (n: number) =>
       n === 1 ? '1 recording has no known duration' : `${n} recordings have no known duration`,
@@ -154,6 +155,7 @@ const fr: StudyMessages = {
     documents: 'Documents',
     recordings: 'Enregistrements',
     minutes: 'Minutes de parole',
+    slowest: 'Révision la plus lente',
     levels: 'Niveaux',
     untimed: (n) =>
       n === 1 ? '1 enregistrement sans durée connue' : `${n} enregistrements sans durée connue`,
@@ -283,6 +285,7 @@ const pt: StudyMessages = {
     documents: 'Documentos',
     recordings: 'Gravações',
     minutes: 'Minutos falados',
+    slowest: 'Edição mais lenta',
     levels: 'Níveis',
     untimed: (n) =>
       n === 1 ? '1 gravação sem duração conhecida' : `${n} gravações sem duração conhecida`,

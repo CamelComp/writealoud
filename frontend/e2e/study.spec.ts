@@ -81,6 +81,7 @@ const study = (page: Page) =>
           participant_code: CODE,
           title: 'My trip',
           has_manual_edit: false,
+          slowest_edit_ms: 850,
           ...TIMES,
           ...COUNTS,
         },
@@ -103,7 +104,11 @@ const study = (page: Page) =>
     },
   })
 
-const research = (page: Page) => page.getByRole('link', { name: 'Research', exact: true }).click()
+async function research(page: Page) {
+  await page.getByRole('link', { name: 'Research', exact: true }).click()
+  await page.getByRole('link', { name: 'Participants', exact: true }).click()
+  await page.getByLabel('Only people with recordings').waitFor()
+}
 
 test('from a participant to a text and back, with the filters', async ({ page }) => {
   const asked = await study(page)

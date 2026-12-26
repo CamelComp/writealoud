@@ -73,7 +73,7 @@ def test_sorting(client: DBClient) -> None:
         up = codes(get(client, "/participants", sort=sort, descending=False))
         assert up[0] != first, sort
     assert codes(get(client, "/participants", sort="code", descending=False)) == sorted([ana, ben])
-    for sort in ("code", "created", "last", "recordings", "speech"):
+    for sort in ("code", "created", "last", "recordings", "speech", "slowest"):
         assert get(client, "/documents", sort=sort)["total"] == 3
     assert client.get("/staff/documents?sort=title", headers=bearer("rita")).status_code == 422
 

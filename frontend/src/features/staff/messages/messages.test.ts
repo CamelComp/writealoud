@@ -3,6 +3,7 @@ import { en } from './en'
 import { fr } from './fr'
 import { GATE } from './gate'
 import { INVITE } from './invite'
+import { OVERVIEW } from './overview'
 import { pt } from './pt'
 import { STUDY } from './study'
 
@@ -24,6 +25,8 @@ describe('staff translations', () => {
     ['pt invite', INVITE.pt, INVITE.en],
     ['fr study', STUDY.fr, STUDY.en],
     ['pt study', STUDY.pt, STUDY.en],
+    ['fr overview', OVERVIEW.fr, OVERVIEW.en],
+    ['pt overview', OVERVIEW.pt, OVERVIEW.en],
   ])('%s has the same texts as English, none empty', (_, messages, english) => {
     expect(shape(messages).sort()).toEqual(shape(english).sort())
     expect(shape(messages).filter((leaf) => leaf.endsWith('empty'))).toEqual([])

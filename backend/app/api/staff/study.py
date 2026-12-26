@@ -123,6 +123,7 @@ class DocumentRowOut(BaseModel):
     speech_ms: int
     untimed: int
     levels: list[int]
+    slowest_edit_ms: int | None
     has_manual_edit: bool
 
 
@@ -156,6 +157,7 @@ async def list_documents(
                 speech_ms=d.speech_ms,
                 untimed=d.untimed,
                 levels=list(d.levels),
+                slowest_edit_ms=d.slowest_edit_ms,
                 has_manual_edit=d.has_manual_edit,
             )
             for d in found

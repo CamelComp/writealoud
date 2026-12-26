@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, Response
 
-from app.api.staff import access_log, study, team
+from app.api.staff import access_log, overview, study, team
 
 
 def _no_store(response: Response) -> None:
@@ -11,6 +11,7 @@ def _no_store(response: Response) -> None:
 
 
 router = APIRouter(prefix="/staff", dependencies=[Depends(_no_store)])
+router.include_router(overview.router)
 router.include_router(study.router)
 router.include_router(team.router)
 router.include_router(access_log.router)

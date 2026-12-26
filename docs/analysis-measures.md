@@ -73,3 +73,31 @@ go, and, uh, we, stay*. Came, 16 − 14 = 2: *went, stayed*. Kept share, 14 ÷ 2
   participant made that version again.
 - When the AI could not edit a recording, its text is the transcript, and counts as all kept.
 - On screen, a contraction of which only half changed is marked whole.
+
+## The overview
+
+Every number obeys the filters and leaves out documents in the trash and people on the team. Nothing here is a
+statistical test.
+
+| Number | How it is made |
+| --- | --- |
+| Participants, documents, recordings, minutes | Those with at least one recording in the filters. Recordings without a known duration are missing from the minutes, and the screen says how many. |
+| Use per day | Days begin in the reader's time zone, which the page names. From 120 days on, by week, starting on Monday. |
+| Use of each level | Recordings that **have a text** at the level now, and recordings **made** at it. The first counts versions made later too. |
+| Words kept | **By participant.** Kept ÷ words before, over all the recordings of one participant; then the median and the quartiles of the participants. |
+| Editing time | **By recording**, at the level it was recorded at: the median and the 95th percentile. Only the first edit, when the recording ended; not versions made later. |
+| How recordings ended | From the usage events (`docs/usage-events.md`), so recordings that were not saved count too. Guests and the time before the events are missing. |
+
+**By participant or by recording** give different answers. Example: Ana recorded 9 times and the AI kept half
+of her words; Ben recorded once and it kept them all. By recording the median is 50%; by participant it is 75%. Words
+kept describes how the AI treats people, so each person weighs the same. Editing time describes the service, so
+each recording does.
+
+**Small samples.** A median needs 3 values and the 95th percentile 20. Below that the screen shows the size of
+the sample and "Not enough data". These are the smallest numbers with any meaning, not a promise that
+the sample is large enough for a conclusion.
+
+The word counts of each text are kept in `text_measures` with the version of the calculation
+(`VERSION` in `text_compare.py`), and counted again when the text or the calculation changes. **Change `VERSION` with
+any change of the rules above.** The first time, a large study takes several requests; the screen says how many
+texts are missing.
