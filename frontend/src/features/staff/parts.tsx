@@ -62,12 +62,12 @@ export function Loading<T>({
 /** A table that scrolls sideways on its own when the page is narrow. */
 export function Table({ label, children }: { label: string; children: ReactNode }) {
   return (
-    // Focusable, so it can be scrolled with the keyboard.
+    // Focusable, so it can be scrolled with the keyboard; `relative` keeps its sr-only texts inside.
     <div
       tabIndex={0}
       role="region"
       aria-label={label}
-      className="overflow-x-auto rounded-xl border border-line bg-surface"
+      className="relative overflow-x-auto rounded-xl border border-line bg-surface"
     >
       <table className="w-full text-sm [&_tbody_tr]:border-t [&_tbody_tr]:border-line">
         {children}

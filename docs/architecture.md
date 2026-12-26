@@ -94,6 +94,7 @@ backend/app/
 │   ├── roles.py             # roles and what each may do (the only place that decides it)
 │   ├── profiles.py          # ProfileStore: a person's role
 │   ├── team.py              # TeamStore: members, roles, invitations (team_types.py)
+│   ├── study.py             # StudyStore: what the team reads about participants (study_types.py)
 │   ├── access_log.py        # who on the team did what (access_log_types.py)
 │   ├── document_types.py    # its dataclasses (shared with the repository)
 │   └── docx.py              # minimal .docx writer, standard library only
@@ -101,6 +102,7 @@ backend/app/
 │   ├── documents.py         # documents, segments, segment_texts
 │   ├── profiles.py          # roles
 │   ├── team.py              # invitations, role changes
+│   ├── study.py             # participants, their documents, the trash
 │   ├── access_log.py
 │   └── events.py            # (planned)
 └── services/
@@ -259,6 +261,28 @@ overlap. A failed save keeps the text on screen and is retried (2, 5, 15, then e
   (at startup and once a day). Undo and Clear are not covered: what they remove is erased on save.
 - Undo history lives in the page: after a reload the document is as it was saved, without Undo.
 - Export: copy and `.txt` in the browser; `.docx` from `POST /export/docx`, for guests too.
+
+### 2.7 The study: what the team reads
+
+`api/staff/study.py`, `domain/study.py` and `repositories/study.py`; on the site, the tabs
+Participants, Documents and Trash (`features/staff/study/`).
+
+- **What counts.** Recordings of people whose role is `participant` now, in documents that are not in
+  the trash. One SQL fragment, `RECORDINGS`, says it for every query, so the same filters give the
+  same numbers everywhere. Someone who joins the team leaves the study at once, and comes back if
+  removed.
+- **Filters**: participant (a code or part of it), period, and a level the document has a version at.
+  A document is in a period when something was recorded in it, and counts only show those recordings.
+  The site sends the period as instants, from whole days in the reader's time zone.
+- **Lists show titles, never text.** Reading a text is opening its document, which is read-only and
+  goes into the access log. Seeing a list is not logged.
+- A document's page shows each version whole, as it is now: what was said, each level (`segment_texts`)
+  and `documents.edited_text` when there is one. `segments.ai_text`, what the AI gave when the
+  recording ended, is shown apart when it is no longer the text at that level; the models and prompt
+  on the recording belong to it.
+- **Trash**, for administrators: participants' deleted documents, with their titles but no text, and the
+  days left. Recovering works even over the limit of documents per account, and is logged.
+- Lists come in pages of 50, sorted by the server.
 
 ## 3. Frontend
 
