@@ -1,4 +1,5 @@
-"""Gives a person a role. This is how the first administrator is made.
+"""Gives a person a role. This is how the first administrator is made, and
+the only way to make a developer or to change their role.
 
     uv run python scripts/set_role.py <Supabase user id> admin --name "Project lead"
 
@@ -70,7 +71,7 @@ async def set_role(
     try:
         await TeamStore(database).set_role_by_hand(user_id, role, name=name)
     except LastAdministrator:
-        print("This is the only administrator. Make another one first.", file=sys.stderr)
+        print("Nobody else can manage the team. Make another administrator first.", file=sys.stderr)
         return 1
     print("Done. It applies from their next request.")
     return 0

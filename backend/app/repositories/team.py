@@ -7,7 +7,7 @@ from uuid import UUID
 
 import asyncpg
 
-from app.domain.roles import STAFF_ROLES, Role
+from app.domain.roles import STAFF_ROLES, TEAM_MANAGERS, Role
 from app.domain.team_types import Invite, Member
 
 Connection = asyncpg.Connection
@@ -43,9 +43,9 @@ async def has_documents(conn: Connection, user_id: UUID) -> bool:
     )
 
 
-async def count_admins(conn: Connection) -> int:
+async def count_managers(conn: Connection) -> int:
     return await conn.fetchval(  # type: ignore[no-any-return]
-        "select count(*) from profiles where role = 'admin'"
+        "select count(*) from profiles where role = any($1::text[])", list(TEAM_MANAGERS)
     )
 
 

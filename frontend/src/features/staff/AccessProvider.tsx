@@ -54,7 +54,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     return {
       pending: !me && gaveUp !== who,
       role: me?.role ?? null,
-      staff: me?.role === 'researcher' || me?.role === 'admin',
+      staff: Boolean(me?.role) && me?.role !== 'participant',
       can: (permission) => permissions.includes(permission),
       refresh,
     }

@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react'
 // The caller's role and permissions, from GET /me (backend/app/domain/roles.py decides them). Only
 // to choose what to show: the server checks every request again.
 
-export type Role = 'participant' | 'researcher' | 'admin'
+export type Role = 'participant' | 'researcher' | 'admin' | 'developer'
 
 export type Permission =
   | 'choose_providers'

@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from app.api.access import CurrentAdmin, CurrentStaff, StaffMember, requires
 from app.core.auth import get_verifier
 from app.core.config import Settings
-from app.domain.roles import PERMISSIONS, STAFF_ROLES, Permission, Role
+from app.domain.roles import PERMISSIONS, STAFF_ROLES, TEAM_MANAGERS, Permission, Role
 from app.domain.team import TeamStore
 from app.main import create_app
 from scripts import set_role as script
@@ -31,9 +31,10 @@ def me(client: TestClient, token: str | None = None) -> dict[str, object]:
 
 def test_the_permission_table() -> None:
     assert set(PERMISSIONS) == set(get_args(Role))
-    assert STAFF_ROLES == ("researcher", "admin")
+    assert STAFF_ROLES == ("researcher", "admin", "developer")
+    assert TEAM_MANAGERS == ("admin", "developer")
     assert not PERMISSIONS["participant"]
-    assert PERMISSIONS["admin"] == set(get_args(Permission))
+    assert PERMISSIONS["admin"] == PERMISSIONS["developer"] == set(get_args(Permission))
     assert PERMISSIONS["admin"] - PERMISSIONS["researcher"] == {
         "view_costs",
         "manage_team",
@@ -48,13 +49,19 @@ def test_the_permission_table() -> None:
 def test_me_for_each_role(db_client: DBClient) -> None:
     set_role("rita", "researcher")
     set_role("alba", "admin")
+    set_role("dana", "developer")
     assert me(db_client) == {
         "signed_in": False,
         "accounts": True,
         "role": None,
         "permissions": [],
     }
-    for name, role in (("ana", "participant"), ("rita", "researcher"), ("alba", "admin")):
+    for name, role in (
+        ("ana", "participant"),
+        ("rita", "researcher"),
+        ("alba", "admin"),
+        ("dana", "developer"),
+    ):
         answer = me(db_client, name)
         assert (answer["signed_in"], answer["role"]) == (True, role)
         assert answer["permissions"] == sorted(PERMISSIONS[role])  # type: ignore[index]

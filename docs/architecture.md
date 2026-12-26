@@ -201,10 +201,14 @@ in: RLS has no policies, so **the backend is the only access-control layer**. An
 provider is another `TokenVerifier` and another client in `features/auth/`.
 
 **Roles.** There is one way in for everyone; the role in `profiles.role` makes the difference:
-`participant` (everyone who signs up), `researcher` and `admin`.
+`participant` (everyone who signs up), `researcher`, `admin` and `developer`.
 
 - **What a role may do** is one table, `domain/roles.py`. Routes and screens ask for a permission,
   never for a role. The split between researcher and administrator is a proposal to be validated.
+- **A developer** runs the site: they may do all an administrator may, and their texts are not study
+  data, but the services they use still count in Costs. Only `scripts/set_role.py` gives or takes away
+  the role. Invitations do not offer it, and the Team page shows it without a way to change it
+  (`PATCH` and `DELETE /staff/team/{id}` answer 409 `role_set_by_hand`).
 - **Every request reads the role from the database** (`api/access.py`: `CurrentStaff`,
   `CurrentAdmin`, `requires(permission)`), never from the browser, the token or its
   `user_metadata`, which people can edit. Losing a role takes effect on the next request.
@@ -228,13 +232,13 @@ provider is another `TokenVerifier` and another client in `features/auth/`.
   it out of the address and keeps it in `sessionStorage`, so it survives signing up and confirming the
   e-mail in the same tab. Accepting always asks first, because the person stops counting as a
   participant; someone who already has texts is warned that they leave the study's data.
-- **There is always an administrator.** Everything that changes a role takes the same advisory lock
-  and then counts, so two administrators cannot remove each other at the same time. Removing someone
+- **There is always someone who can manage the team**, an administrator or a developer. Everything that changes a role takes the same advisory lock
+  and then counts, so two of them cannot remove each other at the same time. Removing someone
   makes them a participant again, with their documents, and cancels the invitations they made.
 - **Access log.** `access_log` only accepts inserts (a trigger refuses the rest): who, what, about
   which participant or document, and when, never content. `repositories/access_log.append` runs in the
   transaction of the action itself: if it cannot be logged, it does not happen. Names are copied, so
-  an entry still reads the same after someone leaves. Only administrators see it.
+  an entry still reads the same after someone leaves. Only administrators and developers see it.
 - An administrator sees the ids of the team's own members, to change their roles. No answer has the id
   of a participant.
 
@@ -414,7 +418,7 @@ Generated types are committed; regenerate them whenever a REST model changes.
 Defined in `supabase/migrations/`. In short:
 
 - `profiles`: people with a document or a role; `id` = their Supabase user id, `role` =
-  `participant` | `researcher` | `admin`, `participant_code` = the random code the team sees.
+  `participant` | `researcher` | `admin` | `developer`, `participant_code` = the random code the team sees.
 - `documents`: one text, made of its segments. `levels` lists the levels the person has a version
   of; `level` is the one on screen at the last save; `revision` grows on every change; `deleted_at`
   puts it in the trash. `raw_transcript` and `ai_text` (at `level`) are the segments' texts joined,

@@ -189,6 +189,19 @@ def test_a_week_worked_out_by_hand(client: DBClient) -> None:
     assert found["rows"][1]["cost_usd"] == 1.75
 
 
+def test_what_a_developer_uses_counts(client: DBClient) -> None:
+    set_role("dana", "developer")
+    client.post("/edit", json={"text": "hi", "level": 3}, headers=bearer("dana"))
+    assert len(used(client, "llm")) == 1
+    now = datetime.now(UTC)
+    query = {
+        "since": (now - timedelta(days=1)).isoformat(),
+        "until": (now + timedelta(days=1)).isoformat(),
+    }
+    found = client.get("/staff/costs", params=query, headers=bearer("dana")).json()
+    assert sum(r["uses"] for r in found["rows"]) == 1
+
+
 def test_only_administrators_see_costs(client: DBClient) -> None:
     set_role("rita", "researcher")
     query = "?since=2026-11-02T00:00:00Z&until=2026-11-09T00:00:00Z"

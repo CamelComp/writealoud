@@ -6,11 +6,14 @@ Routes and screens ask for a permission, never for a role: moving a permission f
 another is a change to `PERMISSIONS` alone.
 
 The split between researcher and administrator is a proposal the research team has yet to confirm.
+
+A developer runs the site: they may do all an administrator may, but do not administer the study.
+Only `scripts/set_role.py` gives or takes away that role.
 """
 
 from typing import Literal
 
-Role = Literal["participant", "researcher", "admin"]
+Role = Literal["participant", "researcher", "admin", "developer"]
 
 Permission = Literal[
     "choose_providers",  # pick the speech recognition and text editing services
@@ -34,10 +37,14 @@ PERMISSIONS: dict[Role, frozenset[Permission]] = {
     "participant": frozenset(),
     "researcher": _RESEARCHER,
     "admin": _RESEARCHER | _ADMIN_ONLY,
+    "developer": _RESEARCHER | _ADMIN_ONLY,
 }
 
 STAFF_ROLES: tuple[Role, ...] = tuple(role for role, may in PERMISSIONS.items() if may)
 """The research team. Their own documents are not study data."""
+
+TEAM_MANAGERS: tuple[Role, ...] = tuple(r for r, may in PERMISSIONS.items() if "manage_team" in may)
+"""There is always at least one person with one of these."""
 
 GUEST: frozenset[Permission] = frozenset()
 

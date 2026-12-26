@@ -1,6 +1,7 @@
 """The research team: invitations, roles, the last administrator, and the access log."""
 
 import asyncio
+from functools import partial
 from typing import Any
 
 import asyncpg
@@ -243,6 +244,50 @@ def test_the_script_cannot_remove_the_last_administrator(client: DBClient) -> No
     client.portal.call(by_hand, "rita", "researcher")
     [entry] = ask(client, "alba", "GET", "/staff/access-log").json()["entries"]
     assert (entry["action"], entry["by_hand"], entry["actor_name"]) == ("role_changed", True, None)
+
+
+# --- developers ---------------------------------------------------------------------------
+
+
+def by_hand(client: DBClient, who: str, role: Any) -> None:
+    store = TeamStore(client.app.state.database)  # type: ignore[attr-defined]
+    assert client.portal is not None
+    client.portal.call(partial(store.set_role_by_hand, user_id(who), role, name=None))
+
+
+def test_the_only_administrator_can_become_a_developer(client: DBClient) -> None:
+    secret = invite(client)["secret"]
+    by_hand(client, "alba", "developer")
+    assert role(client, "alba") == "developer"
+    assert [(m["name"], m["role"], m["you"]) for m in team(client)["members"]] == [
+        ("Project lead", "developer", True)
+    ]
+    assert accept(client, "rita", secret) == (200, "researcher")  # they still manage the team
+    with pytest.raises(LastAdministrator):
+        by_hand(client, "alba", "participant")
+    # With a developer there, the last administrator may go.
+    set_role("rita", "admin")
+    assert ask(client, "rita", "DELETE", f"/staff/team/{user_id('rita')}").status_code == 204
+
+
+def test_a_developer_is_only_made_and_changed_by_hand(client: DBClient) -> None:
+    set_role("dana", "developer")
+    accept(client, "rita", invite(client)["secret"])
+    body = {"role": "developer", "name": "Me"}
+    assert ask(client, "alba", "POST", "/staff/team/invites", body).status_code == 422
+    path = f"/staff/team/{user_id('rita')}"
+    assert ask(client, "alba", "PATCH", path, {"role": "developer"}).status_code == 422
+
+    path = f"/staff/team/{user_id('dana')}"
+    for who in ("alba", "dana"):
+        for response in (
+            ask(client, who, "PATCH", path, {"role": "admin"}),
+            ask(client, who, "DELETE", path),
+        ):
+            assert (response.status_code, response.json()) == (409, {"detail": "role_set_by_hand"})
+    assert role(client, "dana") == "developer"
+    by_hand(client, "dana", "participant")
+    assert role(client, "dana") == "participant"
 
 
 # --- the access log -----------------------------------------------------------------------

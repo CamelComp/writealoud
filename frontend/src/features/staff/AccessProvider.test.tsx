@@ -51,6 +51,16 @@ describe('AccessProvider', () => {
     expect(init?.headers).toEqual({ Authorization: 'Bearer token-alba' })
   })
 
+  it('counts a developer as the team, and a role it does not know yet too', async () => {
+    for (const role of ['developer', 'made-up'] as Me['role'][]) {
+      auth = as(String(role))
+      answers({ ...ADMIN, role })
+      const { result } = access()
+      await waitFor(() => expect(result.current.role).toBe(role))
+      expect(result.current.staff).toBe(true)
+    }
+  })
+
   it('stays a participant when the server fails, and tries again', async () => {
     vi.useFakeTimers()
     auth = as('alba')

@@ -43,6 +43,7 @@ test('a guest gets the same message', async ({ page }) => {
 for (const [role, name, adminOnly] of [
   ['researcher', 'Researcher', 4],
   ['admin', 'Administrator', 0],
+  ['developer', 'Developer', 0],
 ] as const)
   test(`a ${role} opens the area and chooses the services`, async ({ page }) => {
     await enterAs(page, role)

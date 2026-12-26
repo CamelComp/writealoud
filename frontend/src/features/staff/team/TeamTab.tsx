@@ -122,13 +122,25 @@ function MemberRow({
     if (asking) cancelButton.current?.focus()
   }, [asking])
   const name = member.name ?? t.noName
+  const nameCell = (
+    <td className={TD}>
+      {name}
+      {member.you && <span className="text-ink-3"> {t.you}</span>}
+    </td>
+  )
+
+  if (member.role === 'developer')
+    return (
+      <tr>
+        {nameCell}
+        <td className={TD}>{roles.developer}</td>
+        <td className={TD} />
+      </tr>
+    )
 
   return (
     <tr>
-      <td className={TD}>
-        {name}
-        {member.you && <span className="text-ink-3"> {t.you}</span>}
-      </td>
+      {nameCell}
       <td className={TD}>
         <select
           aria-label={t.roleOf(name)}

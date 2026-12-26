@@ -8,6 +8,7 @@ from uuid import UUID
 from app.domain.roles import Role
 
 StaffRole = Literal["researcher", "admin"]
+"""The roles given on the site. `developer` is only given by scripts/set_role.py."""
 
 InviteProblem = Literal["invite_unknown", "invite_used", "invite_expired", "invite_cancelled"]
 
@@ -51,6 +52,10 @@ class MemberNotFound(Exception):
 
 class LastAdministrator(Exception):
     """Someone always has to be able to manage the team."""
+
+
+class RoleSetByHand(Exception):
+    """A developer's role changes only with scripts/set_role.py."""
 
 
 class NotAllowed(Exception):

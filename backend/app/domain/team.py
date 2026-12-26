@@ -4,9 +4,11 @@
   link's secret is returned once and only its hash is kept.
 - Whoever accepts gets the role and stops counting as a participant. Leaving the team makes them a
   participant again, with their documents.
-- There is always an administrator: the last one cannot leave or be demoted. Every change of role
-  waits for the same lock, so two at once are checked one after the other.
-- Whoever stops being an administrator takes their open invitations with them, so nobody can come
+- There is always someone who can manage the team, an administrator or a developer: the last one
+  cannot leave or be demoted. Every change of role waits for the same lock, so two at once are
+  checked one after the other.
+- The role of a developer is given and taken away only by scripts/set_role.py.
+- Whoever can no longer manage the team takes their open invitations with them, so nobody can come
   back in through a link they kept.
 """
 
@@ -17,7 +19,7 @@ from uuid import UUID
 
 from app.core.db import Database
 from app.domain.access_log_types import Entry
-from app.domain.roles import STAFF_ROLES, Role, may
+from app.domain.roles import STAFF_ROLES, TEAM_MANAGERS, Role, may
 from app.domain.team_types import (
     AlreadyOnTeam,
     Invite,
@@ -26,6 +28,7 @@ from app.domain.team_types import (
     Member,
     MemberNotFound,
     NotAllowed,
+    RoleSetByHand,
     StaffRole,
 )
 from app.repositories import access_log
@@ -40,6 +43,7 @@ __all__ = [
     "Member",
     "MemberNotFound",
     "NotAllowed",
+    "RoleSetByHand",
     "StaffRole",
     "TeamStore",
 ]
@@ -148,11 +152,15 @@ class TeamStore:
     # --- roles ----------------------------------------------------------------------------
 
     async def change_role(self, actor: UUID, member_id: UUID, role: Role) -> None:
-        """`participant` = leaves the team. Raises MemberNotFound, LastAdministrator."""
+        """`participant` = leaves the team. Raises MemberNotFound, RoleSetByHand,
+        LastAdministrator."""
         async with self._db.connection() as conn, conn.transaction():
             await self._lock(conn, actor)
-            if await role_of(conn, member_id) not in STAFF_ROLES:
+            before = await role_of(conn, member_id)
+            if before not in STAFF_ROLES:
                 raise MemberNotFound
+            if before == "developer":
+                raise RoleSetByHand
             await self._set_role(conn, actor, member_id, role, name=None)
 
     async def set_role_by_hand(self, user_id: UUID, role: Role, *, name: str | None) -> None:
@@ -166,8 +174,8 @@ class TeamStore:
         self, conn: repo.Connection, actor: UUID | None, person: UUID, role: Role, name: str | None
     ) -> None:
         before = await role_of(conn, person) or "participant"
-        if before == "admin" and role != "admin":
-            if await repo.count_admins(conn) <= 1:
+        if before in TEAM_MANAGERS and role not in TEAM_MANAGERS:
+            if await repo.count_managers(conn) <= 1:
                 raise LastAdministrator
             await repo.cancel_invites_of(conn, person)
         await repo.set_role(conn, person, role, name=name)

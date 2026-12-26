@@ -54,13 +54,15 @@ export async function signIn(page: Page) {
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
 
-export type Role = 'participant' | 'researcher' | 'admin'
+export type Role = 'participant' | 'researcher' | 'admin' | 'developer'
 
 const RESEARCHER = ['choose_providers', 'view_participants', 'export_data', 'manage_groups']
+const ADMIN = [...RESEARCHER, 'view_costs', 'manage_team', 'view_access_log', 'recover_documents']
 const PERMISSIONS: Record<Role, string[]> = {
   participant: [],
   researcher: RESEARCHER,
-  admin: [...RESEARCHER, 'view_costs', 'manage_team', 'view_access_log', 'recover_documents'],
+  admin: ADMIN,
+  developer: ADMIN,
 }
 
 export const CORS = {
