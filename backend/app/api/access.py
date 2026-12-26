@@ -83,7 +83,7 @@ def requires(permission: Permission) -> Callable[[StaffMember], Awaitable[StaffM
     return allowed
 
 
-# Whoever manages the team is an administrator.
+# Whoever manages the team: an administrator or a developer.
 CurrentAdmin = Annotated[StaffMember, Depends(requires("manage_team"))]
 
 

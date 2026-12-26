@@ -43,8 +43,9 @@ To stop saving, remove `DATABASE_URL`; the data stays in the database.
 ### Roles and the first administrator
 
 Everyone who signs up is a participant. The research team has two more roles, `researcher` and
-`admin`; what each may do is in one table, `backend/app/domain/roles.py`. The backend reads the role
-from `profiles.role` on every request, so a change applies at once.
+`admin`, and whoever runs the site has `developer`; what each may do is in one table,
+`backend/app/domain/roles.py`. The backend reads the role from `profiles.role` on every request, so a
+change applies at once.
 
 The first administrator is made by hand, once:
 
@@ -60,8 +61,15 @@ The first administrator is made by hand, once:
    creates the profile if the person has none yet. `--name` is what the team sees. The change goes
    into the access log as made on the command line.
 
-From then on, an administrator invites the others in *Research → Team*. The site never leaves the team
-without an administrator, and neither does the script.
+From then on, an administrator invites the others in *Research → Team*. Neither the site nor the
+script leaves the team without someone who can manage it, an administrator or a developer.
+
+A developer may do all an administrator may, and their texts stay out of the study's data. Only the
+script gives that role, changes it or takes it away:
+
+```bash
+uv run python scripts/set_role.py <user id> developer --name "Developer"
+```
 
 The same in the SQL editor, which checks and logs nothing:
 

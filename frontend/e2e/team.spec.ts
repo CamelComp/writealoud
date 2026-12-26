@@ -96,6 +96,20 @@ test('roles change only after confirming, and the last administrator stays', asy
   await expect(page.getByRole('alert')).toContainText('only administrator')
 })
 
+test('a developer is shown, with no way to change or give that role', async ({ page }) => {
+  const developer = { ...OTHER, name: 'Somebody', role: 'developer' }
+  await serve(page, { 'GET /staff/team': { members: [ME, developer], invites: [] } })
+  await enterAs(page, 'admin')
+  await openTab(page, 'Team')
+
+  const row = page.getByRole('row', { name: /Somebody/ })
+  await expect(row.getByRole('cell', { name: 'Developer' })).toBeVisible()
+  await expect(row.getByRole('combobox')).toHaveCount(0)
+  await expect(row.getByRole('button')).toHaveCount(0)
+  await expect(page.getByRole('option', { name: 'Administrator' })).toHaveCount(2)
+  await expect(page.getByRole('option', { name: 'Developer' })).toHaveCount(0)
+})
+
 test('the access log is filtered and paged', async ({ page }) => {
   const entry = (id: number, action: string, more: object = {}) => ({
     id,

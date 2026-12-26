@@ -5,12 +5,13 @@ import type { Role } from '../access'
 // The team, its invitations and the access log. Types mirror backend/app/api/staff/ and invites.py.
 
 type Token = Auth['accessToken']
-export type StaffRole = Exclude<Role, 'participant'>
+/** The roles given on the site. A developer's is given and changed only on the command line. */
+export type StaffRole = Exclude<Role, 'participant' | 'developer'>
 
 export interface Member {
   id: string
   name: string | null
-  role: StaffRole
+  role: StaffRole | 'developer'
   you: boolean
 }
 

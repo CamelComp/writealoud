@@ -17,6 +17,7 @@ from app.domain.team import (
     LastAdministrator,
     MemberNotFound,
     NotAllowed,
+    RoleSetByHand,
     StaffRole,
     TeamStore,
 )
@@ -94,13 +95,15 @@ def _refused(exc: Exception) -> HTTPException:
             return HTTPException(status.HTTP_403_FORBIDDEN, "forbidden")
         case LastAdministrator():
             return HTTPException(status.HTTP_409_CONFLICT, "last_admin")
+        case RoleSetByHand():
+            return HTTPException(status.HTTP_409_CONFLICT, "role_set_by_hand")
         case InviteRefused(problem="invite_used"):
             return HTTPException(status.HTTP_409_CONFLICT, "invite_used")
         case _:
             return HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
 
 
-REFUSALS = (NotAllowed, LastAdministrator, InviteRefused, MemberNotFound)
+REFUSALS = (NotAllowed, LastAdministrator, RoleSetByHand, InviteRefused, MemberNotFound)
 
 
 @router.get("")
