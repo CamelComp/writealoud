@@ -21,7 +21,12 @@ const INVITE = {
   expired: false,
 }
 const SECRET = 'an-invented_secret'
-const OFFER = { name: 'Research assistant 2', role: 'researcher', expires_at: INVITE.expires_at }
+const OFFER = {
+  name: 'Research assistant 2',
+  role: 'researcher',
+  expires_at: INVITE.expires_at,
+  has_documents: false,
+}
 
 const openTab = async (page: Page, name: string) => {
   await page.getByRole('link', { name: 'Research', exact: true }).click()
@@ -153,7 +158,8 @@ test('an invitation waits while the person signs in, and asks before accepting',
   await page.getByLabel('Password').fill('correct horse')
   await page.getByRole('button', { name: 'Sign in' }).click()
 
-  await expect(page.getByText('You stop counting as a participant')).toBeVisible()
+  await expect(page.getByText('This account will be for the research team')).toBeVisible()
+  await expect(page.getByText('You stop counting as a participant')).toHaveCount(0)
   expect(asked.map(({ route }) => route)).not.toContain('POST /invites/accept')
   await page.getByRole('button', { name: 'Accept and join' }).click()
   await expect(page.getByRole('heading', { name: 'Research', exact: true })).toBeVisible()
@@ -163,7 +169,8 @@ test('an invitation waits while the person signs in, and asks before accepting',
 test('a used invitation says so, and Not now leaves everything as it was', async ({ page }) => {
   let used = true
   const asked = await serve(page, {
-    'POST /invites/check': () => (used ? { status: 409, json: { detail: 'invite_used' } } : OFFER),
+    'POST /invites/check': () =>
+      used ? { status: 409, json: { detail: 'invite_used' } } : { ...OFFER, has_documents: true },
   })
   await enterAs(page, 'participant')
   await page.goto(`/#/invite/${SECRET}`)
@@ -172,6 +179,8 @@ test('a used invitation says so, and Not now leaves everything as it was', async
   used = false
   await page.getByRole('button', { name: 'Go to Write' }).click()
   await page.goto('/#/invite/another-one')
+  // They have texts, which would leave the study.
+  await expect(page.getByText('You stop counting as a participant')).toBeVisible()
   await page.getByRole('button', { name: 'Not now' }).click()
   await expect(page.getByRole('button', { name: 'Start dictating' })).toBeVisible()
   expect(asked.map(({ route }) => route)).not.toContain('POST /invites/accept')

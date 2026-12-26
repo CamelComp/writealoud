@@ -54,10 +54,11 @@ class Participant:
 
 @dataclass(frozen=True, slots=True)
 class StudyDocument:
-    """A document as listed: nothing the participant wrote, the title included."""
+    """A document as listed: its title, but nothing of its text."""
 
     id: UUID
     participant_code: str
+    title: str
     created_at: datetime
     last_recording_at: datetime
     recordings: int
@@ -113,6 +114,7 @@ class OpenedDocument:
 class DeletedDocument:
     id: UUID
     participant_code: str
+    title: str
     created_at: datetime
     deleted_at: datetime
     erased_at: datetime

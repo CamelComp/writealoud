@@ -30,7 +30,7 @@ from app.domain.study_types import (
 RECORDINGS = """
   recordings as (
     select s.id, s.document_id, s.created_at, s.level, s.speech_duration_ms, s.llm_latency_ms,
-           d.user_id, d.levels, d.created_at as document_created_at,
+           d.user_id, d.title, d.levels, d.created_at as document_created_at,
            d.edited_text is not null as has_manual_edit, p.participant_code,
            g.id as group_id, g.name as group_name
     from segments s
@@ -163,13 +163,15 @@ async def documents(
         f"""
         with {RECORDINGS},
         matching as (
-          select document_id, participant_code, document_created_at, levels, has_manual_edit,
+          select document_id, participant_code, title, document_created_at, levels,
+                 has_manual_edit,
                  max(created_at) as last_at, count(*) as recordings,
                  coalesce(sum(speech_duration_ms), 0)::bigint as speech_ms,
                  count(*) filter (where speech_duration_ms is null) as untimed,
                  max(llm_latency_ms) as slowest
           from recordings
-          group by document_id, participant_code, document_created_at, levels, has_manual_edit
+          group by document_id, participant_code, title, document_created_at, levels,
+                   has_manual_edit
         )
         select m.*, (select count(*) from matching) as total
         from matching m
@@ -184,6 +186,7 @@ async def documents(
         StudyDocument(
             id=r["document_id"],
             participant_code=r["participant_code"],
+            title=r["title"],
             created_at=r["document_created_at"],
             last_recording_at=r["last_at"],
             recordings=r["recordings"],
@@ -265,7 +268,7 @@ async def trash(
     rows = await conn.fetch(
         """
         with deleted as (
-          select d.id, p.participant_code, d.created_at, d.deleted_at,
+          select d.id, p.participant_code, d.title, d.created_at, d.deleted_at,
                  (count(s.id))::int as recordings,
                  coalesce(sum(s.speech_duration_ms), 0)::bigint as speech_ms
           from documents d
@@ -287,6 +290,7 @@ async def trash(
         DeletedDocument(
             id=r["id"],
             participant_code=r["participant_code"],
+            title=r["title"],
             created_at=r["created_at"],
             deleted_at=r["deleted_at"],
             erased_at=r["erased_at"],
