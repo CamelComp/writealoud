@@ -23,6 +23,9 @@ export function useFormat() {
           minimumFractionDigits: digits,
           maximumFractionDigits: digits,
         }),
+      /** A share from 0 to 1. */
+      percent: (value: number) =>
+        value.toLocaleString(language, { style: 'percent', maximumFractionDigits: 0 }),
     }
   }, [language])
 }

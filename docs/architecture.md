@@ -95,6 +95,7 @@ backend/app/
 │   ├── roles.py             # roles and what each may do (the only place that decides it)
 │   ├── profiles.py          # ProfileStore: a person's role
 │   ├── team.py              # TeamStore: members, roles, invitations (team_types.py)
+│   ├── text_compare.py      # what changed between two texts (docs/analysis-measures.md)
 │   ├── study.py             # StudyStore: what the team reads about participants (study_types.py)
 │   ├── events.py            # the catalog of usage events, and writing them (docs/usage-events.md)
 │   ├── access_log.py        # who on the team did what (access_log_types.py)
@@ -282,6 +283,9 @@ Participants, Documents and Trash (`features/staff/study/`).
   and `documents.edited_text` when there is one. `segments.ai_text`, what the AI gave when the
   recording ended, is shown apart when it is no longer the text at that level; the models and prompt
   on the recording belong to it.
+- **What changed** between two versions is counted by `domain/text_compare.py`, a pure module, word by
+  word; `docs/analysis-measures.md` defines each number. It runs in a thread, so a long text does not
+  hold the server.
 - **Trash**, for administrators: participants' deleted documents, with their titles but no text, and the
   days left. Recovering works even over the limit of documents per account, and is logged.
 - Lists come in pages of 50, sorted by the server.

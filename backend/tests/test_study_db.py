@@ -232,3 +232,67 @@ def test_pages_at_the_size_of_the_study(client: DBClient) -> None:
     assert len(set(seen)) == 200
     last = get(client, "/documents", page=40)
     assert (last["total"], len(last["documents"])) == (2000, 50)
+
+
+def test_what_the_ai_changed(client: DBClient) -> None:
+    opened = document("ana")
+    recording(opened, "um we we go home", {1: "We go home.", 2: "We went home."})
+    recording(opened, "it is late", {1: "It's late."})
+    changes = {c["version"]: c for c in get(client, f"/documents/{opened}")["changes"]}
+    assert changes["1"] == {
+        "version": "1",
+        "recordings": 2,
+        "words_before": 8,
+        "words_after": 6,
+        "kept": 6,
+        "removed": 2,
+        "added": 0,
+        "kept_share": 0.75,
+        "sentences_after": 2,
+        "words_per_sentence": 3.0,
+        "hesitations_before": 1,
+        "hesitations_removed": 1,
+    }
+    # Only the first recording has a Medium version.
+    assert (changes["2"]["recordings"], changes["2"]["words_before"]) == (1, 5)
+
+    path = f"/documents/{opened}/comparison"
+    found = get(client, path, before="1", after="2")
+    assert found["measures"]["kept"] == 2
+    assert found["parts"] == [
+        {
+            "recording": 1,
+            "runs": [
+                {"kind": "same", "text": "We "},
+                {"kind": "out", "text": "go "},
+                {"kind": "in", "text": "went "},
+                {"kind": "same", "text": "home."},
+            ],
+        }
+    ]
+    sql("update documents set edited_text = 'We went home. It is late!'")
+    whole = get(client, path, before="1", after="edited")
+    assert [p["recording"] for p in whole["parts"]] == [None]
+    assert whole["measures"]["kept"] == 5
+
+    params = {"before": "said", "after": "3"}
+    missing = client.get(f"/staff{path}", params=params, headers=bearer("rita"))
+    assert missing.status_code == 404
+
+
+def test_comparing_is_logged_like_opening(client: DBClient) -> None:
+    opened = document("ana")
+    recording(opened)
+
+    def compare(who: str) -> None:
+        get(client, f"/documents/{opened}/comparison", who, before="said", after="1")
+
+    def logged() -> int:
+        return len(rows("select 1 from access_log where action = 'document_opened'"))
+
+    compare("rita")
+    assert logged() == 1
+    compare("rita")  # a moment later: the same visit
+    assert logged() == 1
+    compare("alba")
+    assert logged() == 2

@@ -8,6 +8,7 @@ import { useStudyT } from '../messages/study'
 import { Loading, Table, TimeZoneNote } from '../parts'
 import { LINK, PANEL, TD, TH } from '../ui'
 import { useLoad } from '../useLoad'
+import { Changes, Comparison } from './Changes'
 import { useVersionNames } from './versionNames'
 import { openDocument, type Recording, type StudyDocument, type Version } from './api'
 
@@ -29,6 +30,8 @@ export function DocumentPage({ id, address }: { id: string; address: StaffAddres
           <div className="flex flex-col gap-8">
             <About document={document} />
             <Versions document={document} />
+            <Changes document={document} />
+            <Comparison document={document} />
             <Recordings recordings={document.recordings} />
             <FirstAnswers recordings={document.recordings} />
           </div>

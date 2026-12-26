@@ -1,7 +1,8 @@
 """Participants, their documents and the trash. Participants appear only by code."""
 
+import asyncio
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -16,8 +17,10 @@ from app.domain.study import (
     Page,
     ParticipantSort,
     StudyStore,
+    changes_of,
     versions_of,
 )
+from app.domain.text_compare import Measures
 
 router = APIRouter(tags=["staff"])
 
@@ -197,6 +200,43 @@ class RecordingOut(BaseModel):
     """The text now at the same level."""
 
 
+class MeasuresOut(BaseModel):
+    """docs/analysis-measures.md defines each one."""
+
+    words_before: int
+    words_after: int
+    kept: int
+    removed: int
+    added: int
+    kept_share: float | None
+    sentences_after: int
+    words_per_sentence: float | None
+    hesitations_before: int
+    hesitations_removed: int
+
+    @classmethod
+    def of(cls, m: Measures) -> "MeasuresOut":
+        return cls(
+            words_before=m.words_before,
+            words_after=m.words_after,
+            kept=m.kept,
+            removed=m.removed,
+            added=m.added,
+            kept_share=m.kept_share,
+            sentences_after=m.sentences_after,
+            words_per_sentence=m.words_per_sentence,
+            hesitations_before=m.hesitations_before,
+            hesitations_removed=m.hesitations_removed,
+        )
+
+
+class ChangeOut(MeasuresOut):
+    version: str
+    """Compared with what was said."""
+    recordings: int
+    """How many recordings have this version: the others are not counted."""
+
+
 class DocumentOut(BaseModel):
     id: UUID
     participant_code: str
@@ -206,6 +246,7 @@ class DocumentOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     versions: list[VersionOut]
+    changes: list[ChangeOut]
     recordings: list[RecordingOut]
 
 
@@ -216,6 +257,7 @@ async def open_document(member: Reader, study: Study, document_id: UUID) -> Docu
         d = await study.open_document(member.id, document_id)
     except NotInStudy as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found") from exc
+    changes = await asyncio.to_thread(changes_of, d)
     return DocumentOut(
         id=d.id,
         participant_code=d.participant_code,
@@ -225,6 +267,14 @@ async def open_document(member: Reader, study: Study, document_id: UUID) -> Docu
         created_at=d.created_at,
         updated_at=d.updated_at,
         versions=[VersionOut(id=v, text=text, recordings=n) for v, text, n in versions_of(d)],
+        changes=[
+            ChangeOut(
+                version=version,
+                recordings=len(d.recordings) if version == "edited" else len(found.parts),
+                **MeasuresOut.of(found.measures).model_dump(),
+            )
+            for version, found in changes
+        ],
         recordings=[
             RecordingOut(
                 id=r.id,
@@ -248,6 +298,46 @@ async def open_document(member: Reader, study: Study, document_id: UUID) -> Docu
                 ],
             )
             for r in d.recordings
+        ],
+    )
+
+
+VersionId = Literal["said", "1", "2", "3", "edited"]
+
+
+class RunOut(BaseModel):
+    kind: Literal["same", "out", "in"]
+    text: str
+
+
+class PartOut(BaseModel):
+    recording: int | None
+    """Its number from 1; null when the whole text is compared at once."""
+    runs: list[RunOut]
+
+
+class ComparisonOut(BaseModel):
+    measures: MeasuresOut
+    parts: list[PartOut]
+
+
+@router.get("/documents/{document_id}/comparison")
+async def compare_document(
+    member: Reader, study: Study, document_id: UUID, before: VersionId, after: VersionId
+) -> ComparisonOut:
+    """Two versions of a document, word by word: what stayed, what left and what came."""
+    try:
+        found = await study.compare(member.id, document_id, before, after)
+    except NotInStudy as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found") from exc
+    return ComparisonOut(
+        measures=MeasuresOut.of(found.measures),
+        parts=[
+            PartOut(
+                recording=number,
+                runs=[RunOut(kind=kind, text=text) for kind, text in part.runs],
+            )
+            for number, part in found.parts
         ],
     )
 

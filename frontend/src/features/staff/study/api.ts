@@ -110,8 +110,42 @@ export interface StudyDocument {
   created_at: string
   updated_at: string
   versions: Version[]
+  /** Each version against what was said. */
+  changes: Change[]
   recordings: Recording[]
 }
+
+/** Defined in docs/analysis-measures.md. */
+export interface Measures {
+  words_before: number
+  words_after: number
+  kept: number
+  removed: number
+  added: number
+  kept_share: number | null
+  sentences_after: number
+  words_per_sentence: number | null
+  hesitations_before: number
+  hesitations_removed: number
+}
+
+export interface Change extends Measures {
+  version: VersionId
+  /** How many recordings have this version. */
+  recordings: number
+}
+
+export interface Run {
+  kind: 'same' | 'out' | 'in'
+  text: string
+}
+
+export const compareVersions = (token: Token, id: string, before: VersionId, after: VersionId) =>
+  request<{ measures: Measures; parts: { recording: number | null; runs: Run[] }[] }>(
+    token,
+    'GET',
+    `/staff/documents/${encodeURIComponent(id)}/comparison?before=${before}&after=${after}`,
+  )
 
 /** Writes to the access log. */
 export const openDocument = (token: Token, id: string) =>
