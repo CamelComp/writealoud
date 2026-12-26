@@ -41,6 +41,14 @@ class Document:
 
 
 @dataclass(frozen=True, slots=True)
+class MadeBy:
+    """The model and prompt that made a text."""
+
+    model: str
+    prompt_version: str
+
+
+@dataclass(frozen=True, slots=True)
 class SegmentContent:
     """A segment as the writing screen sends it."""
 
@@ -49,6 +57,8 @@ class SegmentContent:
     level: Level
     incomplete: bool
     texts: Mapping[Level, str]
+    made_by: Mapping[Level, MadeBy] = field(default_factory=dict)
+    """What made each text, when the browser knows. It is believed as it comes."""
 
 
 @dataclass(frozen=True, slots=True)

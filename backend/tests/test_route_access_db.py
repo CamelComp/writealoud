@@ -41,6 +41,7 @@ SIGNED_IN = {
     ("PATCH", "/documents/{document_id}"),
     ("DELETE", "/documents/{document_id}"),
     ("PUT", "/documents/{document_id}/content"),
+    ("POST", "/events"),
     ("POST", "/invites/check"),
     ("POST", "/invites/accept"),
 }

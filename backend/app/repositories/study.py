@@ -187,13 +187,15 @@ async def document(conn: asyncpg.Connection, document_id: UUID) -> OpenedDocumen
     recordings = await conn.fetch(
         """
         select s.*, coalesce(
-                 (select jsonb_object_agg(t.level::text, t.text)
+                 (select jsonb_object_agg(t.level::text,
+                                          jsonb_build_array(t.text, t.llm_model, t.prompt_version))
                   from segment_texts t where t.segment_id = s.id),
-                 '{}'::jsonb)::text as texts
+                 '{}'::jsonb)::text as versions
         from segments s where s.document_id = $1 order by s.position
         """,
         document_id,
     )
+    versions = [json.loads(r["versions"]) for r in recordings]
     return OpenedDocument(
         id=row["id"],
         participant_code=row["participant_code"],
@@ -215,7 +217,8 @@ async def document(conn: asyncpg.Connection, document_id: UUID) -> OpenedDocumen
                 incomplete=r["incomplete"],
                 raw_transcript=r["raw_transcript"],
                 ai_text=r["ai_text"],
-                texts={int(k): v for k, v in json.loads(r["texts"]).items()},
+                texts={int(level): text for level, (text, _, _) in v.items()},
+                made_by={int(lv): (m, p) for lv, (_, m, p) in v.items() if m and p},
                 asr_model=r["asr_model"],
                 llm_model=r["llm_model"],
                 prompt_version=r["prompt_version"],
@@ -223,7 +226,7 @@ async def document(conn: asyncpg.Connection, document_id: UUID) -> OpenedDocumen
                 asr_latency_ms=r["asr_latency_ms"],
                 llm_latency_ms=r["llm_latency_ms"],
             )
-            for r in recordings
+            for r, v in zip(recordings, versions, strict=True)
         ],
     )
 

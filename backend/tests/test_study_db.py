@@ -149,12 +149,16 @@ def test_opening_a_document_shows_every_version_and_is_logged(client: DBClient) 
     assert second["ai_text"] == second["current_text"] == "Bye now."
     assert (first["llm_model"], first["prompt_version"]) == ("fake", "level-1.v1")
     assert (first["speech_ms"], first["llm_latency_ms"]) == (60_000, 900)
+    assert first["versions"][0] == {"level": 1, "model": None, "prompt_version": None}
+    sql("update segment_texts set llm_model = 'm', prompt_version = 'p' where level = 3")
+    made = get(client, f"/documents/{opened}")["recordings"][0]["versions"]
+    assert made[1] == {"level": 3, "model": "m", "prompt_version": "p"}
 
     sql("update documents set edited_text = 'By hand'")
     assert get(client, f"/documents/{opened}")["versions"][-1]["id"] == "edited"
 
     log = rows("select action, actor_id, participant_code, document_id, details from access_log")
-    assert len(log) == 2
+    assert len(log) == 3
     assert log[0]["action"] == "document_opened"
     assert log[0]["actor_id"] == user_id("rita")
     assert log[0]["participant_code"] == code_of("ana")
@@ -162,7 +166,7 @@ def test_opening_a_document_shows_every_version_and_is_logged(client: DBClient) 
     assert "Trip" not in str(log)
 
     assert client.get(f"/staff/documents/{uuid4()}", headers=bearer("rita")).status_code == 404
-    assert len(rows("select 1 from access_log")) == 2
+    assert len(rows("select 1 from access_log")) == 3
 
 
 def test_the_trash_is_for_administrators(client: DBClient) -> None:

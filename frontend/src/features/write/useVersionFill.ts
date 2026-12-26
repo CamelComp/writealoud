@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { API_URL } from '../../lib/config'
 import { useAuth } from '../auth/useAuth'
 import type { Level } from '../dictation/protocol'
-import type { Segment } from './useDocumentDraft'
+import type { MadeBy, Segment } from './useDocumentDraft'
 
 // Fills every missing (segment, level) text of the draft with POST /edit: a version the person
 // just asked for, or a new recording reaching the other versions. Each recording is edited on its
@@ -19,7 +19,7 @@ export function useVersionFill({
   levels: Level[]
   /** LLM provider id chosen on the test screen; null = the server's default. */
   llm: string | null
-  onText: (id: string, level: Level, text: string) => void
+  onText: (id: string, level: Level, text: string, madeBy?: MadeBy) => void
 }) {
   const { accessToken, sessionEnded } = useAuth()
   const inFlight = useRef(new Set<string>())
@@ -35,7 +35,7 @@ export function useVersionFill({
         if (inFlight.current.has(key) || failedKeys.current.has(key)) continue
         inFlight.current.add(key)
         void requestEdit(segment, level, llm, accessToken)
-          .then((text) => onText(segment.id, level, text))
+          .then(({ text, madeBy }) => onText(segment.id, level, text, ...(madeBy ? [madeBy] : [])))
           .catch((error: unknown) => {
             // Trying again then works as a guest, until they sign in again.
             if (error instanceof Unauthorized) sessionEnded()
@@ -63,9 +63,9 @@ async function requestEdit(
   level: Level,
   llm: string | null,
   accessToken: () => Promise<string | null>,
-): Promise<string> {
+): Promise<{ text: string; madeBy?: MadeBy }> {
   const text = segment.finals.length > 0 ? segment.finals.join('\n') : segment.rawTranscript
-  if (!text.trim()) return ''
+  if (!text.trim()) return { text: '' }
   const token = await accessToken().catch(() => null)
   const response = await fetch(`${API_URL}/edit`, {
     method: 'POST',
@@ -77,6 +77,10 @@ async function requestEdit(
   })
   if (response.status === 401) throw new Unauthorized()
   if (!response.ok) throw new Error(`POST /edit answered ${response.status}`)
-  const body = (await response.json()) as { text: string }
-  return body.text
+  const body = (await response.json()) as { text: string } & Partial<MadeBy>
+  const { model, prompt_version } = body
+  return {
+    text: body.text,
+    ...(model && prompt_version && { madeBy: { model, prompt_version } }),
+  }
 }

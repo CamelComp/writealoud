@@ -79,6 +79,8 @@ class Recording:
     """What the AI gave when the recording ended, at `level`. Never rewritten."""
     texts: Mapping[Level, str]
     """The text now at each level: made again, or edited by an undo, it replaces the one before."""
+    made_by: Mapping[Level, tuple[str, str]]
+    """Model and prompt version of the text now at each level, where known."""
     asr_model: str | None
     llm_model: str | None
     prompt_version: str | None

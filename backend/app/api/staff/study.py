@@ -168,6 +168,13 @@ class VersionOut(BaseModel):
     """How many of the document's recordings are in it."""
 
 
+class MadeByOut(BaseModel):
+    level: int
+    model: str | None
+    prompt_version: str | None
+    """Null when not known. For a version made after the recording, as the browser said."""
+
+
 class RecordingOut(BaseModel):
     id: UUID
     created_at: datetime
@@ -184,6 +191,8 @@ class RecordingOut(BaseModel):
     ai_text: str | None
     """What the AI gave when the recording ended. Null if it gave nothing, or the recording was
     saved by the page after a dropped connection."""
+    versions: list[MadeByOut]
+    """What made the text now at each level."""
     current_text: str | None
     """The text now at the same level."""
 
@@ -232,6 +241,11 @@ async def open_document(member: Reader, study: Study, document_id: UUID) -> Docu
                 llm_latency_ms=r.llm_latency_ms,
                 ai_text=r.ai_text,
                 current_text=r.texts.get(r.level),
+                versions=[
+                    MadeByOut(level=level, model=made[0], prompt_version=made[1])
+                    for level in sorted(r.texts)
+                    for made in [r.made_by.get(level, (None, None))]
+                ],
             )
             for r in d.recordings
         ],

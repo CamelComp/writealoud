@@ -31,6 +31,7 @@ from app.domain.document_types import (
     DocumentNotFound,
     DocumentSummary,
     Level,
+    MadeBy,
     RevisionConflict,
     Saved,
     Segment,
@@ -48,6 +49,7 @@ __all__ = [
     "DocumentStore",
     "DocumentSummary",
     "Level",
+    "MadeBy",
     "RevisionConflict",
     "Saved",
     "Segment",
@@ -127,7 +129,7 @@ class DocumentStore:
             for position, segment in enumerate(content.segments):
                 if not await repo.upsert_segment(conn, document_id, position, segment):
                     raise SegmentConflict
-                await repo.replace_texts(conn, segment.id, segment.texts)
+                await repo.replace_texts(conn, segment.id, segment.texts, segment.made_by)
             return await repo.finish_change(conn, document_id, level=content.level, levels=levels)
 
     async def add_dictated_segment(
@@ -139,7 +141,12 @@ class DocumentStore:
             if current is None:
                 raise DocumentNotFound
             position = await repo.append_segment(conn, document_id, segment)
-            await repo.replace_texts(conn, segment.id, {segment.level: segment.text})
+            made_by = (
+                {segment.level: MadeBy(segment.llm_model, segment.prompt_version)}
+                if segment.ai_text and segment.llm_model and segment.prompt_version
+                else {}
+            )
+            await repo.replace_texts(conn, segment.id, {segment.level: segment.text}, made_by)
             saved = await repo.finish_change(
                 conn, document_id, level=segment.level, add_level=segment.level
             )
