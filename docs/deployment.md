@@ -6,12 +6,12 @@
 | -------- | ------ | ------------------------------------------------------------- |
 | Frontend | Vercel | on every push to `main` (root `frontend`, `VITE_API_URL` points at the backend) |
 | Backend  | Render | the Docker image in `backend/`, on every push to `main` once CI passes |
-| Database | none yet | without `DATABASE_URL` nothing is saved |
+| Database and sign-in | Supabase | migrations are applied by hand, before the merge (below) |
 
 ## Sign-in
 
-Sign-in uses Supabase Auth and needs no database migration. Until it is configured the site works
-for guests only, with the account options disabled.
+Sign-in uses Supabase Auth and needs no database migration. Without it the site works for guests
+only, with the account options disabled.
 
 1. In the Supabase project, *Authentication → URL Configuration*: set the site URL to the site's
    address, and add it to the redirect URLs (plus `http://localhost:5173/` for development).
@@ -23,7 +23,11 @@ for guests only, with the account options disabled.
    not the legacy shared secret.
 4. Backend: `SUPABASE_URL=https://<ref>.supabase.co`.
 5. Site, then rebuild it: `VITE_SUPABASE_URL` (the same address) and `VITE_SUPABASE_PUBLISHABLE_KEY`
-   (`sb_publishable_...`, public by design; never the secret key).
+   (`sb_publishable_...`, public by design; never the secret key). On Vercel give both the type
+   *Config*: it refuses to save a `VITE_` variable as a secret, because the browser can read it.
+
+To turn sign-in off, remove these variables from the backend and the site, and deploy both again.
+Accounts and data stay in Supabase.
 
 ## Database
 
@@ -39,6 +43,19 @@ the rest works; a merge never requires a database.
    it use is recorded without a cost. Set it before opening the site to more people: prices count only from then on.
 
 To stop saving, remove `DATABASE_URL`; the data stays in the database.
+
+### Changing the schema
+
+Development and the live site use the same database for now, so **every migration is a production
+migration**. In this order:
+
+1. Write it so that the backend already running keeps working with it.
+2. `npx supabase db push --dry-run`: it must list only the new file.
+3. Once approved, `npx supabase db push`.
+4. Merge, which deploys the backend that needs it.
+
+Before real participants join, development needs a database of its own. Never point
+`TEST_DATABASE_URL` at this one: the tests erase the database they use.
 
 ### Roles and the first administrator
 

@@ -441,11 +441,13 @@ Defined in `supabase/migrations/`. In short:
 
 ## 6. Deployment
 
-| Part      | Now (development)                      | Planned                                   |
+| Part      | Development                            | Production                                |
 | --------- | -------------------------------------- | ----------------------------------------- |
 | Frontend  | local `npm run dev`                    | Vercel (static)                           |
 | Backend   | local `uvicorn`                        | Render, Docker image, same region as the DB |
-| Database  | Supabase project `writealoud-dev`      | separate Supabase project for production  |
+| Database and sign-in | the production project, for now | Supabase                              |
+
+Development needs a database of its own before real participants join (`docs/deployment.md`).
 
 CI (GitHub Actions) runs lint, the backend and frontend unit tests (pytest, Vitest), the browser
 tests (Playwright, against the real backend with fake providers and Chrome's fake microphone), the
