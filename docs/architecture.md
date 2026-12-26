@@ -98,6 +98,7 @@ backend/app/
 │   ├── text_compare.py      # what changed between two texts (docs/analysis-measures.md)
 │   ├── study.py             # StudyStore: what the team reads about participants (study_types.py)
 │   ├── overview.py          # OverviewStore: the study at a glance (overview_types.py)
+│   ├── exports.py           # the study as CSV files (docs/data-dictionary.md); csv_format.py writes them
 │   ├── events.py            # the catalog of usage events, and writing them (docs/usage-events.md)
 │   ├── access_log.py        # who on the team did what (access_log_types.py)
 │   ├── document_types.py    # its dataclasses (shared with the repository)
@@ -108,6 +109,7 @@ backend/app/
 │   ├── team.py              # invitations, role changes
 │   ├── study.py             # participants, their documents, the trash
 │   ├── overview.py, measures.py # the overview's numbers; the word counts it keeps
+│   ├── exports.py           # rows of the CSV files, a batch at a time
 │   ├── access_log.py
 │   └── events.py
 └── services/
@@ -292,6 +294,11 @@ Participants, Documents and Trash (`features/staff/study/`).
   recordings and filters as the lists. Counting words is slow (about 1 ms a text), so the counts are kept in
   `text_measures`: a cache of numbers, never text. A request counts for at most 1.5 seconds and
   says how many texts are left; the page asks again.
+- **Export** (`export_data`): four CSV files, with the same filters. Rows are read in batches, each a short query
+  that starts after the last row of the one before, so neither the 512 MB of the server nor its five
+  connections are held by a slow download. The answer has begun when an error can come, so a broken file
+  says so twice: the connection is cut, and its last line is `THIS FILE IS INCOMPLETE`. The page saves neither.
+  Texts are left out unless asked for.
 - **Trash**, for administrators: participants' deleted documents, with their titles but no text, and the
   days left. Recovering works even over the limit of documents per account, and is logged.
 - Lists come in pages of 50, sorted by the server.

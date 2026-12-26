@@ -27,7 +27,8 @@ Checking that the editor keeps the meaning (synthetic cases, automatic checks, o
 judge, Markdown report): [`docs/fidelity-eval.md`](docs/fidelity-eval.md).
 
 What is recorded for the research: [`docs/usage-events.md`](docs/usage-events.md). What the research area's
-numbers mean: [`docs/analysis-measures.md`](docs/analysis-measures.md).
+numbers mean: [`docs/analysis-measures.md`](docs/analysis-measures.md); the columns of the CSV files:
+[`docs/data-dictionary.md`](docs/data-dictionary.md).
 
 Deployment, the database schema and how to move to another provider: [`docs/deployment.md`](docs/deployment.md).
 

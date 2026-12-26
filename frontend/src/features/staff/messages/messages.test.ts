@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { en } from './en'
+import { EXPORTS } from './exports'
 import { fr } from './fr'
 import { GATE } from './gate'
 import { INVITE } from './invite'
@@ -27,6 +28,8 @@ describe('staff translations', () => {
     ['pt study', STUDY.pt, STUDY.en],
     ['fr overview', OVERVIEW.fr, OVERVIEW.en],
     ['pt overview', OVERVIEW.pt, OVERVIEW.en],
+    ['fr exports', EXPORTS.fr, EXPORTS.en],
+    ['pt exports', EXPORTS.pt, EXPORTS.en],
   ])('%s has the same texts as English, none empty', (_, messages, english) => {
     expect(shape(messages).sort()).toEqual(shape(english).sort())
     expect(shape(messages).filter((leaf) => leaf.endsWith('empty'))).toEqual([])

@@ -41,9 +41,22 @@ RECORDINGS = """
   )
 """
 
+# The usage events of the same people and documents. Those about no document, such as a recording
+# that was not saved, are left out by the level, which is about documents.
+EVENTS = """
+  from events e
+  join profiles p on p.id = e.user_id and p.role = 'participant'
+  left join documents d on d.id = e.document_id
+  where d.deleted_at is null
+    and ($1::text is null or strpos(p.participant_code, $1) > 0)
+    and ($2::timestamptz is null or e.created_at >= $2)
+    and ($3::timestamptz is null or e.created_at < $3)
+    and ($4::smallint is null or $4 = any(d.levels))
+"""
+
 
 def filter_args(f: Filters) -> list[Any]:
-    """The parameters of `RECORDINGS`, in order. A query's own come after them."""
+    """The parameters of `RECORDINGS` and `EVENTS`, in order. A query's own come after them."""
     return [f.participant, f.since, f.until, f.level]
 
 

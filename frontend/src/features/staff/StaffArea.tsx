@@ -3,6 +3,7 @@ import { useAccess, type Permission } from './access'
 import { parseStaffPath, staffHref, type StaffAddress } from './address'
 import { AccessTab } from './AccessTab'
 import { useStaffT, type StaffMessages } from './messages'
+import { ExportTab } from './exports/ExportTab'
 import { OverviewTab } from './overview/OverviewTab'
 import { DocumentsTab } from './study/DocumentsTab'
 import { sharedFilters } from './study/filters'
@@ -27,6 +28,7 @@ const TABS: {
   { id: 'overview', permission: 'view_participants', Screen: OverviewTab, study: true },
   { id: 'participants', permission: 'view_participants', Screen: ParticipantsTab, study: true },
   { id: 'documents', permission: 'view_participants', Screen: DocumentsTab, study: true },
+  { id: 'export', permission: 'export_data', Screen: ExportTab, study: true },
   { id: 'trash', permission: 'recover_documents', Screen: TrashTab },
   { id: 'team', permission: 'manage_team', Screen: TeamTab },
   { id: 'log', permission: 'view_access_log', Screen: AccessLogTab },
