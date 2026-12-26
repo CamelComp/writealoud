@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import __version__
-from app.api import dictation, documents, edit, export, health, me, providers
+from app.api import dictation, documents, edit, export, health, invites, me, providers, staff
 from app.core.config import Settings, get_settings
 from app.core.db import Database, DatabaseUnavailable
 from app.core.logging import configure_logging, get_logger
@@ -62,6 +62,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(documents.router)
     app.include_router(export.router)
     app.include_router(me.router)
+    app.include_router(invites.router)
+    app.include_router(staff.router)
 
     log.info(
         "app_started",

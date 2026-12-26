@@ -37,13 +37,17 @@ def get_profiles(
     return ProfileStore(database) if database and verifier else None
 
 
-OptionalProfiles = Annotated[ProfileStore | None, Depends(get_profiles)]
-
-
-def require_profiles(profiles: OptionalProfiles) -> ProfileStore:
-    if profiles is None:
+def require_database(
+    database: Annotated[Database | None, Depends(get_database)],
+    verifier: Annotated[TokenVerifier | None, Depends(get_verifier)],
+) -> Database:
+    """For the stores of routes that need accounts."""
+    if database is None or verifier is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "staff_off")
-    return profiles
+    return database
+
+
+OptionalProfiles = Annotated[ProfileStore | None, Depends(get_profiles)]
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,9 +61,9 @@ def _forbidden() -> HTTPException:
 
 
 async def current_staff(
-    profiles: Annotated[ProfileStore, Depends(require_profiles)], user: CurrentUser
+    database: Annotated[Database, Depends(require_database)], user: CurrentUser
 ) -> StaffMember:
-    role = await profiles.role_of(user.id)
+    role = await ProfileStore(database).role_of(user.id)
     if role not in STAFF_ROLES:
         raise _forbidden()
     return StaffMember(id=user.id, role=role)

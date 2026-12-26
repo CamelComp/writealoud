@@ -22,8 +22,3 @@ class ProfileStore:
     async def has_profile(self, user_id: UUID) -> bool:
         async with self._db.connection() as conn:
             return await repo.role_of(conn, user_id) is not None
-
-    async def set_role(self, user_id: UUID, role: Role) -> None:
-        """Creates the profile if the person has none yet."""
-        async with self._db.connection() as conn, conn.transaction():
-            await repo.set_role(conn, user_id, role)

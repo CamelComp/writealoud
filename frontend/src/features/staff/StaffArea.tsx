@@ -3,6 +3,8 @@ import { useAccess, type Permission } from './access'
 import { parseStaffPath, staffHref, type StaffAddress } from './address'
 import { AccessTab } from './AccessTab'
 import { useStaffT, type StaffMessages } from './messages'
+import { AccessLogTab } from './team/AccessLogTab'
+import { TeamTab } from './team/TeamTab'
 
 // The research team's area: one tab per kind of work, each shown only to who may use it. The tab,
 // the open item and the filters are in the address, so Back, reload and links work.
@@ -14,7 +16,11 @@ const TABS: {
   /** Null = everyone on the team. */
   permission: Permission | null
   Screen: ComponentType<{ address: StaffAddress }>
-}[] = [{ id: 'access', permission: null, Screen: AccessTab }]
+}[] = [
+  { id: 'team', permission: 'manage_team', Screen: TeamTab },
+  { id: 'log', permission: 'view_access_log', Screen: AccessLogTab },
+  { id: 'access', permission: null, Screen: AccessTab },
+]
 
 export default function StaffArea({ path }: { path: string }) {
   const t = useStaffT()

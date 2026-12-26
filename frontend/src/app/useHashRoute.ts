@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 //   #/write/<uuid>   a saved document
 //   #/documents      my documents
 //   #/staff/...      the research team's area; what follows is its own (features/staff/address.ts)
+//   #/invite/<secret>  an invitation to the team (features/staff/pendingInvite.ts)
 // and one per other screen. React Router can replace this if the routes grow (architecture.md §3).
 
 export const ROUTES = [
@@ -16,6 +17,7 @@ export const ROUTES = [
   'forgot-password',
   'new-password',
   'staff',
+  'invite',
 ] as const
 export type Route = (typeof ROUTES)[number]
 

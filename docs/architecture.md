@@ -84,7 +84,8 @@ backend/app/
 │   ├── export.py            # POST /export/docx (the text on screen as a Word file)
 │   ├── me.py                # GET /me: the caller's role and permissions
 │   ├── access.py            # dependencies: research team, administrator, one permission
-│   └── staff/               # (planned) REST: the research team's routes
+│   ├── invites.py           # following an invitation to the team, for anyone with an account
+│   └── staff/               # REST: the research team's routes, one file per tab
 ├── domain/
 │   ├── dictation_messages.py  # protocol messages (Pydantic)
 │   ├── dictation_session.py
@@ -92,11 +93,15 @@ backend/app/
 │   ├── documents.py         # DocumentStore: every operation scoped to the caller
 │   ├── roles.py             # roles and what each may do (the only place that decides it)
 │   ├── profiles.py          # ProfileStore: a person's role
+│   ├── team.py              # TeamStore: members, roles, invitations (team_types.py)
+│   ├── access_log.py        # who on the team did what (access_log_types.py)
 │   ├── document_types.py    # its dataclasses (shared with the repository)
 │   └── docx.py              # minimal .docx writer, standard library only
 ├── repositories/
 │   ├── documents.py         # documents, segments, segment_texts
 │   ├── profiles.py          # roles
+│   ├── team.py              # invitations, role changes
+│   ├── access_log.py
 │   └── events.py            # (planned)
 └── services/
     ├── factory.py           # builds the adapters from ASR_ENABLED / LLM_ENABLED
@@ -202,6 +207,22 @@ provider is another `TokenVerifier` and another client in `features/auth/`.
   item and filters live in the address (`address.ts`): codes, ids and dates, never text. Its texts
   are in `features/staff/messages/`.
 - The team knows a participant by `profiles.participant_code`, a random code that never changes.
+- **Invitations** (`domain/team.py`). An administrator makes a link with a role, a name and a
+  validity (7 days by default, at most 30) and sends it themselves: the app sends no e-mail. It works
+  once. The secret is after the `#` of the link and in the body of `POST /invites/check` and
+  `/invites/accept`, never in an address a server sees; the database keeps its SHA-256. The site takes
+  it out of the address and keeps it in `sessionStorage`, so it survives signing up and confirming the
+  e-mail in the same tab. Accepting always asks first, because the person stops counting as a
+  participant; someone who already has texts is warned that they leave the study's data.
+- **There is always an administrator.** Everything that changes a role takes the same advisory lock
+  and then counts, so two administrators cannot remove each other at the same time. Removing someone
+  makes them a participant again, with their documents, and cancels the invitations they made.
+- **Access log.** `access_log` only accepts inserts (a trigger refuses the rest): who, what, about
+  which participant or document, and when, never content. `repositories/access_log.append` runs in the
+  transaction of the action itself: if it cannot be logged, it does not happen. Names are copied, so
+  an entry still reads the same after someone leaves. Only administrators see it.
+- An administrator sees the ids of the team's own members, to change their roles. No answer has the id
+  of a participant.
 
 ### 2.6 Documents
 
@@ -329,6 +350,9 @@ Defined in `supabase/migrations/`. In short:
   `raw_transcript` keeps one ASR final per line (re-editing depends on it).
 - `segment_texts`: the current edited text of each segment at each of its levels, one row per
   (segment, level). Generating a level writes here, without the model that made it.
+- `profiles.staff_name`: what the team calls a member; null for participants.
+- `staff_invites`: invitations to the team, with the hash of the secret.
+- `access_log`: what the team did with people's data and roles. Insert only.
 - `events`: interaction log for the research (`type` + `payload` jsonb).
 
 ## 6. Deployment

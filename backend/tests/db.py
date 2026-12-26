@@ -33,7 +33,7 @@ from app.services.llm.registry import LLMRegistry
 
 MIGRATIONS = Path(__file__).resolve().parents[2] / "supabase" / "migrations"
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "")
-TABLES = ("events", "segments", "documents", "profiles")
+TABLES = ("access_log", "staff_invites", "events", "segments", "documents", "profiles")
 
 
 def _run[T](coro: Coroutine[Any, Any, T]) -> T:

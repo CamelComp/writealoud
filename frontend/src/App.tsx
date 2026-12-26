@@ -9,7 +9,8 @@ import { SettingsScreen } from './features/settings/SettingsScreen'
 import { DEFAULT_PROVIDERS, useTestProviders } from './features/settings/useTestProviders'
 import { AccessProvider } from './features/staff/AccessProvider'
 import { useAccess } from './features/staff/access'
-import { StaffGate } from './features/staff/StaffGate'
+import { pendingInvite } from './features/staff/pendingInvite'
+import { InviteGate, StaffGate } from './features/staff/StaffGate'
 import { WriteScreen } from './features/write/WriteScreen'
 import { AppHeader } from './shared/AppHeader'
 
@@ -67,6 +68,13 @@ function Shell({
       showDocumentInAddress(screen.documentId)
   }, [location, screen.documentId])
 
+  // Signing in on the way to an invitation leads back to it, not to the writing screen.
+  const signedIn = auth.status === 'signedIn'
+  useEffect(() => {
+    if (signedIn && pendingInvite() && !window.location.hash.includes('new-password'))
+      goTo('invite')
+  }, [signedIn])
+
   const onDocumentCreated = useCallback(
     (documentId: string) => setScreen((now) => ({ ...now, documentId })),
     [],
@@ -113,6 +121,8 @@ function Shell({
             />
           ) : route === 'staff' ? (
             <StaffGate path={location.staffPath ?? ''} />
+          ) : route === 'invite' ? (
+            <InviteGate />
           ) : (
             <AuthScreen key={route} mode={route} />
           )}

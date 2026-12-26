@@ -1,0 +1,57 @@
+"""Types of the research team, shared by the domain and the repository."""
+
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Literal
+from uuid import UUID
+
+from app.domain.roles import Role
+
+StaffRole = Literal["researcher", "admin"]
+
+InviteProblem = Literal["invite_unknown", "invite_used", "invite_expired", "invite_cancelled"]
+
+
+@dataclass(frozen=True, slots=True)
+class Member:
+    id: UUID
+    name: str | None
+    """None for someone given their role by hand without a name."""
+    role: Role
+
+
+@dataclass(frozen=True, slots=True)
+class Invite:
+    id: UUID
+    role: StaffRole
+    name: str
+    created_by: str | None
+    """The name of the administrator who made it."""
+    created_at: datetime
+    expires_at: datetime
+    expired: bool
+    cancelled: bool
+    accepted_by: UUID | None
+    accepted: bool
+
+
+class InviteRefused(Exception):
+    def __init__(self, problem: InviteProblem) -> None:
+        super().__init__(problem)
+        self.problem: InviteProblem = problem
+
+
+class AlreadyOnTeam(Exception):
+    """The invitation is kept: their role changes on the Team screen."""
+
+
+class MemberNotFound(Exception):
+    pass
+
+
+class LastAdministrator(Exception):
+    """Someone always has to be able to manage the team."""
+
+
+class NotAllowed(Exception):
+    """The caller lost the permission while asking."""

@@ -87,3 +87,40 @@ export async function me(page: Page, role: Role) {
     })
   })
 }
+
+export type Answers = Record<string, unknown | ((body: unknown, url: URL) => unknown)>
+
+/** Answers the server's own routes, by "METHOD /path". An answer may be `{ status, json }`. Returns
+    what was asked, in order. */
+export async function serve(page: Page, answers: Answers) {
+  const asked: { route: string; query: string; body: unknown }[] = []
+  await page.route(/127\.0\.0\.1:\d+\/(staff|invites)\b/, async (route) => {
+    const request = route.request()
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
+    const url = new URL(request.url())
+    const name = `${request.method()} ${url.pathname}`
+    const body: unknown = request.postData() ? request.postDataJSON() : null
+    asked.push({ route: name, query: url.search, body })
+    const found = answers[name]
+    const answer = typeof found === 'function' ? found(body, url) : found
+    if (answer === undefined)
+      return route.fulfill({ status: 404, headers: CORS, json: { detail: 'not_found' } })
+    if (typeof answer === 'object' && answer && 'status' in answer && 'json' in answer)
+      return route.fulfill({
+        status: Number(answer.status),
+        headers: CORS,
+        json: answer.json as object,
+      })
+    if (answer === null) return route.fulfill({ status: 204, headers: CORS })
+    return route.fulfill({ headers: CORS, json: answer as object })
+  })
+  return asked
+}
+
+export async function enterAs(page: Page, role: Role) {
+  await supabase(page)
+  await me(page, role)
+  await page.goto('/')
+  await signIn(page)
+  await page.getByRole('link', { name: 'Documents', exact: true }).waitFor()
+}

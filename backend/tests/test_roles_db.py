@@ -2,6 +2,7 @@
 
 import re
 import uuid
+from functools import partial
 from typing import Annotated, get_args
 
 import asyncpg
@@ -12,8 +13,8 @@ from fastapi.testclient import TestClient
 from app.api.access import CurrentAdmin, CurrentStaff, StaffMember, requires
 from app.core.auth import get_verifier
 from app.core.config import Settings
-from app.domain.profiles import ProfileStore
 from app.domain.roles import PERMISSIONS, STAFF_ROLES, Permission, Role
+from app.domain.team import TeamStore
 from app.main import create_app
 from scripts import set_role as script
 from tests.db import DBClient, NamesAsTokens, bearer, rows, set_role, sql, user_id
@@ -172,7 +173,7 @@ def test_a_role_and_a_first_document_share_the_profile(db_client: DBClient) -> N
     query = "select participant_code from profiles where id = $1"
     [before] = rows(query, user_id("ana"))
     db_client.portal.call(  # type: ignore[union-attr]
-        ProfileStore(db_client.app.state.database).set_role,  # type: ignore[attr-defined]
+        partial(TeamStore(db_client.app.state.database).set_role_by_hand, name=None),  # type: ignore[attr-defined]
         user_id("ana"),
         "admin",
     )
@@ -186,8 +187,8 @@ def test_a_role_and_a_first_document_share_the_profile(db_client: DBClient) -> N
 
 def run_script(client: DBClient, person: uuid.UUID, role: Role) -> int:
     assert client.portal is not None
-    profiles = ProfileStore(client.app.state.database)  # type: ignore[attr-defined]
-    return client.portal.call(script.set_role, profiles, person, role, "localhost")
+    database = client.app.state.database  # type: ignore[attr-defined]
+    return client.portal.call(script.set_role, database, person, role, "localhost")
 
 
 def test_the_script_asks_before_it_changes_anything(
