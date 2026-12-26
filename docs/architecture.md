@@ -218,7 +218,7 @@ provider is another `TokenVerifier` and another client in `features/auth/`.
   `/invites/accept`, never in an address a server sees; the database keeps its SHA-256. The site takes
   it out of the address and keeps it in `sessionStorage`, so it survives signing up and confirming the
   e-mail in the same tab. Accepting always asks first, because the person stops counting as a
-  participant.
+  participant; someone who already has texts is warned that they leave the study's data.
 - **There is always an administrator.** Everything that changes a role takes the same advisory lock
   and then counts, so two administrators cannot remove each other at the same time. Removing someone
   makes them a participant again, with their documents, and cancels the invitations they made.
@@ -277,8 +277,8 @@ Participants, Documents and Trash (`features/staff/study/`).
 - **Filters**: participant (a code or part of it), period, and a level the document has a version at.
   A document is in a period when something was recorded in it, and counts only show those recordings.
   The site sends the period as instants, from whole days in the reader's time zone.
-- **Lists show nothing a participant wrote**, titles included. Opening a document is read-only and
-  goes into the access log.
+- **Lists show titles, never text.** Reading a text is opening its document, which is read-only and
+  goes into the access log. Seeing a list is not logged.
 - A document's page shows each version whole, as it is now: what was said, each level (`segment_texts`)
   and `documents.edited_text` when there is one. `segments.ai_text`, what the AI gave when the
   recording ended, is shown apart when it is no longer the text at that level; the models and prompt
@@ -286,8 +286,8 @@ Participants, Documents and Trash (`features/staff/study/`).
 - **What changed** between two versions is counted by `domain/text_compare.py`, a pure module, word by
   word; `docs/analysis-measures.md` defines each number. It runs in a thread, so a long text does not
   hold the server.
-- **Trash**, for administrators: participants' deleted documents, without title or text, and the days
-  left. Recovering works even over the limit of documents per account, and is logged.
+- **Trash**, for administrators: participants' deleted documents, with their titles but no text, and the
+  days left. Recovering works even over the limit of documents per account, and is logged.
 - Lists come in pages of 50, sorted by the server.
 
 ## 3. Frontend

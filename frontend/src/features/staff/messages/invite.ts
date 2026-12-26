@@ -25,6 +25,8 @@ const en = {
   warningTitle: 'You stop counting as a participant',
   warning:
     'Everything you have written with this account, including earlier texts, leaves the study’s data. Your documents stay yours. If you take part in the study, use another account for the team.',
+  teamAccount:
+    'This account will be for the research team: what you write with it does not count in the study.',
   accept: 'Accept and join',
   notNow: 'Not now',
   leave: 'Go to Write',
@@ -57,6 +59,8 @@ const fr: InviteMessages = {
   warningTitle: 'Vous ne compterez plus comme participant',
   warning:
     'Tout ce que vous avez écrit avec ce compte, y compris vos anciens textes, sort des données de l’étude. Vos documents restent à vous. Si vous participez à l’étude, utilisez un autre compte pour l’équipe.',
+  teamAccount:
+    'Ce compte servira à l’équipe de recherche : ce que vous écrirez avec ne comptera pas dans l’étude.',
   accept: 'Accepter et rejoindre',
   notNow: 'Pas maintenant',
   leave: 'Aller à Écrire',
@@ -89,6 +93,8 @@ const pt: InviteMessages = {
   warningTitle: 'Você deixa de contar como participante',
   warning:
     'Tudo o que você escreveu com esta conta, inclusive textos antigos, sai dos dados do estudo. Os documentos continuam seus. Se você participa do estudo, use outra conta para a equipe.',
+  teamAccount:
+    'Esta conta será da equipe de pesquisa: o que você escrever com ela não conta no estudo.',
   accept: 'Aceitar e entrar',
   notNow: 'Agora não',
   leave: 'Ir para Escrever',
