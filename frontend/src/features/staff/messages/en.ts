@@ -13,6 +13,7 @@ export const en = {
     documents: 'Documents',
     export: 'Export',
     trash: 'Trash',
+    costs: 'Costs',
     team: 'Team',
     log: 'Access log',
     access: 'Your access',

@@ -50,6 +50,7 @@ export function TimeBars({
   unit,
   hint,
   bars,
+  whole = false,
   format,
 }: {
   label: string
@@ -57,13 +58,14 @@ export function TimeBars({
   /** Where the detail of a bar shows, before there is one. */
   hint: string
   bars: Bar[]
+  whole?: boolean
   format: (value: number) => string
 }) {
   const [over, setOver] = useState<number | null>(null)
   const height = 220
   const top = 10
   const floor = height - 24
-  const values = ticks(Math.max(...bars.map((bar) => bar.value)), true)
+  const values = ticks(Math.max(...bars.map((bar) => bar.value)), whole)
   const y = (value: number) => floor - (value / values[values.length - 1]) * (floor - top)
   return (
     <div>

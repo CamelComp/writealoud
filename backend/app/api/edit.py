@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from app.api.access import OptionalProfiles, may_choose_providers
 from app.api.events import OptionalEvents, record
+from app.api.usage import OptionalUsage, meter
 from app.core.auth import OptionalUser
 from app.core.logging import get_logger
 from app.services.factory import get_llm_registry
@@ -74,6 +75,7 @@ async def edit(
     profiles: OptionalProfiles,
     registry: Annotated[LLMRegistry, Depends(get_llm_registry)],
     events: OptionalEvents,
+    usage: OptionalUsage,
 ) -> EditOut:
     if body.llm is not None and not await may_choose_providers(profiles, user):
         raise HTTPException(403, "forbidden")
@@ -81,6 +83,7 @@ async def edit(
         provider, editor = registry.create(body.llm)
     except ProviderUnavailable as exc:
         raise HTTPException(400, "bad_message") from exc
+    editor = meter(usage, user, "level").llm(provider, editor)
 
     request = EditRequest(
         text=body.text, level=body.level, language=body.language, style=body.style

@@ -15,6 +15,7 @@ from starlette.websockets import WebSocketState
 from app.api.access import OptionalProfiles, may_choose_providers
 from app.api.documents import get_documents
 from app.api.events import DictationEvents, OptionalEvents
+from app.api.usage import OptionalUsage, meter
 from app.core.auth import (
     AuthUnavailable,
     InvalidToken,
@@ -140,6 +141,7 @@ async def dictation(
     documents: Annotated[DocumentStore | None, Depends(get_documents)],
     profiles: OptionalProfiles,
     events: OptionalEvents,
+    service_usage: OptionalUsage,
 ) -> None:
     await websocket.accept()
     usage = DictationEvents(events)
@@ -158,11 +160,12 @@ async def dictation(
             llm_provider, llm = llm_registry.create(start.llm)
         except ProviderUnavailable as exc:
             raise ProtocolError("bad_message", str(exc)) from exc
+        measured = meter(service_usage, user, "dictation")
         session = DictationSession(
             params=start,
-            asr=asr,
+            asr=measured.asr(asr_provider, asr),
             asr_provider=asr_provider,
-            llm=llm,
+            llm=measured.llm(llm_provider, llm),
             llm_provider=llm_provider,
             send=conn.send,
             max_audio_s=settings.dictation_max_audio_s,

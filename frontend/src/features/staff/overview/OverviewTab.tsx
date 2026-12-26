@@ -142,6 +142,7 @@ function Use({
     <Panel title={title} note={t.note(number(totals.recordings), number(totals.participants))}>
       {used.length > 1 ? (
         <TimeBars
+          whole
           label={t.chart(title)}
           unit={table.recordings}
           hint={t.hint}

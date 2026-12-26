@@ -9,6 +9,7 @@ export const fr: StaffMessages = {
     documents: 'Documents',
     export: 'Exporter',
     trash: 'Corbeille',
+    costs: 'Coûts',
     team: 'Équipe',
     log: 'Registre des accès',
     access: 'Votre accès',

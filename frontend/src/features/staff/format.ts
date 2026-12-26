@@ -25,6 +25,13 @@ export function useFormat() {
           minimumFractionDigits: digits,
           maximumFractionDigits: digits,
         }),
+      /** US dollars; cents of a cent for the small amounts one use costs. */
+      usd: (value: number) =>
+        value.toLocaleString(language, {
+          style: 'currency',
+          currency: 'USD',
+          maximumFractionDigits: value > 0 && value < 1 ? 4 : 2,
+        }),
       /** A share from 0 to 1. */
       percent: (value: number) =>
         value.toLocaleString(language, { style: 'percent', maximumFractionDigits: 0 }),
