@@ -96,9 +96,12 @@ def test_the_team_and_the_trash_are_never_listed(client: DBClient) -> None:
     assert response.status_code == 404
 
 
-def test_lists_hold_nothing_a_participant_wrote_and_no_id(client: DBClient) -> None:
-    recording(document("ana", title="My secret title"), said="my secret speech")
-    recording(document("ana", title="My secret title", deleted_at=DAY), said="my secret speech")
+def test_lists_hold_titles_but_no_text_and_no_id(client: DBClient) -> None:
+    for title, columns in {"Kept": {}, "Deleted": {"deleted_at": DAY}}.items():
+        written = document("ana", title=title, edited_text="my secret edit", **columns)
+        recording(written, "my secret speech", {1: "My secret text."})
+    assert [d["title"] for d in get(client, "/documents")["documents"]] == ["Kept"]
+    assert [d["title"] for d in get(client, "/trash", "alba")["documents"]] == ["Deleted"]
     for path in ("/participants", "/documents", "/trash"):
         answer = str(get(client, path, "alba"))
         assert "secret" not in answer, path

@@ -55,7 +55,16 @@ const study = (page: Page) =>
     'GET /staff/documents': {
       total: 1,
       page_size: 50,
-      documents: [{ id: ID, participant_code: CODE, has_manual_edit: false, ...TIMES, ...COUNTS }],
+      documents: [
+        {
+          id: ID,
+          participant_code: CODE,
+          title: 'My trip',
+          has_manual_edit: false,
+          ...TIMES,
+          ...COUNTS,
+        },
+      ],
     },
     [`GET /staff/documents/${ID}`]: DOCUMENT,
   })
@@ -81,6 +90,8 @@ test('from a participant to a text and back, with the filters', async ({ page })
   await page.getByRole('link', { name: `Documents of ${CODE}` }).click()
   await expect(page.getByLabel('Participant code')).toHaveValue(CODE)
   await expect(page.getByLabel('Has a version at')).toHaveValue('3')
+
+  await expect(page.getByRole('cell', { name: 'My trip' })).toBeVisible()
 
   // Only the table scrolls sideways, not the page.
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
@@ -122,11 +133,12 @@ test('part of a code is enough to find someone', async ({ page }) => {
   await expect.poll(() => asked.at(-1)?.query).toContain('participant=7K3&')
 })
 
-test('an administrator recovers a document without seeing it', async ({ page }) => {
+test('an administrator recovers a document without seeing its text', async ({ page }) => {
   let documents = [
     {
       id: ID,
       participant_code: CODE,
+      title: '',
       created_at: TIMES.created_at,
       deleted_at: new Date().toISOString(),
       erased_at: new Date(Date.now() + 29.5 * 24 * 60 * 60 * 1000).toISOString(),
@@ -145,6 +157,7 @@ test('an administrator recovers a document without seeing it', async ({ page }) 
   await research(page)
   await page.getByRole('link', { name: 'Trash' }).click()
   await expect(page.getByRole('row', { name: new RegExp(CODE) })).toContainText('30')
+  await expect(page.getByRole('cell', { name: 'Untitled' })).toBeVisible()
   await page.getByRole('button', { name: `Recover the document of ${CODE}` }).click()
   await page.getByRole('button', { name: 'Recover', exact: true }).click()
   await expect(page.getByRole('status')).toContainText(`back in the list of ${CODE}`)

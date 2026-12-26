@@ -9,7 +9,7 @@ import { DocumentPage } from './DocumentPage'
 import { FilterBar } from './FilterBar'
 import { readFilters } from './filters'
 import { readList } from './list'
-import { LevelNames, Minutes, Pager, SortTh } from './listing'
+import { LevelNames, Minutes, Pager, SortTh, TitleCell } from './listing'
 
 const SORTS: DocumentSort[] = ['code', 'created', 'last', 'recordings', 'speech']
 
@@ -20,7 +20,7 @@ export function DocumentsTab({ address }: { address: StaffAddress }) {
 }
 
 function DocumentList({ address }: { address: StaffAddress }) {
-  const { documents: t, table } = useStudyT()
+  const { documents: t, document, table } = useStudyT()
   const { moment, number } = useFormat()
   const query = readList(address, SORTS, 'last')
   const found = useLoad(`documents ${address.filters}`, (token) =>
@@ -48,6 +48,7 @@ function DocumentList({ address }: { address: StaffAddress }) {
                     <SortTh {...sorting} sort="code">
                       {table.participant}
                     </SortTh>
+                    <th className={TH}>{document.title}</th>
                     <SortTh {...sorting} sort="last">
                       {table.last}
                     </SortTh>
@@ -68,6 +69,7 @@ function DocumentList({ address }: { address: StaffAddress }) {
                     <tr key={row.id}>
                       <td className={`${TD} whitespace-nowrap`}>{moment(row.created_at)}</td>
                       <td className={`${TD} whitespace-nowrap`}>{row.participant_code}</td>
+                      <TitleCell title={row.title} />
                       <td className={`${TD} whitespace-nowrap`}>{moment(row.last_recording_at)}</td>
                       <td className={`${TD} text-right tabular-nums`}>{number(row.recordings)}</td>
                       <td className={`${TD} text-right tabular-nums`}>

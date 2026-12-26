@@ -9,13 +9,13 @@ import { SECONDARY, TD, TH } from '../ui'
 import { useLoad, useRefusal } from '../useLoad'
 import { listTrash, recoverDocument, type DeletedDocument } from './api'
 import { readList } from './list'
-import { Pager } from './listing'
+import { Pager, TitleCell } from './listing'
 
 const DAY = 24 * 60 * 60 * 1000
 
-/** Participants' deleted documents. Administrators recover them without seeing what they say. */
+/** Participants' deleted documents. Administrators recover them without seeing their text. */
 export function TrashTab({ address }: { address: StaffAddress }) {
-  const { trash: t, table } = useStudyT()
+  const { trash: t, document: labels, table } = useStudyT()
   const { cancel } = useStaffT().common
   const { moment, number } = useFormat()
   const { accessToken } = useAuth()
@@ -67,6 +67,7 @@ export function TrashTab({ address }: { address: StaffAddress }) {
                   <tr>
                     <th className={TH}>{t.deleted}</th>
                     <th className={TH}>{table.participant}</th>
+                    <th className={TH}>{labels.title}</th>
                     <th className={TH}>{table.created}</th>
                     <th className={`${TH} text-right`}>{table.recordings}</th>
                     <th className={`${TH} text-right`}>{table.minutes}</th>
@@ -83,6 +84,7 @@ export function TrashTab({ address }: { address: StaffAddress }) {
                       <tr key={row.id}>
                         <td className={`${TD} whitespace-nowrap`}>{moment(row.deleted_at)}</td>
                         <td className={`${TD} whitespace-nowrap`}>{row.participant_code}</td>
+                        <TitleCell title={row.title} />
                         <td className={`${TD} whitespace-nowrap`}>{moment(row.created_at)}</td>
                         <td className={`${TD} text-right tabular-nums`}>
                           {number(row.recordings)}
