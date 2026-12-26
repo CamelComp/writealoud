@@ -34,6 +34,7 @@ export interface Participant extends Counted {
 export interface DocumentRow extends Counted {
   id: string
   participant_code: string
+  title: string
   created_at: string
   last_recording_at: string
   /** The longest the AI took with one of the recordings. */
@@ -155,6 +156,7 @@ export const openDocument = (token: Token, id: string) =>
 export interface DeletedDocument {
   id: string
   participant_code: string
+  title: string
   created_at: string
   deleted_at: string
   erased_at: string

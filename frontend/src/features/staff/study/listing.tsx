@@ -5,7 +5,7 @@ import type { Level } from '../../dictation/protocol'
 import { staffHref, type StaffAddress } from '../address'
 import { useFormat } from '../format'
 import { useStudyT } from '../messages/study'
-import { SECONDARY, TH } from '../ui'
+import { SECONDARY, TD, TH } from '../ui'
 import type { ListQuery } from './api'
 import { withParams } from './filters'
 
@@ -94,6 +94,16 @@ export function Pager({
         </div>
       )}
     </div>
+  )
+}
+
+/** A document's title, wrapped so that a long one does not widen the table. */
+export function TitleCell({ title }: { title: string }) {
+  const { untitled } = useStudyT().document
+  return (
+    <td className={`${TD} max-w-64 min-w-40 break-words`}>
+      {title || <span className="text-ink-3">{untitled}</span>}
+    </td>
   )
 }
 
