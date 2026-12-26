@@ -81,6 +81,19 @@ def test_an_invitation_makes_a_member(client: DBClient) -> None:
     ]
 
 
+def test_the_invitation_says_whether_the_person_has_texts(client: DBClient) -> None:
+    secret = invite(client)["secret"]
+
+    def has_documents(who: str) -> bool:
+        body = ask(client, who, "POST", "/invites/check", {"secret": secret}).json()
+        return body["has_documents"]  # type: ignore[no-any-return]
+
+    set_role("bia", "participant")
+    sql("insert into documents (user_id) values ($1)", user_id("bia"))
+    assert has_documents("bia") is True
+    assert has_documents("rita") is False  # someone else's text is not hers
+
+
 def test_a_used_link_is_refused_except_to_whoever_just_used_it(client: DBClient) -> None:
     secret = invite(client)["secret"]
     assert accept(client, "rita", secret)[0] == 200

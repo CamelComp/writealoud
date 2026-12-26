@@ -153,10 +153,14 @@ export default function InviteScreen() {
           <dt className="text-ink-2">{t.expires}</dt>
           <dd>{moment(offer.expires_at)}</dd>
         </dl>
-        <div className="mt-4 rounded-xl bg-sunken px-4 py-3">
-          <p className="font-semibold">{t.warningTitle}</p>
-          <p className="mt-1 text-ink-2">{t.warning}</p>
-        </div>
+        {offer.has_documents ? (
+          <div className="mt-4 rounded-xl bg-sunken px-4 py-3">
+            <p className="font-semibold">{t.warningTitle}</p>
+            <p className="mt-1 text-ink-2">{t.warning}</p>
+          </div>
+        ) : (
+          <p className="mt-4 text-ink-2">{t.teamAccount}</p>
+        )}
         <div className="mt-6 flex flex-wrap gap-2">
           <button type="button" disabled={busy} onClick={() => void accept()} className={PRIMARY}>
             {t.accept}

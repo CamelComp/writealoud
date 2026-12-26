@@ -36,6 +36,13 @@ async def name_of(conn: Connection, user_id: UUID) -> str | None:
     )
 
 
+async def has_documents(conn: Connection, user_id: UUID) -> bool:
+    """Deleted ones count too, until they are erased."""
+    return await conn.fetchval(  # type: ignore[no-any-return]
+        "select exists (select 1 from documents where user_id = $1)", user_id
+    )
+
+
 async def count_admins(conn: Connection) -> int:
     return await conn.fetchval(  # type: ignore[no-any-return]
         "select count(*) from profiles where role = 'admin'"
