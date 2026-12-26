@@ -29,6 +29,8 @@ class InviteOut(BaseModel):
     name: str
     role: StaffRole
     expires_at: datetime
+    has_documents: bool
+    """The caller has texts, which would leave the study's data."""
 
 
 class AcceptedOut(BaseModel):
@@ -48,10 +50,15 @@ async def check_invite(
 ) -> InviteOut:
     """What accepting would do. Changes nothing."""
     try:
-        invite = await TeamStore(database).look_at_invite(user.id, body.secret)
+        invite, has_documents = await TeamStore(database).look_at_invite(user.id, body.secret)
     except (InviteRefused, AlreadyOnTeam) as exc:
         raise _refused(exc) from exc
-    return InviteOut(name=invite.name, role=invite.role, expires_at=invite.expires_at)
+    return InviteOut(
+        name=invite.name,
+        role=invite.role,
+        expires_at=invite.expires_at,
+        has_documents=has_documents,
+    )
 
 
 @router.post("/accept")

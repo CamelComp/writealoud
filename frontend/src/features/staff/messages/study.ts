@@ -47,7 +47,7 @@ const en = {
   documents: {
     title: 'Documents',
     intro:
-      'Documents with at least one recording in the filters. Open one to read it: titles and texts are not shown here, and each opening goes into the access log.',
+      'Documents with at least one recording in the filters. Open one to read it: its text is not shown here, and each opening goes into the access log.',
     empty: 'No documents match these filters.',
   },
   document: {
@@ -92,7 +92,7 @@ const en = {
   trash: {
     title: 'Trash',
     intro:
-      'Documents participants deleted. They are erased for good after 30 days. Recover one only if its owner asks: it goes back to their list. What they say is not shown.',
+      'Documents participants deleted. They are erased for good after 30 days. Recover one only if its owner asks: it goes back to their list. Their text is not shown.',
     empty: 'The trash is empty.',
     deleted: 'Deleted',
     left: 'Days left',
@@ -151,7 +151,7 @@ const fr: StudyMessages = {
   documents: {
     title: 'Documents',
     intro:
-      'Documents avec au moins un enregistrement retenu par les filtres. Ouvrez-en un pour le lire : titres et textes ne s’affichent pas ici, et chaque ouverture figure dans le registre des accès.',
+      'Documents avec au moins un enregistrement retenu par les filtres. Ouvrez-en un pour le lire : son texte ne s’affiche pas ici, et chaque ouverture figure dans le registre des accès.',
     empty: 'Aucun document ne correspond à ces filtres.',
   },
   document: {
@@ -196,7 +196,7 @@ const fr: StudyMessages = {
   trash: {
     title: 'Corbeille',
     intro:
-      'Documents supprimés par les participants. Ils sont effacés définitivement après 30 jours. N’en récupérez un que si la personne le demande : il revient dans sa liste. Leur contenu n’est pas affiché.',
+      'Documents supprimés par les participants. Ils sont effacés définitivement après 30 jours. N’en récupérez un que si la personne le demande : il revient dans sa liste. Leur texte n’est pas affiché.',
     empty: 'La corbeille est vide.',
     deleted: 'Supprimé',
     left: 'Jours restants',
@@ -253,7 +253,7 @@ const pt: StudyMessages = {
   documents: {
     title: 'Documentos',
     intro:
-      'Documentos com pelo menos uma gravação que passa pelos filtros. Abra um para ler: títulos e textos não aparecem aqui, e cada abertura vai para o registro de acessos.',
+      'Documentos com pelo menos uma gravação que passa pelos filtros. Abra um para ler: o texto não aparece aqui, e cada abertura vai para o registro de acessos.',
     empty: 'Nenhum documento corresponde a estes filtros.',
   },
   document: {
@@ -298,7 +298,7 @@ const pt: StudyMessages = {
   trash: {
     title: 'Lixeira',
     intro:
-      'Documentos que os participantes apagaram. São apagados de vez depois de 30 dias. Recupere só se a pessoa pedir: ele volta para a lista dela. O que dizem não aparece.',
+      'Documentos que os participantes apagaram. São apagados de vez depois de 30 dias. Recupere só se a pessoa pedir: ele volta para a lista dela. O texto deles não aparece.',
     empty: 'A lixeira está vazia.',
     deleted: 'Apagado',
     left: 'Dias restantes',

@@ -113,6 +113,7 @@ async def list_participants(
 class DocumentRowOut(BaseModel):
     id: UUID
     participant_code: str
+    title: str
     created_at: datetime
     last_recording_at: datetime
     recordings: int
@@ -136,7 +137,7 @@ async def list_documents(
     page: OnePage,
     sort: DocumentSort = "last",
 ) -> DocumentsOut:
-    """Without titles or previews: reading what someone wrote is opening it, which is logged."""
+    """With titles but no previews: reading a text is opening it, which is logged."""
     total, found = await study.documents(filters, sort, page)
     return DocumentsOut(
         total=total,
@@ -145,6 +146,7 @@ async def list_documents(
             DocumentRowOut(
                 id=d.id,
                 participant_code=d.participant_code,
+                title=d.title,
                 created_at=d.created_at,
                 last_recording_at=d.last_recording_at,
                 recordings=d.recordings,
@@ -253,6 +255,7 @@ async def open_document(member: Reader, study: Study, document_id: UUID) -> Docu
 class DeletedOut(BaseModel):
     id: UUID
     participant_code: str
+    title: str
     created_at: datetime
     deleted_at: datetime
     erased_at: datetime
@@ -268,7 +271,7 @@ class TrashOut(BaseModel):
 
 @router.get("/trash")
 async def list_trash(_member: Recoverer, study: Study, page: OnePage) -> TrashOut:
-    """Deleted documents, without anything they say."""
+    """Deleted documents: their titles, never their text."""
     total, found = await study.trash(limit=page.limit, offset=page.offset)
     return TrashOut(
         total=total,
@@ -277,6 +280,7 @@ async def list_trash(_member: Recoverer, study: Study, page: OnePage) -> TrashOu
             DeletedOut(
                 id=d.id,
                 participant_code=d.participant_code,
+                title=d.title,
                 created_at=d.created_at,
                 deleted_at=d.deleted_at,
                 erased_at=d.erased_at,
