@@ -112,13 +112,14 @@ class TeamStore:
                 ),
             )
 
-    async def look_at_invite(self, user_id: UUID, secret: str) -> Invite:
-        """What accepting would do. Raises InviteRefused or AlreadyOnTeam."""
+    async def look_at_invite(self, user_id: UUID, secret: str) -> tuple[Invite, bool]:
+        """What accepting would do, and whether the person has texts that would leave the study.
+        Raises InviteRefused or AlreadyOnTeam."""
         async with self._db.connection() as conn:
             invite = _check(await repo.find_invite(conn, _hash(secret)))
             if await role_of(conn, user_id) in STAFF_ROLES:
                 raise AlreadyOnTeam
-        return invite
+            return invite, await repo.has_documents(conn, user_id)
 
     async def accept_invite(self, user_id: UUID, secret: str) -> Role:
         """Raises InviteRefused or AlreadyOnTeam. Accepting twice in a row is the same as once."""

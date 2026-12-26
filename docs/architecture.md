@@ -215,7 +215,7 @@ provider is another `TokenVerifier` and another client in `features/auth/`.
   `/invites/accept`, never in an address a server sees; the database keeps its SHA-256. The site takes
   it out of the address and keeps it in `sessionStorage`, so it survives signing up and confirming the
   e-mail in the same tab. Accepting always asks first, because the person stops counting as a
-  participant.
+  participant; someone who already has texts is warned that they leave the study's data.
 - **There is always an administrator.** Everything that changes a role takes the same advisory lock
   and then counts, so two administrators cannot remove each other at the same time. Removing someone
   makes them a participant again, with their documents, and cancels the invitations they made.
