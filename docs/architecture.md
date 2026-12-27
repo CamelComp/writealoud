@@ -169,7 +169,7 @@ coordinates the providers:
   Medium and `low` for Maximum (`OPENAI_REASONING_EFFORT`): without reasoning, Maximum broke the
   rules on the speaker's "we" and on the unfinished last sentence. Claude Haiku 5.5 with thinking
   off is the alternative, selectable on the test screen like the ASR. Prompts are versioned files,
-  one per language and level (`backend/prompts/en/level-N.v2.md`).
+  one per language (`en`, `fr`, `pt`) and level (`backend/prompts/<language>/level-N.v2.md`).
 - **Incremental editing**: the LLM gets the already edited text as context and returns
   only the part to update. Stale requests are cancelled when a newer one starts.
 - Every provider call records model name, prompt version and latency on the segment, for the
