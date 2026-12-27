@@ -5,6 +5,7 @@ import { useAuth } from '../features/auth/useAuth'
 import { useAccess } from '../features/staff/access'
 import { useGateT } from '../features/staff/messages/gate'
 import type { Route } from '../app/useHashRoute'
+import type { LanguageChoice } from './LanguageSelect'
 import { LogoMark } from './Logo'
 import { ProfileDrawer } from './ProfileDrawer'
 
@@ -18,12 +19,20 @@ const NAV: { route: 'write' | 'documents' | 'staff' | 'settings'; Icon: typeof P
 const ITEM =
   'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium no-underline transition-colors duration-150'
 
-export function AppHeader({ route, unsaved }: { route: Route; unsaved: boolean }) {
+export function AppHeader({
+  route,
+  unsaved,
+  ...language
+}: { route: Route; unsaved: boolean } & LanguageChoice) {
   const t = useT()
-  const documents = useAuth().status === 'signedIn'
+  const { status, restoring } = useAuth()
+  const documents = status === 'signedIn'
   const { staff } = useAccess()
   const gate = useGateT()
   const shown = { write: true, documents, staff, settings: true }
+  // A guest has only the writing screen, and picks the language in the profile panel: no menu. While
+  // the session is being restored it stays, so it does not blink for who is signed in.
+  const items = status === 'guest' && !restoring ? [] : NAV.filter((item) => shown[item.route])
   const labels = { ...t.header, staff: gate.nav }
   const [profileOpen, setProfileOpen] = useState(false)
 
@@ -41,7 +50,7 @@ export function AppHeader({ route, unsaved }: { route: Route; unsaved: boolean }
 
         <nav aria-label={t.header.nav}>
           <ul className="flex items-center gap-1">
-            {NAV.filter((item) => shown[item.route]).map(({ route: target, Icon }) => {
+            {items.map(({ route: target, Icon }) => {
               const current = route === target
               return (
                 <li key={target}>
@@ -62,7 +71,7 @@ export function AppHeader({ route, unsaved }: { route: Route; unsaved: boolean }
                 </li>
               )
             })}
-            <li className="ml-1 border-l border-line pl-2">
+            <li className={items.length > 0 ? 'ml-1 border-l border-line pl-2' : ''}>
               <button
                 type="button"
                 onClick={() => setProfileOpen(true)}
@@ -78,7 +87,12 @@ export function AppHeader({ route, unsaved }: { route: Route; unsaved: boolean }
           </ul>
         </nav>
       </div>
-      <ProfileDrawer open={profileOpen} onClose={() => setProfileOpen(false)} unsaved={unsaved} />
+      <ProfileDrawer
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        unsaved={unsaved}
+        {...language}
+      />
     </header>
   )
 }

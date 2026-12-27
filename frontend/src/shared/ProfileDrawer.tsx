@@ -13,6 +13,7 @@ import { useAuth } from '../features/auth/useAuth'
 import { GroupSection } from '../features/groups/GroupSection'
 import { useAccess } from '../features/staff/access'
 import { useGateT } from '../features/staff/messages/gate'
+import { LanguageSelect, type LanguageChoice } from './LanguageSelect'
 
 // Profile panel, opened from the header. On a site without sign-in the account options are shown
 // disabled. A modal <dialog> gives focus trapping and Esc for free.
@@ -24,12 +25,14 @@ export function ProfileDrawer({
   open,
   onClose,
   unsaved,
+  locale,
+  onLocaleChange,
 }: {
   open: boolean
   onClose: () => void
   /** There is text not saved, or a recording under way, which signing out loses. */
   unsaved: boolean
-}) {
+} & LanguageChoice) {
   const t = useT()
   const { status, user, ended, signOut } = useAuth()
   const { staff, role } = useAccess()
@@ -171,6 +174,12 @@ export function ProfileDrawer({
                   {t.dock.cancel}
                 </button>
               </div>
+            </div>
+          )}
+
+          {!user && (
+            <div className="border-t border-line pt-6">
+              <LanguageSelect locale={locale} onLocaleChange={onLocaleChange} />
             </div>
           )}
         </div>

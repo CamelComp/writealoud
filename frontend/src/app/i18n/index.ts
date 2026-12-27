@@ -3,8 +3,8 @@ import { en, type Messages } from './en'
 import { fr } from './fr'
 import { pt } from './pt'
 
-// The site's language, chosen in Settings → Language and saved in this browser. English is the
-// default; the browser's language is not used, so everyone starts from the same page.
+// The site's language, chosen in Settings → Language (or in the profile panel when signed
+// out) and saved in this browser. English is the default; the browser's language is not used, so everyone starts from the same page.
 // Only the interface changes: dictation stays in English (useDictation sends language 'en').
 
 export type { DictationError, Messages } from './en'

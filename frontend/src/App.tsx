@@ -90,7 +90,12 @@ function Shell({
   return (
     <div className="flex h-dvh flex-col">
       <SkipLink route={route} />
-      <AppHeader route={route} unsaved={block !== null} />
+      <AppHeader
+        route={route}
+        unsaved={block !== null}
+        locale={locale}
+        onLocaleChange={onLocaleChange}
+      />
       {/* The writing screen stays mounted so a recording survives a look at another page, and a
           guest's text survives signing in. */}
       <div className={route === 'write' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
