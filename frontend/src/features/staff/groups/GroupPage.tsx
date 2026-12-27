@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useAuth } from '../../auth/useAuth'
 import { ApiError } from '../../documents/api'
 import { staffHref } from '../address'
+import { useExamples } from '../examples'
 import { useFormat } from '../format'
 import { useGroupsT } from '../messages/groups'
 import { Alert, Loading, Table, TimeZoneNote } from '../parts'
@@ -23,7 +24,8 @@ export function GroupPage({ id }: { id: string }) {
   const t = useGroupsT()
   const { accessToken } = useAuth()
   const refused = useRefusal()
-  const found = useLoad(`group ${id}`, (token) => openGroup(token, id))
+  const examples = useExamples()
+  const found = useLoad(`group ${id}`, (token, examples) => openGroup(token, examples, id))
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [done, setDone] = useState('')
@@ -90,48 +92,52 @@ export function GroupPage({ id }: { id: string }) {
                   {group.open ? group.join_code : <span className="text-ink-3">{t.closed}</span>}
                 </p>
                 <p className="text-sm text-ink-2">{group.open ? t.codeNote : t.closedNote}</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      void change(
-                        () => changeGroup(accessToken, id, { open: !group.open }),
-                        () => (group.open ? t.nowClosed : t.nowOpen),
-                      )
-                    }
-                    className={SECONDARY}
-                  >
-                    {group.open ? t.close : t.open}
-                  </button>
-                  {group.open && (
+                {!examples && (
+                  <div className="mt-3 flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() =>
                         void change(
-                          () => newCode(accessToken, id),
-                          () => t.codeChanged,
+                          () => changeGroup(accessToken, id, { open: !group.open }),
+                          () => (group.open ? t.nowClosed : t.nowOpen),
                         )
                       }
                       className={SECONDARY}
                     >
-                      {t.changeCode}
+                      {group.open ? t.close : t.open}
                     </button>
-                  )}
-                </div>
+                    {group.open && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          void change(
+                            () => newCode(accessToken, id),
+                            () => t.codeChanged,
+                          )
+                        }
+                        className={SECONDARY}
+                      >
+                        {t.changeCode}
+                      </button>
+                    )}
+                  </div>
+                )}
               </section>
-              <Details
-                key={`${group.name} ${group.description}`}
-                group={group}
-                busy={busy}
-                onSave={(changes) =>
-                  void change(
-                    () => changeGroup(accessToken, id, changes),
-                    () => t.saved,
-                  )
-                }
-              />
+              {!examples && (
+                <Details
+                  key={`${group.name} ${group.description}`}
+                  group={group}
+                  busy={busy}
+                  onSave={(changes) =>
+                    void change(
+                      () => changeGroup(accessToken, id, changes),
+                      () => t.saved,
+                    )
+                  }
+                />
+              )}
             </div>
             <People
               group={group}
@@ -219,6 +225,7 @@ function People({
 }) {
   const t = useGroupsT()
   const { moment, number } = useFormat()
+  const examples = useExamples()
   const [code, setCode] = useState('')
   const whole = /^P-[A-Z0-9]{8}$/.test(cleanCode(code))
   const add = async (event: FormEvent) => {
@@ -230,23 +237,27 @@ function People({
       <h3 id="people-title" className="font-semibold">
         {t.people(number(group.members))}
       </h3>
-      <form onSubmit={add} className="flex flex-wrap items-end gap-3">
-        <label className={LABEL}>
-          {t.addCode}
-          <input
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
-            placeholder="P-7K3QX9MD"
-            autoComplete="off"
-            spellCheck={false}
-            className={`${FIELD} w-60`}
-          />
-        </label>
-        <button type="submit" disabled={busy || !whole} className={PRIMARY}>
-          {t.add}
-        </button>
-      </form>
-      <p className="max-w-prose text-sm text-ink-2">{t.fromNowOn}</p>
+      {!examples && (
+        <>
+          <form onSubmit={add} className="flex flex-wrap items-end gap-3">
+            <label className={LABEL}>
+              {t.addCode}
+              <input
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+                placeholder="P-7K3QX9MD"
+                autoComplete="off"
+                spellCheck={false}
+                className={`${FIELD} w-60`}
+              />
+            </label>
+            <button type="submit" disabled={busy || !whole} className={PRIMARY}>
+              {t.add}
+            </button>
+          </form>
+          <p className="max-w-prose text-sm text-ink-2">{t.fromNowOn}</p>
+        </>
+      )}
       {group.stays.length === 0 ? (
         <p className="text-ink-2">{t.nobody}</p>
       ) : (
@@ -272,7 +283,7 @@ function People({
                 </td>
                 <td className={TD}>{stay.by_team ? t.byTeam : t.byCode}</td>
                 <td className={`${TD} text-right`}>
-                  {!stay.left_at && (
+                  {!examples && !stay.left_at && (
                     <button
                       type="button"
                       disabled={busy}

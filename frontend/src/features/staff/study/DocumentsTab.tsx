@@ -23,8 +23,8 @@ function DocumentList({ address }: { address: StaffAddress }) {
   const { documents: t, document, table } = useStudyT()
   const { moment, number } = useFormat()
   const query = readList(address, SORTS, 'last')
-  const found = useLoad(`documents ${address.filters}`, (token) =>
-    listDocuments(token, readFilters(address.filters), query),
+  const found = useLoad(`documents ${address.filters}`, (token, examples) =>
+    listDocuments(token, examples, readFilters(address.filters), query),
   )
   const sorting = { address, query }
 

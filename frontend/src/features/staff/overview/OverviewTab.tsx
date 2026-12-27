@@ -27,7 +27,9 @@ function StudyOverview({ address }: { address: StaffAddress }) {
   const t = useOverviewT()
   const filters = readFilters(address.filters)
   const shared = sharedFilters(address.filters)
-  const found = useLoad(`overview ${shared}`, (token) => readOverview(token, filters))
+  const found = useLoad(`overview ${shared}`, (token, examples) =>
+    readOverview(token, examples, filters),
+  )
   const { data, loading, reload } = found
   // The server counts words for a moment on each request; ask until it has them all.
   const uncounted = data?.uncounted ?? 0

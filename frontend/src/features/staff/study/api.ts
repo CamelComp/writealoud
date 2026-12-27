@@ -1,6 +1,7 @@
 import type { Auth } from '../../auth/useAuth'
 import { request } from '../../documents/api'
 import type { Level } from '../../dictation/protocol'
+import { askFor } from '../examples'
 import { filterQuery, type StudyFilters } from './filters'
 
 // Participants, their documents and the trash. Types mirror backend/app/api/staff/study.py.
@@ -49,8 +50,14 @@ interface Paged {
   page_size: number
 }
 
-function list(path: string, filters: StudyFilters, query: ListQuery<string>, more = {}) {
-  const params = filterQuery(filters)
+function list(
+  path: string,
+  examples: boolean,
+  filters: StudyFilters,
+  query: ListQuery<string>,
+  more = {},
+) {
+  const params = askFor(examples, filterQuery(filters))
   const all = { ...query, ...more }
   for (const [name, value] of Object.entries(all)) params.set(name, String(value))
   return `/staff/${path}?${params}`
@@ -58,6 +65,7 @@ function list(path: string, filters: StudyFilters, query: ListQuery<string>, mor
 
 export const listParticipants = (
   token: Token,
+  examples: boolean,
   filters: StudyFilters,
   query: ListQuery<ParticipantSort>,
   recorded: boolean,
@@ -65,14 +73,20 @@ export const listParticipants = (
   request<Paged & { participants: Participant[] }>(
     token,
     'GET',
-    list('participants', filters, query, { recorded }),
+    list('participants', examples, filters, query, { recorded }),
   )
 
 export const listDocuments = (
   token: Token,
+  examples: boolean,
   filters: StudyFilters,
   query: ListQuery<DocumentSort>,
-) => request<Paged & { documents: DocumentRow[] }>(token, 'GET', list('documents', filters, query))
+) =>
+  request<Paged & { documents: DocumentRow[] }>(
+    token,
+    'GET',
+    list('documents', examples, filters, query),
+  )
 
 /** What was said, one of the levels, or the person's own edit. */
 export type VersionId = 'said' | '1' | '2' | '3' | 'edited'
@@ -144,16 +158,26 @@ export interface Run {
   text: string
 }
 
-export const compareVersions = (token: Token, id: string, before: VersionId, after: VersionId) =>
+export const compareVersions = (
+  token: Token,
+  examples: boolean,
+  id: string,
+  before: VersionId,
+  after: VersionId,
+) =>
   request<{ measures: Measures; parts: { recording: number | null; runs: Run[] }[] }>(
     token,
     'GET',
-    `/staff/documents/${encodeURIComponent(id)}/comparison?before=${before}&after=${after}`,
+    `/staff/documents/${encodeURIComponent(id)}/comparison?${askFor(examples, new URLSearchParams({ before, after }))}`,
   )
 
-/** Writes to the access log. */
-export const openDocument = (token: Token, id: string) =>
-  request<StudyDocument>(token, 'GET', `/staff/documents/${encodeURIComponent(id)}`)
+/** Writes to the access log, unless it is an invented one. */
+export const openDocument = (token: Token, examples: boolean, id: string) =>
+  request<StudyDocument>(
+    token,
+    'GET',
+    `/staff/documents/${encodeURIComponent(id)}?${askFor(examples)}`,
+  )
 
 export interface DeletedDocument {
   id: string
@@ -166,8 +190,12 @@ export interface DeletedDocument {
   speech_ms: number
 }
 
-export const listTrash = (token: Token, page: number) =>
-  request<Paged & { documents: DeletedDocument[] }>(token, 'GET', `/staff/trash?page=${page}`)
+export const listTrash = (token: Token, examples: boolean, page: number) =>
+  request<Paged & { documents: DeletedDocument[] }>(
+    token,
+    'GET',
+    `/staff/trash?${askFor(examples, new URLSearchParams({ page: String(page) }))}`,
+  )
 
 export const recoverDocument = (token: Token, id: string) =>
   request<void>(token, 'POST', `/staff/trash/${id}/recover`)

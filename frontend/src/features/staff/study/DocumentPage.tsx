@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useT } from '../../../app/i18n'
 import { Paragraphs } from '../../write/Paragraphs'
 import { staffHref, type StaffAddress } from '../address'
+import { useExamples } from '../examples'
 import { useFormat } from '../format'
 import { useStudyT } from '../messages/study'
 import { Loading, Table, TimeZoneNote } from '../parts'
@@ -15,7 +16,7 @@ import { openDocument, type Recording, type StudyDocument, type Version } from '
 /** One participant's document, read only: every version side by side, and each recording. */
 export function DocumentPage({ id, address }: { id: string; address: StaffAddress }) {
   const t = useStudyT().document
-  const found = useLoad(`document ${id}`, (token) => openDocument(token, id))
+  const found = useLoad(`document ${id}`, (token, examples) => openDocument(token, examples, id))
   return (
     <div className="flex flex-col gap-6">
       <a
@@ -42,6 +43,7 @@ export function DocumentPage({ id, address }: { id: string; address: StaffAddres
 }
 
 function About({ document }: { document: StudyDocument }) {
+  const examples = useExamples()
   const t = useStudyT().document
   const { levels } = useT()
   const { moment } = useFormat()
@@ -54,7 +56,7 @@ function About({ document }: { document: StudyDocument }) {
   return (
     <header>
       <h2 className="text-xl font-bold">{t.heading(document.participant_code)}</h2>
-      <p className="mt-1 text-sm text-ink-2">{t.logged}</p>
+      {!examples && <p className="mt-1 text-sm text-ink-2">{t.logged}</p>}
       <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2 text-sm">
         {facts.map(([name, value]) => (
           <div key={name}>

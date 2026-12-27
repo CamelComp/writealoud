@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth, type Auth } from '../auth/useAuth'
 import { ApiError } from '../documents/api'
 import { useAccess } from './access'
+import { useExamples } from './examples'
 
 export interface Loaded<T> {
   /** The latest answer; the previous one while a new one is on its way. */
@@ -27,12 +28,14 @@ export function useRefusal() {
   )
 }
 
-/** Loads something from the server, again whenever `key` (what is asked for) changes. */
+/** Loads something from the server, again whenever `key` (what is asked for) changes. `load` is told
+    whether to ask for the invented study. */
 export function useLoad<T>(
   key: string,
-  load: (accessToken: Auth['accessToken']) => Promise<T>,
+  load: (accessToken: Auth['accessToken'], examples: boolean) => Promise<T>,
 ): Loaded<T> {
   const { accessToken } = useAuth()
+  const examples = useExamples()
   const refused = useRefusal()
   const [answer, setAnswer] = useState<{ data: T; asked: string } | null>(null)
   const [error, setError] = useState<{ asked: string; missing: boolean } | null>(null)
@@ -45,7 +48,7 @@ export function useLoad<T>(
 
   useEffect(() => {
     let cancelled = false
-    latest.current(accessToken).then(
+    latest.current(accessToken, examples).then(
       (data) => {
         if (!cancelled) setAnswer({ data, asked })
       },
@@ -58,7 +61,7 @@ export function useLoad<T>(
     return () => {
       cancelled = true
     }
-  }, [asked, accessToken, refused])
+  }, [asked, accessToken, examples, refused])
 
   const failed = error?.asked === asked
   return {

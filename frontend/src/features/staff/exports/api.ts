@@ -1,6 +1,7 @@
 import { API_URL } from '../../../lib/config'
 import type { Auth } from '../../auth/useAuth'
 import { ApiError, request } from '../../documents/api'
+import { askFor } from '../examples'
 import { filterQuery, type StudyFilters } from '../study/filters'
 
 // The study as CSV files (backend/app/api/staff/exports.py).
@@ -14,12 +15,18 @@ export type Separator = 'comma' | 'semicolon'
 /** Tables with columns that hold what participants wrote or said. */
 export const WITH_TEXTS: readonly Table[] = ['documents', 'recordings']
 
-export const countRows = (token: Token, filters: StudyFilters) =>
-  request<Record<Table, number>>(token, 'GET', `/staff/exports?${filterQuery(filters)}`)
+export const countRows = (token: Token, examples: boolean, filters: StudyFilters) =>
+  request<Record<Table, number>>(
+    token,
+    'GET',
+    `/staff/exports?${askFor(examples, filterQuery(filters))}`,
+  )
 
-/** The whole file, or an error: a download cut midway rejects. Writes to the access log. */
+/** The whole file, or an error: a download cut midway rejects. Writes to the access log, unless
+    it is the invented study. */
 export async function downloadTable(
   accessToken: Token,
+  examples: boolean,
   filters: StudyFilters,
   table: Table,
   separator: Separator,
@@ -27,7 +34,7 @@ export async function downloadTable(
 ): Promise<Blob> {
   const token = await accessToken()
   if (!token) throw new Error('no access token')
-  const query = filterQuery(filters)
+  const query = askFor(examples, filterQuery(filters))
   query.set('separator', separator)
   query.set('texts', String(texts))
   const response = await fetch(`${API_URL}/staff/exports/${table}?${query}`, {

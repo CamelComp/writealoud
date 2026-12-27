@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useAuth } from '../../auth/useAuth'
 import type { StaffAddress } from '../address'
+import { useExamples } from '../examples'
 import { useFormat } from '../format'
 import { useStaffT } from '../messages'
 import { useStudyT } from '../messages/study'
@@ -20,10 +21,11 @@ export function TrashTab({ address }: { address: StaffAddress }) {
   const { moment, number } = useFormat()
   const { accessToken } = useAuth()
   const refused = useRefusal()
+  const examples = useExamples()
   const { page } = readList(address, ['deleted'], 'deleted')
   // With the time it was read, to count the days left.
-  const found = useLoad(`trash ${page}`, async (token) => ({
-    ...(await listTrash(token, page)),
+  const found = useLoad(`trash ${page}`, async (token, examples) => ({
+    ...(await listTrash(token, examples, page)),
     readAt: Date.now(),
   }))
   const [asking, setAsking] = useState<string | null>(null)
@@ -96,7 +98,7 @@ export function TrashTab({ address }: { address: StaffAddress }) {
                           {left >= 1 ? number(Math.ceil(left)) : t.today}
                         </td>
                         <td className={`${TD} text-right`}>
-                          {asking === row.id ? (
+                          {examples ? null : asking === row.id ? (
                             <div
                               role="alertdialog"
                               aria-label={t.recover}

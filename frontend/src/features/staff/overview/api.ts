@@ -1,6 +1,7 @@
 import type { Auth } from '../../auth/useAuth'
 import type { Level } from '../../dictation/protocol'
 import { request } from '../../documents/api'
+import { askFor } from '../examples'
 import { timeZone } from '../format'
 import { filterQuery, type StudyFilters } from '../study/filters'
 
@@ -64,8 +65,8 @@ export interface Overview {
   uncounted: number
 }
 
-export const readOverview = (token: Token, filters: StudyFilters) => {
-  const query = filterQuery(filters)
+export const readOverview = (token: Token, examples: boolean, filters: StudyFilters) => {
+  const query = askFor(examples, filterQuery(filters))
   query.set('zone', timeZone())
   return request<Overview>(token, 'GET', `/staff/overview?${query}`)
 }
@@ -81,11 +82,12 @@ export interface Dictation {
 
 export const listDictations = (
   token: Token,
+  examples: boolean,
   filters: StudyFilters,
   outcome: Outcome | null,
   page: number,
 ) => {
-  const query = filterQuery(filters)
+  const query = askFor(examples, filterQuery(filters))
   if (outcome) query.set('outcome', outcome)
   query.set('page', String(page))
   return request<{ total: number; page_size: number; dictations: Dictation[] }>(

@@ -19,7 +19,9 @@ export function CostsTab({ address }: { address: StaffAddress }) {
   const t = useCostsT()
   const today = new Date()
   const period = readPeriod(address.filters, today)
-  const found = useLoad(`costs ${period.from} ${period.to}`, (token) => readCosts(token, period))
+  const found = useLoad(`costs ${period.from} ${period.to}`, (token, examples) =>
+    readCosts(token, examples, period),
+  )
   const href = (next: Period) => staffHref('costs', null, { ...next })
   const quick = periods(today)
 

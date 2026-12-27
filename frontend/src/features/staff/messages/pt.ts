@@ -17,6 +17,14 @@ export const pt: StaffMessages = {
     access: 'Seu acesso',
   },
 
+  examples: {
+    title: 'Dados de exemplo',
+    note: 'Um estudo inventado, só para olhar. Nada aqui vem de um participante, e abrir ou baixar não fica no registro.',
+    showReal: 'Mostrar o estudo real',
+    real: 'Estudo real',
+    show: 'Mostrar os dados de exemplo',
+  },
+
   common: {
     loading: 'Carregando…',
     failed: 'Não foi possível carregar. Verifique a conexão e tente de novo.',
@@ -107,6 +115,7 @@ export const pt: StaffMessages = {
       manage_team: 'Convidar pessoas para a equipe e mudar papéis',
       view_access_log: 'Ver quem abriu ou exportou o quê',
       recover_documents: 'Recuperar documentos apagados',
+      see_examples: 'Ver os dados de exemplo',
     },
     allowed: 'Você pode',
     notAllowed: 'Só a administração',

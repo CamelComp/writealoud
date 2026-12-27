@@ -3,6 +3,7 @@ import { useContext, useState } from 'react'
 import { LocaleContext } from '../../../app/i18n'
 import { useAuth } from '../../auth/useAuth'
 import type { StaffAddress } from '../address'
+import { useExamples } from '../examples'
 import { useFormat } from '../format'
 import { useExportT } from '../messages/exports'
 import { Alert, Loading, Table } from '../parts'
@@ -27,9 +28,10 @@ export function ExportTab({ address }: { address: StaffAddress }) {
   const { accessToken } = useAuth()
   const { number } = useFormat()
   const refused = useRefusal()
+  const examples = useExamples()
   const filters = readFilters(address.filters)
-  const counts = useLoad(`exports ${sharedFilters(address.filters)}`, (token) =>
-    countRows(token, filters),
+  const counts = useLoad(`exports ${sharedFilters(address.filters)}`, (token, examples) =>
+    countRows(token, examples, filters),
   )
   // Excel in French and Portuguese splits columns at semicolons.
   const [separator, setSeparator] = useState<Separator>(locale === 'en' ? 'comma' : 'semicolon')
@@ -42,9 +44,12 @@ export function ExportTab({ address }: { address: StaffAddress }) {
     setResult(null)
     const withTexts = texts && WITH_TEXTS.includes(table)
     try {
-      const file = await downloadTable(accessToken, filters, table, separator, withTexts)
+      const file = await downloadTable(accessToken, examples, filters, table, separator, withTexts)
       const day = new Date().toISOString().slice(0, 10)
-      saveFile(file, `writealoud-${table}${withTexts ? '-with-texts' : ''}-${day}.csv`)
+      saveFile(
+        file,
+        `writealoud-${examples ? 'demo-' : ''}${table}${withTexts ? '-with-texts' : ''}-${day}.csv`,
+      )
       setResult({ table, failed: false })
     } catch (error) {
       refused(error)

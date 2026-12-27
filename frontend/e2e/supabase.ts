@@ -68,7 +68,7 @@ const PERMISSIONS: Record<Role, string[]> = {
   participant: [],
   researcher: RESEARCHER,
   admin: ADMIN,
-  developer: ADMIN,
+  developer: [...ADMIN, 'see_examples'],
 }
 
 export const CORS = {

@@ -22,8 +22,8 @@ export function ParticipantsTab({ address }: { address: StaffAddress }) {
   const recorded = address.filters.get('recorded') === '1'
   // A period, a level or a group already leaves out who has nothing in it.
   const implied = Boolean(filters.from || filters.to || filters.level || filters.group)
-  const found = useLoad(`participants ${address.filters}`, (token) =>
-    listParticipants(token, filters, query, recorded),
+  const found = useLoad(`participants ${address.filters}`, (token, examples) =>
+    listParticipants(token, examples, filters, query, recorded),
   )
   const sorting = { address, query }
 
