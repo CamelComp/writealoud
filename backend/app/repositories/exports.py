@@ -49,8 +49,8 @@ def _next(f: Filters, after: After | None, limit: int) -> list[Any]:
 
 def _page(at: str, id_: str) -> str:
     return f"""
-      where ($6::timestamptz is null or ({at}, {id_}) > ($6, $7::uuid))
-      order by {at}, {id_} limit $8
+      where ($7::timestamptz is null or ({at}, {id_}) > ($7, $8::uuid))
+      order by {at}, {id_} limit $9
     """
 
 
@@ -141,8 +141,8 @@ async def events(
         select e.id, e.created_at as at, p.participant_code, g.name as group_name,
                e.document_id, e.type,
                e.payload::text as payload
-        {EVENTS} and ($6::timestamptz is null or (e.created_at, e.id) > ($6, $7::uuid))
-        order by e.created_at, e.id limit $8
+        {EVENTS} and ($7::timestamptz is null or (e.created_at, e.id) > ($7, $8::uuid))
+        order by e.created_at, e.id limit $9
         """,
         *_next(f, after, limit),
     )

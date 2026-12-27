@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from app.api.access import StaffMember, requires
+from app.api.access import Examples, StaffMember, requires
 from app.api.groups import Groups
 from app.api.staff.study import Reader
 from app.domain.group_types import Group, GroupNameTaken, GroupNotFound, ParticipantNotFound
@@ -91,9 +91,9 @@ def _out(group: Group) -> GroupOut:
 
 
 @router.get("")
-async def list_groups(_member: Reader, groups: Groups) -> GroupsOut:
+async def list_groups(_member: Reader, groups: Groups, examples: Examples) -> GroupsOut:
     """All of them, for the filter too."""
-    return GroupsOut(groups=[_out(g) for g in await groups.groups()])
+    return GroupsOut(groups=[_out(g) for g in await groups.groups(examples=examples)])
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -105,9 +105,11 @@ async def create_group(body: GroupIn, member: Manager, groups: Groups) -> GroupO
 
 
 @router.get("/{group_id}")
-async def open_group(group_id: UUID, _member: Reader, groups: Groups) -> OpenedGroupOut:
+async def open_group(
+    group_id: UUID, _member: Reader, groups: Groups, examples: Examples
+) -> OpenedGroupOut:
     try:
-        opened = await groups.open(group_id)
+        opened = await groups.open(group_id, examples=examples)
     except REFUSALS as exc:
         raise _refused(exc) from exc
     return OpenedGroupOut(

@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import AwareDatetime, BaseModel, StringConstraints
 
-from app.api.access import StaffMember, require_database, requires
+from app.api.access import Examples, StaffMember, require_database, requires
 from app.core.db import Database
 from app.domain.study import (
     DocumentSort,
@@ -42,6 +42,7 @@ Study = Annotated[StudyStore, Depends(get_study)]
 
 
 def read_filters(
+    examples: Examples,
     participant: Annotated[PartOfCode | None, Query()] = None,
     since: Annotated[AwareDatetime | None, Query()] = None,
     until: Annotated[AwareDatetime | None, Query()] = None,
@@ -49,7 +50,14 @@ def read_filters(
     group: Annotated[UUID | None, Query()] = None,
 ) -> Filters:
     """The filters every screen of the study shares. `until` is not included in the period."""
-    return Filters(participant=participant, since=since, until=until, level=level, group=group)
+    return Filters(
+        participant=participant,
+        since=since,
+        until=until,
+        level=level,
+        group=group,
+        examples=examples,
+    )
 
 
 StudyFilters = Annotated[Filters, Depends(read_filters)]
@@ -257,10 +265,12 @@ class DocumentOut(BaseModel):
 
 
 @router.get("/documents/{document_id}")
-async def open_document(member: Reader, study: Study, document_id: UUID) -> DocumentOut:
+async def open_document(
+    member: Reader, study: Study, document_id: UUID, examples: Examples
+) -> DocumentOut:
     """Writes to the access log."""
     try:
-        d = await study.open_document(member.id, document_id)
+        d = await study.open_document(member.id, document_id, examples=examples)
     except NotInStudy as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found") from exc
     changes = await asyncio.to_thread(changes_of, d)
@@ -329,11 +339,16 @@ class ComparisonOut(BaseModel):
 
 @router.get("/documents/{document_id}/comparison")
 async def compare_document(
-    member: Reader, study: Study, document_id: UUID, before: VersionId, after: VersionId
+    member: Reader,
+    study: Study,
+    document_id: UUID,
+    before: VersionId,
+    after: VersionId,
+    examples: Examples,
 ) -> ComparisonOut:
     """Two versions of a document, word by word: what stayed, what left and what came."""
     try:
-        found = await study.compare(member.id, document_id, before, after)
+        found = await study.compare(member.id, document_id, before, after, examples=examples)
     except NotInStudy as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found") from exc
     return ComparisonOut(
@@ -366,9 +381,11 @@ class TrashOut(BaseModel):
 
 
 @router.get("/trash")
-async def list_trash(_member: Recoverer, study: Study, page: OnePage) -> TrashOut:
+async def list_trash(
+    _member: Recoverer, study: Study, page: OnePage, examples: Examples
+) -> TrashOut:
     """Deleted documents: their titles, never their text."""
-    total, found = await study.trash(limit=page.limit, offset=page.offset)
+    total, found = await study.trash(limit=page.limit, offset=page.offset, examples=examples)
     return TrashOut(
         total=total,
         page_size=PAGE,

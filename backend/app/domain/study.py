@@ -122,50 +122,65 @@ class StudyStore:
         async with self._db.connection() as conn:
             return await repo.documents(conn, filters, sort, page)
 
-    async def open_document(self, member_id: UUID, document_id: UUID) -> OpenedDocument:
-        """Raises NotInStudy."""
+    async def open_document(
+        self, member_id: UUID, document_id: UUID, *, examples: bool = False
+    ) -> OpenedDocument:
+        """An invented one is not logged. Raises NotInStudy."""
         async with self._db.connection() as conn, conn.transaction():
-            document = await repo.document(conn, document_id)
+            document = await repo.document(conn, document_id, examples=examples)
             if document is None:
                 raise NotInStudy
-            await access_log.append(
-                conn,
-                Entry(
-                    "document_opened",
-                    member_id,
-                    participant_code=document.participant_code,
-                    document_id=document_id,
-                ),
-            )
+            if not examples:
+                await access_log.append(
+                    conn,
+                    Entry(
+                        "document_opened",
+                        member_id,
+                        participant_code=document.participant_code,
+                        document_id=document_id,
+                    ),
+                )
         return document
 
     async def compare(
-        self, member_id: UUID, document_id: UUID, before: str, after: str
+        self,
+        member_id: UUID,
+        document_id: UUID,
+        before: str,
+        after: str,
+        *,
+        examples: bool = False,
     ) -> VersionComparison:
         """Shows the text too, so it is logged, unless the same person opened the document a moment
-        ago. Raises NotInStudy, also for a version the document does not have."""
+        ago, or it is an invented one. Raises NotInStudy, also for a version the document does not
+        have."""
         async with self._db.connection() as conn, conn.transaction():
-            document = await repo.document(conn, document_id)
+            document = await repo.document(conn, document_id, examples=examples)
             if document is None:
                 raise NotInStudy
             if not {before, after} <= {version for version, _, _ in versions_of(document)}:
                 raise NotInStudy
-            await access_log.append(
-                conn,
-                Entry(
-                    "document_opened",
-                    member_id,
-                    participant_code=document.participant_code,
-                    document_id=document_id,
-                ),
-                unless_within=REOPENED_WITHIN,
-            )
+            if not examples:
+                await access_log.append(
+                    conn,
+                    Entry(
+                        "document_opened",
+                        member_id,
+                        participant_code=document.participant_code,
+                        document_id=document_id,
+                    ),
+                    unless_within=REOPENED_WITHIN,
+                )
         # Long texts take a while to compare; the server goes on meanwhile.
         return await asyncio.to_thread(compare_versions, document, before, after)
 
-    async def trash(self, *, limit: int, offset: int) -> tuple[int, list[DeletedDocument]]:
+    async def trash(
+        self, *, limit: int, offset: int, examples: bool = False
+    ) -> tuple[int, list[DeletedDocument]]:
         async with self._db.connection() as conn:
-            return await repo.trash(conn, trash_days=TRASH_DAYS, limit=limit, offset=offset)
+            return await repo.trash(
+                conn, trash_days=TRASH_DAYS, limit=limit, offset=offset, examples=examples
+            )
 
     async def recover(self, member_id: UUID, document_id: UUID) -> None:
         """Gives the document back to its owner, even one who already has as many as an account

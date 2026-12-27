@@ -163,9 +163,12 @@ class ExportStore:
             return await repo.counts(conn, filters)
 
     async def start(self, filters: Filters, export: Export, *, by: UUID) -> AsyncIterator[bytes]:
-        """Writes the export in the access log, and then gives the file, a batch at a time."""
+        """Writes the export in the access log, and then gives the file, a batch at a time. The
+        invented study is nobody's data: it is not logged."""
         async with self._db.connection() as conn, conn.transaction():
             filters = await repo.freeze(conn, filters)
+            if filters.examples:
+                return self._file(filters, export)
             rows = (await repo.counts(conn, filters))[export.table]
             await access_log.append(
                 conn,

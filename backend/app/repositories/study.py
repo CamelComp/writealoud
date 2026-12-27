@@ -1,7 +1,8 @@
 """Read-only queries about participants, for the research team, and recovering from the trash.
 
 Two rules hold in every query, because `RECORDINGS` states them once: only people whose role is
-`participant` now, and no document in the trash. Nothing returns a user id: a participant is a code.
+`participant` now (or, for the invented study, `demo_participant`: one or the other, never both),
+and no document in the trash. Nothing returns a user id: a participant is a code.
 The caller has already checked the permission.
 """
 
@@ -35,7 +36,7 @@ RECORDINGS = """
            g.id as group_id, g.name as group_name
     from segments s
     join documents d on d.id = s.document_id and d.deleted_at is null
-    join profiles p on p.id = d.user_id and p.role = 'participant'
+    join profiles p on p.id = d.user_id and p.role = $6
     left join group_stays y on y.user_id = p.id and s.created_at >= y.joined_at
                                and (y.left_at is null or s.created_at < y.left_at)
     left join study_groups g on g.id = y.group_id
@@ -51,7 +52,7 @@ RECORDINGS = """
 # that was not saved, are left out by the level, which is about documents.
 EVENTS = """
   from events e
-  join profiles p on p.id = e.user_id and p.role = 'participant'
+  join profiles p on p.id = e.user_id and p.role = $6
   left join documents d on d.id = e.document_id
   left join group_stays y on y.user_id = p.id and e.created_at >= y.joined_at
                              and (y.left_at is null or e.created_at < y.left_at)
@@ -65,9 +66,14 @@ EVENTS = """
 """
 
 
+def role_in(*, examples: bool) -> str:
+    """The role of the people of the real study, or of the invented one."""
+    return "demo_participant" if examples else "participant"
+
+
 def filter_args(f: Filters) -> list[Any]:
     """The parameters of `RECORDINGS` and `EVENTS`, in order. A query's own come after them."""
-    return [f.participant, f.since, f.until, f.level, f.group]
+    return [f.participant, f.since, f.until, f.level, f.group, role_in(examples=f.examples)]
 
 
 def _where_next(args: Sequence[Any]) -> tuple[str, str]:
@@ -117,7 +123,7 @@ async def participants(
           left join used_levels l on l.user_id = p.id
           left join group_stays y on y.user_id = p.id and y.left_at is null
           left join study_groups g on g.id = y.group_id
-          where p.role = 'participant' and ($1::text is null or strpos(p.participant_code, $1) > 0)
+          where p.role = $6 and ($1::text is null or strpos(p.participant_code, $1) > 0)
         )
         select m.*, (select count(*) from matching) as total
         from matching m order by m.place limit {limit} offset {offset}
@@ -200,16 +206,19 @@ async def documents(
     ]
 
 
-async def document(conn: asyncpg.Connection, document_id: UUID) -> OpenedDocument | None:
+async def document(
+    conn: asyncpg.Connection, document_id: UUID, *, examples: bool = False
+) -> OpenedDocument | None:
     row = await conn.fetchrow(
         """
         select d.id, p.participant_code, d.title, d.language, d.level, d.levels, d.created_at,
                d.updated_at, d.edited_text
         from documents d
-        join profiles p on p.id = d.user_id and p.role = 'participant'
+        join profiles p on p.id = d.user_id and p.role = $2
         where d.id = $1 and d.deleted_at is null
         """,
         document_id,
+        role_in(examples=examples),
     )
     if row is None:
         return None
@@ -261,7 +270,7 @@ async def document(conn: asyncpg.Connection, document_id: UUID) -> OpenedDocumen
 
 
 async def trash(
-    conn: asyncpg.Connection, *, trash_days: int, limit: int, offset: int
+    conn: asyncpg.Connection, *, trash_days: int, limit: int, offset: int, examples: bool = False
 ) -> tuple[int, list[DeletedDocument]]:
     """Participants' deleted documents, the latest first. Ones that never had anything are left
     out, as in their owner's list."""
@@ -272,7 +281,7 @@ async def trash(
                  (count(s.id))::int as recordings,
                  coalesce(sum(s.speech_duration_ms), 0)::bigint as speech_ms
           from documents d
-          join profiles p on p.id = d.user_id and p.role = 'participant'
+          join profiles p on p.id = d.user_id and p.role = $4
           left join segments s on s.document_id = d.id
           where d.deleted_at is not null
           group by d.id, p.participant_code
@@ -285,6 +294,7 @@ async def trash(
         trash_days,
         limit,
         offset,
+        role_in(examples=examples),
     )
     return rows[0]["total"] if rows else 0, [
         DeletedDocument(

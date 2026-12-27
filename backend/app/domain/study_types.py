@@ -22,6 +22,8 @@ class Filters:
     """Only documents that have a version at this level."""
     group: UUID | None = None
     """Only what was recorded while its author was in this study group."""
+    examples: bool = False
+    """The invented study (scripts/seed_demo.py) instead of the real one. Never both."""
 
 
 ParticipantSort = Literal["code", "first", "last", "documents", "recordings", "speech"]

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Query, status
 from starlette.requests import HTTPConnection
 
 from app.core.auth import CurrentUser, TokenVerifier, User, get_verifier
@@ -81,6 +81,17 @@ def requires(permission: Permission) -> Callable[[StaffMember], Awaitable[StaffM
         return member
 
     return allowed
+
+
+def read_examples(member: CurrentStaff, examples: Annotated[bool, Query()] = False) -> bool:
+    """Whether to answer with the invented study instead of the real one. Only routes that read
+    take it, so the invented one cannot be changed from the site."""
+    if examples and not may(member.role, "see_examples"):
+        raise _forbidden()
+    return examples
+
+
+Examples = Annotated[bool, Depends(read_examples)]
 
 
 # Whoever manages the team: an administrator or a developer.

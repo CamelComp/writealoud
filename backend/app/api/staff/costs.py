@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import AwareDatetime, BaseModel
 
-from app.api.access import StaffMember, require_database, requires
+from app.api.access import Examples, StaffMember, require_database, requires
 from app.api.staff.overview import TimeZone
 from app.api.usage import OptionalUsage
 from app.repositories.overview import UnknownTimeZone
@@ -50,6 +50,7 @@ class CostsOut(BaseModel):
 async def read_costs(
     _admin: Annotated[StaffMember, Depends(requires("view_costs"))],
     usage: OptionalUsage,
+    examples: Examples,
     since: Annotated[AwareDatetime, Query()],
     until: Annotated[AwareDatetime, Query()],
     zone: TimeZone = "UTC",
@@ -58,7 +59,7 @@ async def read_costs(
     if usage is None:
         raise HTTPException(404, "staff_off")
     try:
-        costs = await usage.costs(since, until, zone)
+        costs = await usage.costs(since, until, zone, examples=examples)
     except UnknownTimeZone as exc:
         raise HTTPException(422, "unknown_time_zone") from exc
     return CostsOut(
