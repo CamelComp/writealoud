@@ -90,14 +90,15 @@ Must be the first message. Audio sent before `start` is a protocol error.
 | `token`       | string \| null  | Supabase Auth access token. Sent in the message, not in the URL, so it does not end up in access logs. `null` = a guest. Checked only at the start; ignored when the server has no sign-in. |
 | `document_id` | uuid \| null    | Document the dictation is appended to, one of the signed-in person's (`POST /documents` creates one). `null` = scratch session: nothing is persisted. Always `null` for guests and without a database, where any document is `forbidden`. |
 | `segment_id`  | uuid \| null    | Optional. Id for the segment this recording creates, chosen by the client. The client uses the same id when it later saves the document (`PUT /documents/{id}/content`), so a recording is never stored twice, even if `done` was lost. `null` or absent = the server picks one. Ignored in a scratch session. |
-| `language`    | string          | BCP 47 primary tag: `en` now; `fr`, `pt` later. |
+| `language`    | string          | The language spoken: `en`, `fr`, `pt`, or `auto` to have it detected (section 5.3). It is not the language of the site. |
+| `fallback_language` | string \| null | Optional, for `auto`: the language to edit in until one is detected, such as the one of the person's last recording. Anything but `en`, `fr` or `pt` means `en`. |
 | `level`       | int             | Intervention level (`EditLevel`): `1` minimal (fixes grammar, L2 errors, fillers and self-corrections, keeps the person's sentences), `2` medium (also makes sentences read naturally, keeps the order of ideas), `3` maximum (free to reorganize). No level adds or drops information. |
 | `style`       | string \| null  | Style or text format (`academic`, `email`, ...); free text until the styles are defined. `null` = neutral. |
 | `asr`         | string \| null  | Optional. ASR provider id from `GET /asr/providers` (`elevenlabs`, `assemblyai`, `fake`). `null` or absent = the server's default. On a server with accounts only the research team may send it: from anyone else any value is `bad_message`, so everyone in a study is transcribed by the same model. On a server without sign-in or without a database anyone may. An unknown or disabled provider is `bad_message`. |
 | `llm`         | string \| null  | Optional. LLM provider id from `GET /llm/providers` (`openai`, `anthropic`, `fake`), same rules as `asr`. |
 | `audio`       | object          | Must match section 3. Present so a future format can be negotiated. |
 
-Level, style and language are fixed for the whole session. Changing them on text that was already
+Level, style and a chosen language are fixed for the whole session. Changing them on text that was already
 dictated is a separate REST call (`POST /edit`, section 10), not part of this protocol.
 
 ### 4.2 Audio (binary frame)
@@ -172,12 +173,18 @@ current partial is empty until the next `transcript.partial`.
   "type": "transcript.final",
   "index": 0,
   "text": "so I think the main point is uh that students they need more time",
+  "language": "en",
   "start_ms": 0,
   "end_ms": 4210
 }
 ```
 
 `start_ms` / `end_ms` are offsets from the start of the session's audio.
+
+`language` is the language of the recording so far (`en`, `fr` or `pt`), which its text is edited
+and saved in. With `auto` it is the one most of the recording is in, counted in characters, so it can change
+from one final to the next and the whole text is then edited again in the new one. A language
+that was not detected, or is none of the three, does not count.
 
 **Raw transcript column** = all finals joined with a space, followed by the current partial.
 
@@ -321,7 +328,7 @@ and offers to continue in a new session.
 → [3200 bytes] × n
 ← {"type":"transcript.partial","text":"hello"}
 ← {"type":"transcript.partial","text":"hello this is a"}
-← {"type":"transcript.final","index":0,"text":"hello this is a test","start_ms":0,"end_ms":1900}
+← {"type":"transcript.final","index":0,"text":"hello this is a test","language":"en","start_ms":0,"end_ms":1900}
 ← {"type":"edit","revision":1,"text":"Hello, this is a test.","through_index":0,"is_final":false,
    "model":"fake","prompt_version":"en/level-1.v1","latency_ms":310}
 → {"type":"stop"}

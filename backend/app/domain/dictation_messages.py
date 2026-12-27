@@ -41,6 +41,9 @@ class StartMessage(_ClientMessage):
     """Id for the segment this recording creates, chosen by the client so a later save of the
     same recording (PUT /documents/{id}/content) cannot duplicate it. Null = the server picks."""
     language: str = Field(min_length=2, max_length=8)
+    """The language spoken, or `auto` to have it detected."""
+    fallback_language: str | None = Field(default=None, max_length=8)
+    """With `auto`, the language to use until one is detected: the person's last one."""
     level: EditLevel
     style: str | None = Field(default=None, max_length=100)
     asr: str | None = Field(default=None, max_length=40)
@@ -90,6 +93,8 @@ class TranscriptFinalMessage(_ServerMessage):
     type: Literal["transcript.final"] = "transcript.final"
     index: int
     text: str
+    language: str
+    """The recording's language so far, which its text is edited in."""
     start_ms: int | None
     end_ms: int | None
 

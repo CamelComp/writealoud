@@ -109,7 +109,7 @@ async def segments_of(conn: asyncpg.Connection, document_id: UUID) -> list[Segme
     """The segments of a document the caller already checked belongs to the user."""
     rows = await conn.fetch(
         """
-        select s.id, s.position, s.raw_transcript, s.level, s.incomplete, s.created_at,
+        select s.id, s.position, s.raw_transcript, s.level, s.language, s.incomplete, s.created_at,
                coalesce(
                  (select jsonb_object_agg(t.level::text, t.text)
                   from segment_texts t where t.segment_id = s.id),
@@ -127,6 +127,7 @@ async def segments_of(conn: asyncpg.Connection, document_id: UUID) -> list[Segme
             position=r["position"],
             raw_transcript=r["raw_transcript"],
             level=r["level"],
+            language=r["language"],
             incomplete=r["incomplete"],
             texts={int(k): v for k, v in json.loads(r["texts"]).items()},
             created_at=r["created_at"],
@@ -216,7 +217,8 @@ async def upsert_segment(
         """
         insert into segments (id, document_id, position, raw_transcript, ai_text, level,
                               language, incomplete)
-        select $1, d.id, $3, $4, null, $5, d.language, $6 from documents d where d.id = $2
+        select $1, d.id, $3, $4, null, $5, coalesce($7, d.language), $6
+        from documents d where d.id = $2
         on conflict (id) do update set position = excluded.position
           where segments.document_id = excluded.document_id
         returning id
@@ -227,6 +229,7 @@ async def upsert_segment(
         segment.raw_transcript,
         segment.level,
         segment.incomplete,
+        segment.language,
     )
     return row is not None
 
@@ -308,7 +311,7 @@ async def finish_change(
     add_level: Level | None = None,
 ) -> Saved:
     """After a change to the segments: sets the level(s), refreshes the document's joined texts
-    and moves the revision on by one."""
+    and its language (the one most recordings are in) and moves the revision on by one."""
     row = await conn.fetchrow(
         """
         update documents d set
@@ -318,6 +321,10 @@ async def finish_change(
             when $4::smallint is null or $4::smallint = any(d.levels) then d.levels
             else d.levels || $4::smallint
           end,
+          language = coalesce(
+            (select mode() within group (order by s.language)
+             from segments s where s.document_id = d.id),
+            d.language),
           raw_transcript = coalesce(
             (select string_agg(s.raw_transcript, E'\\n\\n' order by s.position)
              from segments s where s.document_id = d.id and btrim(s.raw_transcript) <> ''),

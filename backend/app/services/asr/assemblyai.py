@@ -15,6 +15,7 @@ from urllib.parse import urlencode
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, InvalidHandshake
 
+from app.core.languages import LANGUAGES
 from app.core.logging import get_logger
 from app.services.asr.base import SAMPLE_RATE, ASRError, TranscriptChunk
 
@@ -22,6 +23,8 @@ DEFAULT_URL = "wss://streaming.assemblyai.com/v3/ws"
 POLL_S = 0.25
 END_TIMEOUT_S = 10.0
 """After stop, longest wait for `Termination`."""
+MIN_LANGUAGE_CONFIDENCE = 0.5
+"""A language detected with less than this is not reported."""
 
 log = get_logger(__name__)
 
@@ -38,14 +41,17 @@ class AssemblyAIASRService:
     async def transcribe_stream(
         self, audio: AsyncIterator[bytes], *, language: str = "en"
     ) -> AsyncIterator[TranscriptChunk]:
-        # The models are multilingual and detect the language themselves; `language` is not
-        # sent until we confirm the format of `language_codes`.
+        # The models are multilingual and follow the language by themselves; a chosen `language`
+        # is not sent. `auto` keeps them to the languages the editor knows and asks which it was.
         params = {
             "sample_rate": SAMPLE_RATE,
             "encoding": "pcm_s16le",
             "speech_model": self._model,
             "mode": "max_accuracy",
         }
+        if language == "auto":
+            params["language_codes"] = json.dumps(LANGUAGES)
+            params["language_detection"] = "true"
         try:
             ws = await connect(
                 f"{self._url}?{urlencode(params)}",
@@ -123,8 +129,15 @@ async def _send_audio(
 
 def _final_with_times(text: str, message: dict[str, Any]) -> TranscriptChunk:
     words = message.get("words") or []
+    language = message.get("language_code")
+    if (message.get("language_confidence") or 0) < MIN_LANGUAGE_CONFIDENCE:
+        language = None
     if not words:
-        return TranscriptChunk(text, True)
+        return TranscriptChunk(text, True, language=language)
     return TranscriptChunk(
-        text, True, start_ms=int(words[0]["start"]), end_ms=int(words[-1]["end"])
+        text,
+        True,
+        start_ms=int(words[0]["start"]),
+        end_ms=int(words[-1]["end"]),
+        language=language,
     )

@@ -29,6 +29,7 @@ class Segment:
     position: int
     raw_transcript: str
     level: Level
+    language: str
     incomplete: bool
     texts: dict[Level, str]
     created_at: datetime
@@ -59,6 +60,8 @@ class SegmentContent:
     texts: Mapping[Level, str]
     made_by: Mapping[Level, MadeBy] = field(default_factory=dict)
     """What made each text, when the browser knows. It is believed as it comes."""
+    language: str | None = None
+    """The language spoken; None = the document's."""
 
 
 @dataclass(frozen=True, slots=True)

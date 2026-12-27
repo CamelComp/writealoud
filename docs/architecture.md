@@ -170,6 +170,9 @@ coordinates the providers:
   rules on the speaker's "we" and on the unfinished last sentence. Claude Haiku 5.5 with thinking
   off is the alternative, selectable on the test screen like the ASR. Prompts are versioned files,
   one per language (`en`, `fr`, `pt`) and level (`backend/prompts/<language>/level-N.v2.md`).
+- **Language**: what the person speaks has nothing to do with the language of the site. With
+  `language: "auto"` the ASR reports the language of each final and the session edits, and saves,
+  in the one most of the recording is in (`core/languages.py`).
 - **Incremental editing**: the LLM gets the already edited text as context and returns
   only the part to update. Stale requests are cancelled when a newer one starts.
 - Every provider call records model name, prompt version and latency on the segment, for the

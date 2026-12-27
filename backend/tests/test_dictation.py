@@ -101,6 +101,7 @@ def test_full_session_streams_transcripts_and_edits(client: TestClient) -> None:
     assert [f["index"] for f in finals] == [0, 1]
     assert [f["text"] for f in finals] == list(SCRIPT)
     assert finals[0]["start_ms"] == 0
+    assert {f["language"] for f in finals} == {"en"}
     assert of_type(messages, "transcript.partial")[0]["text"] == "so"
 
     edits = of_type(messages, "edit")
@@ -118,6 +119,22 @@ def test_full_session_streams_transcripts_and_edits(client: TestClient) -> None:
     assert done["type"] == "done"
     assert done["cancelled"] is False
     assert done["speech_duration_ms"] == 1300
+
+
+def test_auto_edits_in_the_language_most_of_the_recording_is_in(app: FastAPI) -> None:
+    script = ("ok let us go", "je voudrais parler de mon travail", "et de ma famille")
+    app.dependency_overrides[get_asr_registry] = lambda: ASRRegistry.single(
+        FakeASRService(script, ms_per_word=100, languages=("en", "fr", None))
+    )
+    with TestClient(app) as client, client.websocket_connect("/ws/dictation") as ws:
+        ws.send_json({**START, "language": "auto", "fallback_language": "pt"})
+        ws.receive_json()
+        for _ in range(14):
+            ws.send_bytes(CHUNK)
+        ws.send_json({"type": "stop"})
+        messages, _ = receive_until_end(ws)
+    assert [f["language"] for f in of_type(messages, "transcript.final")] == ["en", "fr", "fr"]
+    assert of_type(messages, "edit")[-1]["prompt_version"] == "fr/level-2.fake"
 
 
 def test_stop_without_speech_sends_done_without_edit(client: TestClient) -> None:

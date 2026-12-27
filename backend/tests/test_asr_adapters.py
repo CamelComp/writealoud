@@ -28,12 +28,14 @@ async def _audio(chunks: int) -> AsyncIterator[bytes]:
         await asyncio.sleep(0)
 
 
-def _run(handler: Handler, make: Callable[[str], Any], chunks: int = 3) -> list[TranscriptChunk]:
+def _run(
+    handler: Handler, make: Callable[[str], Any], chunks: int = 3, language: str = "en"
+) -> list[TranscriptChunk]:
     async def main() -> list[TranscriptChunk]:
         async with serve(handler, "127.0.0.1", 0) as server:
             port = server.sockets[0].getsockname()[1]
             service = make(f"ws://127.0.0.1:{port}/ws")
-            return [c async for c in service.transcribe_stream(_audio(chunks), language="en")]
+            return [c async for c in service.transcribe_stream(_audio(chunks), language=language)]
 
     return asyncio.run(asyncio.wait_for(main(), 15))
 
@@ -41,7 +43,7 @@ def _run(handler: Handler, make: Callable[[str], Any], chunks: int = 3) -> list[
 # --- ElevenLabs --------------------------------------------------------------------------
 
 
-def _elevenlabs_server(seen: dict[str, Any]) -> Handler:
+def _elevenlabs_server(seen: dict[str, Any], detected: str | None = None) -> Handler:
     async def handler(ws: ServerConnection) -> None:
         seen["query"] = parse_qs(urlsplit(ws.request.path).query)
         seen["key"] = ws.request.headers.get("xi-api-key")
@@ -70,6 +72,7 @@ def _elevenlabs_server(seen: dict[str, Any]) -> Handler:
                         "message_type": "committed_transcript_with_timestamps",
                         "text": "so I think",
                         "words": words,
+                        "language_code": detected,
                     }
                 )
             )
@@ -85,6 +88,7 @@ def test_elevenlabs_streams_partials_and_timed_final() -> None:
     assert seen["query"]["model_id"] == ["scribe_v3_live"]
     assert seen["query"]["audio_format"] == ["pcm_16000"]
     assert seen["query"]["language_code"] == ["en"]
+    assert "include_language_detection" not in seen["query"]
     assert seen["query"]["commit_strategy"] == ["vad"]
     assert seen["audio"] == CHUNK * 3
     # Repeated partials are keepalives and are dropped; the final comes once, with its times.
@@ -92,6 +96,18 @@ def test_elevenlabs_streams_partials_and_timed_final() -> None:
         TranscriptChunk("so I", False),
         TranscriptChunk("so I think", True, start_ms=120, end_ms=920),
     ]
+
+
+def test_elevenlabs_auto_detects_the_language() -> None:
+    seen: dict[str, Any] = {}
+    chunks = _run(
+        _elevenlabs_server(seen, "fr"),
+        lambda url: ElevenLabsASRService("k", url=url),
+        language="auto",
+    )
+    assert "language_code" not in seen["query"]
+    assert seen["query"]["include_language_detection"] == ["true"]
+    assert [c.language for c in chunks if c.is_final] == ["fr"]
 
 
 def test_elevenlabs_error_before_stop_raises() -> None:
@@ -106,7 +122,7 @@ def test_elevenlabs_error_before_stop_raises() -> None:
 # --- AssemblyAI --------------------------------------------------------------------------
 
 
-def _assemblyai_server(seen: dict[str, Any]) -> Handler:
+def _assemblyai_server(seen: dict[str, Any], detected: dict[str, Any] | None = None) -> Handler:
     async def handler(ws: ServerConnection) -> None:
         seen["query"] = parse_qs(urlsplit(ws.request.path).query)
         seen["key"] = ws.request.headers.get("Authorization")
@@ -134,6 +150,7 @@ def _assemblyai_server(seen: dict[str, Any]) -> Handler:
                         "end_of_turn": True,
                         "turn_is_formatted": True,
                         "words": words,
+                        **(detected or {}),
                     }
                 )
             )
@@ -151,11 +168,25 @@ def test_assemblyai_streams_partials_and_formatted_final() -> None:
     assert seen["query"]["sample_rate"] == ["16000"]
     assert seen["query"]["encoding"] == ["pcm_s16le"]
     assert seen["query"]["speech_model"] == ["universal-3-6-pro"]
+    assert "language_codes" not in seen["query"]
     assert seen["audio"] == CHUNK * 3
     assert chunks == [
         TranscriptChunk("so i", False),
         TranscriptChunk("So I think.", True, start_ms=80, end_ms=880),
     ]
+
+
+@pytest.mark.parametrize(("confidence", "language"), [(0.92, "pt"), (0.3, None)])
+def test_assemblyai_auto_detects_the_language(confidence: float, language: str | None) -> None:
+    seen: dict[str, Any] = {}
+    chunks = _run(
+        _assemblyai_server(seen, {"language_code": "pt", "language_confidence": confidence}),
+        lambda url: AssemblyAIASRService("k", url=url),
+        language="auto",
+    )
+    assert json.loads(seen["query"]["language_codes"][0]) == ["en", "fr", "pt"]
+    assert seen["query"]["language_detection"] == ["true"]
+    assert [c.language for c in chunks if c.is_final] == [language]
 
 
 def test_assemblyai_error_raises() -> None:
