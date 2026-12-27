@@ -22,8 +22,8 @@ export function DictationList({ address }: { address: StaffAddress }) {
   const asked = address.filters.get('outcome') as Outcome
   const outcome = OUTCOMES.includes(asked) ? asked : null
   const { page } = readList(address, ['last'], 'last')
-  const found = useLoad(`dictations ${address.filters}`, (token) =>
-    listDictations(token, readFilters(address.filters), outcome, page),
+  const found = useLoad(`dictations ${address.filters}`, (token, examples) =>
+    listDictations(token, examples, readFilters(address.filters), outcome, page),
   )
 
   return (

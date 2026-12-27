@@ -1,8 +1,10 @@
-import type { ComponentType } from 'react'
+import { useState, type ComponentType } from 'react'
 import { TestServices } from '../settings/TestServices'
 import { useAccess, type Permission } from './access'
 import { parseStaffPath, staffHref, type StaffAddress } from './address'
 import { AccessTab } from './AccessTab'
+import { ExamplesContext, saveExamples, savedExamples } from './examples'
+import { ExamplesNote } from './ExamplesNote'
 import { useStaffT, type StaffMessages } from './messages'
 import { CostsTab } from './costs/CostsTab'
 import { ExportTab } from './exports/ExportTab'
@@ -27,14 +29,34 @@ const TABS: {
   Screen: ComponentType<{ address: StaffAddress }>
   /** Shares the study's filters: changing between these tabs keeps them. */
   study?: true
+  /** There is an invented version of it, for who may see it. */
+  examples?: true
 }[] = [
-  { id: 'overview', permission: 'view_participants', Screen: OverviewTab, study: true },
-  { id: 'participants', permission: 'view_participants', Screen: ParticipantsTab, study: true },
-  { id: 'documents', permission: 'view_participants', Screen: DocumentsTab, study: true },
-  { id: 'groups', permission: 'manage_groups', Screen: GroupsTab },
-  { id: 'export', permission: 'export_data', Screen: ExportTab, study: true },
-  { id: 'trash', permission: 'recover_documents', Screen: TrashTab },
-  { id: 'costs', permission: 'view_costs', Screen: CostsTab },
+  {
+    id: 'overview',
+    permission: 'view_participants',
+    Screen: OverviewTab,
+    study: true,
+    examples: true,
+  },
+  {
+    id: 'participants',
+    permission: 'view_participants',
+    Screen: ParticipantsTab,
+    study: true,
+    examples: true,
+  },
+  {
+    id: 'documents',
+    permission: 'view_participants',
+    Screen: DocumentsTab,
+    study: true,
+    examples: true,
+  },
+  { id: 'groups', permission: 'manage_groups', Screen: GroupsTab, examples: true },
+  { id: 'export', permission: 'export_data', Screen: ExportTab, study: true, examples: true },
+  { id: 'trash', permission: 'recover_documents', Screen: TrashTab, examples: true },
+  { id: 'costs', permission: 'view_costs', Screen: CostsTab, examples: true },
   { id: 'team', permission: 'manage_team', Screen: TeamTab },
   { id: 'log', permission: 'view_access_log', Screen: AccessLogTab },
   { id: 'services', permission: 'choose_providers', Screen: TestServices },
@@ -48,6 +70,16 @@ export default function StaffArea({ path }: { path: string }) {
   const tabs = TABS.filter((tab) => tab.permission === null || can(tab.permission))
   // An address for someone else's tab, or none: the first one.
   const open = tabs.find((tab) => tab.id === address.tab) ?? tabs[0]
+
+  const [chosen, setChosen] = useState(savedExamples)
+  const choice = can('see_examples') && Boolean(open.examples)
+  const examples = choice && chosen
+  const show = (next: boolean) => {
+    saveExamples(next)
+    setChosen(next)
+    // The open item and the filters may be about something only the other study has.
+    window.location.assign(staffHref(open.id))
+  }
 
   return (
     <main id="main" className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
@@ -71,9 +103,13 @@ export default function StaffArea({ path }: { path: string }) {
           ))}
         </ul>
       </nav>
-      <div className="pt-6">
-        <open.Screen address={open.id === address.tab ? address : parseStaffPath(open.id)} />
-      </div>
+      {choice && <ExamplesNote examples={examples} onShow={show} />}
+      <ExamplesContext value={examples}>
+        {/* Another study is another page: nothing of the one before stays on it. */}
+        <div key={examples ? 'examples' : 'study'} className="pt-6">
+          <open.Screen address={open.id === address.tab ? address : parseStaffPath(open.id)} />
+        </div>
+      </ExamplesContext>
     </main>
   )
 }

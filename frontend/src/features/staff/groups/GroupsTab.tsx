@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useAuth } from '../../auth/useAuth'
 import { ApiError } from '../../documents/api'
 import { staffHref, type StaffAddress } from '../address'
+import { useExamples } from '../examples'
 import { useFormat } from '../format'
 import { useGroupsT } from '../messages/groups'
 import { Alert, Loading, Table, TimeZoneNote } from '../parts'
@@ -19,12 +20,13 @@ export function GroupsTab({ address }: { address: StaffAddress }) {
 function GroupList() {
   const t = useGroupsT()
   const { day, number } = useFormat()
+  const examples = useExamples()
   const found = useLoad('groups', listGroups)
   return (
     <div className="flex flex-col gap-6">
       <h2 className="sr-only">{t.title}</h2>
       <p className="max-w-prose text-ink-2">{t.intro}</p>
-      <NewGroup />
+      {!examples && <NewGroup />}
       <Loading from={found}>
         {({ groups }) =>
           groups.length === 0 ? (

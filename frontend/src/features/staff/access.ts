@@ -14,6 +14,7 @@ export type Permission =
   | 'manage_team'
   | 'view_access_log'
   | 'recover_documents'
+  | 'see_examples'
 
 export interface Me {
   signed_in: boolean

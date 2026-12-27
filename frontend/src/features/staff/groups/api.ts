@@ -1,5 +1,6 @@
 import type { Auth } from '../../auth/useAuth'
 import { request } from '../../documents/api'
+import { askFor } from '../examples'
 
 // Study groups. Types mirror backend/app/api/staff/groups.py.
 
@@ -27,15 +28,16 @@ export interface OpenedGroup extends Group {
   }[]
 }
 
-export const listGroups = (token: Token) =>
-  request<{ groups: Group[] }>(token, 'GET', '/staff/groups')
+export const listGroups = (token: Token, examples: boolean) =>
+  request<{ groups: Group[] }>(token, 'GET', `/staff/groups?${askFor(examples)}`)
 
 export const createGroup = (token: Token, group: { name: string; description: string }) =>
   request<Group>(token, 'POST', '/staff/groups', group)
 
 const at = (id: string) => `/staff/groups/${encodeURIComponent(id)}`
 
-export const openGroup = (token: Token, id: string) => request<OpenedGroup>(token, 'GET', at(id))
+export const openGroup = (token: Token, examples: boolean, id: string) =>
+  request<OpenedGroup>(token, 'GET', `${at(id)}?${askFor(examples)}`)
 
 export const changeGroup = (
   token: Token,

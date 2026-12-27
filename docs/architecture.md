@@ -223,7 +223,8 @@ provider is another `TokenVerifier` and another client in `features/auth/`.
   service use are marked `demo`. The routes that read the study take `examples=true` and then answer
   with the invented one alone; only a developer may ask (`see_examples`), anyone else gets 403.
   The routes that write do not know it, so it cannot be changed from the site, and reading it is not
-  logged.
+  logged. On the site a developer starts from the examples, with a note on every tab that has them and
+  a button for the real study (`features/staff/examples.ts`); the view of a researcher has neither.
 - `GET /me` tells the site the role and permissions, to decide what to show. Asking creates no
   profile. Without sign-in or a database nobody has a role, and anyone may choose the test services.
 - **Choosing the ASR or LLM** is for the team: `asr` and `llm` from anyone else are refused, in

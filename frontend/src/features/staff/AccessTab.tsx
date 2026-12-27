@@ -8,7 +8,10 @@ export function AccessTab() {
   const t = useStaffT().access
   const { roles } = useGateT()
   const { role, can } = useAccess()
-  const permissions = Object.keys(t.permissions) as Permission[]
+  const permissions = (Object.keys(t.permissions) as Permission[]).filter(
+    // Not a matter of being an administrator: only said to who has it.
+    (permission) => permission !== 'see_examples' || can(permission),
+  )
 
   return (
     <section aria-labelledby="access-title" className="max-w-3xl">

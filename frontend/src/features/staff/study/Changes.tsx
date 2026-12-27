@@ -166,8 +166,8 @@ function Compared({
   name: string
 }) {
   const { changes: t, document: d } = useStudyT()
-  const found = useLoad(`comparison ${document.id} ${before} ${after}`, (token) =>
-    compareVersions(token, document.id, before, after),
+  const found = useLoad(`comparison ${document.id} ${before} ${after}`, (token, examples) =>
+    compareVersions(token, examples, document.id, before, after),
   )
   return (
     <Loading from={found}>

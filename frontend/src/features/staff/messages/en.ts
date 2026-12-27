@@ -21,6 +21,14 @@ export const en = {
     access: 'Your access',
   },
 
+  examples: {
+    title: 'Example data',
+    note: 'An invented study, to look at only. Nothing here comes from a participant, and opening or downloading it is not logged.',
+    showReal: 'Show the real study',
+    real: 'Real study',
+    show: 'Show the example data',
+  },
+
   common: {
     loading: 'Loading…',
     failed: 'Could not load this. Check your connection and try again.',
@@ -111,6 +119,7 @@ export const en = {
       manage_team: 'Invite people to the team and change roles',
       view_access_log: 'See who opened or exported what',
       recover_documents: 'Recover deleted documents',
+      see_examples: 'See the example data',
     } satisfies Record<Permission, string>,
     allowed: 'You can',
     notAllowed: 'Administrators only',

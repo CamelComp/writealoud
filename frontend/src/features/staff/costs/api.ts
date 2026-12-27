@@ -1,5 +1,6 @@
 import type { Auth } from '../../auth/useAuth'
 import { request } from '../../documents/api'
+import { askFor } from '../examples'
 import { timeZone } from '../format'
 import type { Period } from './period'
 import { filterQuery } from '../study/filters'
@@ -37,8 +38,8 @@ export interface Costs {
   prices_invalid: boolean
 }
 
-export const readCosts = (token: Auth['accessToken'], period: Period) => {
-  const query = filterQuery({ participant: '', level: '', group: '', ...period })
+export const readCosts = (token: Auth['accessToken'], examples: boolean, period: Period) => {
+  const query = askFor(examples, filterQuery({ participant: '', level: '', group: '', ...period }))
   query.set('zone', timeZone())
   return request<Costs>(token, 'GET', `/staff/costs?${query}`)
 }
