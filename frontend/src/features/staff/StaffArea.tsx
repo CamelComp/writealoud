@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import { TestServices } from '../settings/TestServices'
 import { useAccess, type Permission } from './access'
 import { parseStaffPath, staffHref, type StaffAddress } from './address'
 import { AccessTab } from './AccessTab'
@@ -36,6 +37,7 @@ const TABS: {
   { id: 'costs', permission: 'view_costs', Screen: CostsTab },
   { id: 'team', permission: 'manage_team', Screen: TeamTab },
   { id: 'log', permission: 'view_access_log', Screen: AccessLogTab },
+  { id: 'services', permission: 'choose_providers', Screen: TestServices },
   { id: 'access', permission: null, Screen: AccessTab },
 ]
 

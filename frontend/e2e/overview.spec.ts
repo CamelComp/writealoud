@@ -49,7 +49,6 @@ async function open(page: Page, overview: object = OVERVIEW) {
     'GET /staff/participants': { total: 0, page_size: 50, participants: [] },
   })
   await enterAs(page, 'researcher')
-  await page.getByRole('link', { name: 'Research', exact: true }).click()
   return asked
 }
 

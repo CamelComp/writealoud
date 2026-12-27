@@ -35,6 +35,7 @@ const access = () =>
 describe('AccessProvider', () => {
   beforeEach(() => {
     fetchMock.mockReset()
+    sessionStorage.clear()
     vi.stubGlobal('fetch', fetchMock)
   })
 
@@ -84,6 +85,47 @@ describe('AccessProvider', () => {
     rerender()
     expect(result.current.staff).toBe(false)
     await waitFor(() => expect(result.current.role).toBe('participant'))
+  })
+
+  it('shows the site as a profile below, and keeps who the person is', async () => {
+    auth = as('alba')
+    answers({
+      ...ADMIN,
+      views: [
+        { role: 'researcher', permissions: ['choose_providers'] },
+        { role: 'participant', permissions: [] },
+      ],
+    })
+    const { result, unmount } = access()
+    await waitFor(() => expect(result.current.views).toEqual(['researcher', 'participant']))
+    act(() => result.current.setView('researcher'))
+    expect(result.current).toMatchObject({ role: 'researcher', staff: true })
+    expect(result.current.can('manage_team')).toBe(false)
+    expect(result.current.own.role).toBe('admin')
+    expect(result.current.own.can('manage_team')).toBe(true)
+
+    act(() => result.current.setView('participant'))
+    expect(result.current).toMatchObject({ role: 'participant', staff: false })
+    unmount()
+
+    // Kept after a reload, not after signing out and in again.
+    const again = access()
+    await waitFor(() => expect(again.result.current.own.role).toBe('admin'))
+    expect(again.result.current.role).toBe('participant')
+    auth = { ...NO_AUTH, status: 'guest' }
+    again.rerender()
+    auth = as('alba')
+    again.rerender()
+    await waitFor(() => expect(again.result.current.role).toBe('admin'))
+  })
+
+  it('never shows a profile the server did not offer', async () => {
+    auth = as('ana')
+    sessionStorage.setItem('writealoud.view', '{"who":"ana","role":"admin"}')
+    answers({ ...PARTICIPANT, views: [] })
+    const { result } = access()
+    await waitFor(() => expect(result.current.role).toBe('participant'))
+    expect(result.current.staff).toBe(false)
   })
 
   it('without sign-in anyone may choose the services, even if the server does not answer', async () => {

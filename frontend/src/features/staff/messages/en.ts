@@ -17,6 +17,7 @@ export const en = {
     costs: 'Costs',
     team: 'Team',
     log: 'Access log',
+    services: 'Test services',
     access: 'Your access',
   },
 
@@ -102,7 +103,7 @@ export const en = {
     intro: 'What your account may do. An administrator can change your role; it applies at once.',
     role: 'Your role',
     permissions: {
-      choose_providers: 'Choose the speech recognition and text editing services, in Settings',
+      choose_providers: 'Choose the speech recognition and text editing services',
       view_participants: 'See participants’ texts, use and analyses, by code',
       export_data: 'Export data as CSV',
       manage_groups: 'Create study groups',

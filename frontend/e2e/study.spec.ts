@@ -105,7 +105,6 @@ const study = (page: Page) =>
   })
 
 async function research(page: Page) {
-  await page.getByRole('link', { name: 'Research', exact: true }).click()
   await page.getByRole('link', { name: 'Participants', exact: true }).click()
   await page.getByLabel('Only people with recordings').waitFor()
 }

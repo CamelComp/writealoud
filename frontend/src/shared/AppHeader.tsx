@@ -1,19 +1,17 @@
-import { ChartColumn, CircleUserRound, FolderOpen, PenLine, Settings } from 'lucide-react'
+import { CircleUserRound, FolderOpen, PenLine } from 'lucide-react'
 import { useState } from 'react'
 import { useT } from '../app/i18n'
 import { useAuth } from '../features/auth/useAuth'
-import { useAccess } from '../features/staff/access'
-import { useGateT } from '../features/staff/messages/gate'
+import { useStaffHome } from '../features/staff/useStaffHome'
+import { ViewBar } from '../features/staff/ViewBar'
 import type { Route } from '../app/useHashRoute'
 import type { LanguageChoice } from './LanguageSelect'
 import { LogoMark } from './Logo'
 import { ProfileDrawer } from './ProfileDrawer'
 
-const NAV: { route: 'write' | 'documents' | 'staff' | 'settings'; Icon: typeof PenLine }[] = [
+const NAV: { route: 'write' | 'documents'; Icon: typeof PenLine }[] = [
   { route: 'write', Icon: PenLine },
   { route: 'documents', Icon: FolderOpen },
-  { route: 'staff', Icon: ChartColumn },
-  { route: 'settings', Icon: Settings },
 ]
 
 const ITEM =
@@ -22,25 +20,20 @@ const ITEM =
 export function AppHeader({
   route,
   unsaved,
+  recording,
   ...language
-}: { route: Route; unsaved: boolean } & LanguageChoice) {
+}: { route: Route; unsaved: boolean; recording: boolean } & LanguageChoice) {
   const t = useT()
-  const { status, restoring } = useAuth()
-  const documents = status === 'signedIn'
-  const { staff } = useAccess()
-  const gate = useGateT()
-  const shown = { write: true, documents, staff, settings: true }
-  // A guest has only the writing screen, and picks the language in the profile panel: no menu. While
-  // the session is being restored it stays, so it does not blink for who is signed in.
-  const items = status === 'guest' && !restoring ? [] : NAV.filter((item) => shown[item.route])
-  const labels = { ...t.header, staff: gate.nav }
+  const signedIn = useAuth().status === 'signedIn'
+  // A guest has only the writing screen, and the team's area has its own menu.
+  const items = useStaffHome() || !signedIn ? [] : NAV
   const [profileOpen, setProfileOpen] = useState(false)
 
   return (
     <header className="border-b border-line bg-surface">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-6 lg:py-4">
         <a
-          href="#/write"
+          href="#/"
           className="flex items-center gap-3 rounded-md text-ink no-underline"
           aria-label={t.header.home}
         >
@@ -57,7 +50,7 @@ export function AppHeader({
                   <a
                     href={`#/${target}`}
                     aria-current={current ? 'page' : undefined}
-                    title={labels[target]}
+                    title={t.header[target]}
                     className={`${ITEM} ${
                       current
                         ? 'bg-accent-soft text-accent-strong'
@@ -65,8 +58,8 @@ export function AppHeader({
                     }`}
                   >
                     <Icon aria-hidden className="size-4" strokeWidth={2} />
-                    {/* Three labels do not fit on a phone. */}
-                    <span className={documents ? 'max-sm:sr-only' : ''}>{labels[target]}</span>
+                    {/* The labels do not fit on a phone. */}
+                    <span className="max-sm:sr-only">{t.header[target]}</span>
                   </a>
                 </li>
               )
@@ -87,6 +80,7 @@ export function AppHeader({
           </ul>
         </nav>
       </div>
+      <ViewBar recording={recording} />
       <ProfileDrawer
         open={profileOpen}
         onClose={() => setProfileOpen(false)}

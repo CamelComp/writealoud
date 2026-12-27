@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 // No URLs worth sharing outside the app, so a hash is enough:
+//   #/               home: the staff area for the team, the writing screen for everyone else
 //   #/write          the writing screen, as it is
 //   #/write/<uuid>   a saved document
 //   #/documents      my documents
@@ -9,9 +10,9 @@ import { useEffect, useState } from 'react'
 // and one per other screen. React Router can replace this if the routes grow (architecture.md §3).
 
 export const ROUTES = [
+  'home',
   'write',
   'documents',
-  'settings',
   'sign-in',
   'sign-up',
   'forgot-password',
@@ -36,12 +37,12 @@ function readLocation(): Location {
   const staff = /^staff(?:$|\/|(?=\?))(.*)$/.exec(hash)
   if (staff) return { route: 'staff', documentId: null, staffPath: staff[1] }
   const [name = '', id = ''] = hash.split('/')
-  const route = (ROUTES as readonly string[]).includes(name) ? (name as Route) : 'write'
+  const route = (ROUTES as readonly string[]).includes(name) ? (name as Route) : 'home'
   return { route, documentId: route === 'write' && UUID.test(id) ? id.toLowerCase() : null }
 }
 
 export function goTo(route: Route) {
-  window.location.hash = `#/${route}`
+  window.location.hash = route === 'home' ? '#/' : `#/${route}`
 }
 
 /** Makes the address name the document on the writing screen, without a new history entry. */

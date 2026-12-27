@@ -5,7 +5,7 @@ export type LanguageChoice = {
   onLocaleChange: (locale: Locale) => void
 }
 
-/** The site's language: in Settings for everyone, and in the profile panel when signed out. */
+/** The site's language, in the profile panel. */
 export function LanguageSelect({ locale, onLocaleChange }: LanguageChoice) {
   const t = useT()
   return (

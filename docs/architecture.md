@@ -224,6 +224,14 @@ provider is another `TokenVerifier` and another client in `features/auth/`.
   asks `GET /me`; until it answers, or if it fails, the person counts as a participant. Tab, open
   item and filters live in the address (`address.ts`): codes, ids and dates, never text. Its texts
   are in `features/staff/messages/`.
+- **The home page** (`#/`) is the staff area for the team and the writing screen for everyone else
+  (`useStaffHome.ts`). The browser remembers the id of the last member of the team, so they do not
+  see the writing screen while `GET /me` is on its way.
+- **Views.** The team's own view is the staff area alone. In the profile panel they may look at the
+  site as each profile below theirs (`views` in `GET /me`, from `views_of` in `domain/roles.py`): a
+  researcher as a user, an administrator or developer as a researcher too. Writing is in the view of
+  a user, with their own texts. A view changes only what the site shows: the server knows nothing of
+  it, and permissions stay those of the account. It lasts in the tab until signing out (`view.ts`).
 - The team knows a participant by `profiles.participant_code`, a random code that never changes.
 - **Invitations** (`domain/team.py`). An administrator makes a link with a role, a name and a
   validity (7 days by default, at most 30) and sends it themselves: the app sends no e-mail. It works

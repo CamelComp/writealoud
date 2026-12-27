@@ -79,7 +79,7 @@ export default function InviteScreen() {
       await acceptInvite(accessToken, secret)
       forgetInvite()
       refresh()
-      goTo('staff')
+      goTo('home')
     } catch (error) {
       const why = problemOf(error)
       if (why !== 'failed') forgetInvite()
@@ -90,7 +90,7 @@ export default function InviteScreen() {
 
   const leave = () => {
     forgetInvite()
-    goTo('write')
+    goTo('home')
   }
 
   let body: ReactNode

@@ -12,21 +12,21 @@ describe('useHashRoute', () => {
     window.location.hash = ''
   })
 
-  it('opens Write by default and for unknown hashes', () => {
+  it('opens the home page by default and for unknown hashes', () => {
     const { result } = renderHook(() => useHashRoute())
-    expect(result.current).toEqual({ route: 'write', documentId: null })
+    expect(result.current).toEqual({ route: 'home', documentId: null })
     act(() => goTo('#/nowhere'))
-    expect(result.current).toEqual({ route: 'write', documentId: null })
+    expect(result.current).toEqual({ route: 'home', documentId: null })
   })
 
   it('follows hash changes, with or without the slash', () => {
     const { result } = renderHook(() => useHashRoute())
-    act(() => goTo('#settings'))
-    expect(result.current).toEqual({ route: 'settings', documentId: null })
+    act(() => goTo('#documents'))
+    expect(result.current).toEqual({ route: 'documents', documentId: null })
     act(() => goTo('#/write'))
     expect(result.current).toEqual({ route: 'write', documentId: null })
-    act(() => goTo('#/settings'))
-    expect(result.current).toEqual({ route: 'settings', documentId: null })
+    act(() => goTo('#/documents'))
+    expect(result.current).toEqual({ route: 'documents', documentId: null })
   })
 
   it('reads the document from #/write/<id>', () => {
@@ -47,6 +47,6 @@ describe('useHashRoute', () => {
     act(() => goTo('#/staff?from=2026-12-01'))
     expect(result.current.staffPath).toBe('?from=2026-12-01')
     act(() => goTo('#/staffroom'))
-    expect(result.current).toEqual({ route: 'write', documentId: null })
+    expect(result.current).toEqual({ route: 'home', documentId: null })
   })
 })

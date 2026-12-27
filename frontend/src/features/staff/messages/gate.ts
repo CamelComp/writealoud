@@ -6,7 +6,6 @@ import type { Role } from '../access'
 // (messages/index.ts).
 
 const en = {
-  nav: 'Research',
   roles: {
     participant: 'Participant',
     researcher: 'Researcher',
@@ -14,6 +13,20 @@ const en = {
     developer: 'Developer',
   } satisfies Record<Role, string>,
   roleLabel: 'Role',
+  viewAs: 'View as',
+  viewIntro: 'Changes only what you see. The texts are always your own.',
+  ownProfile: '(your profile)',
+  views: {
+    participant: 'User',
+    researcher: 'Researcher',
+    admin: 'Administrator',
+    developer: 'Developer',
+  } satisfies Record<Role, string>,
+  viewing: 'Viewing as:',
+  backTo: (name: string) => `Back to ${name}`,
+  testServicesOn: 'test services on',
+  recording: 'A recording is under way.',
+  openRecording: 'Go to the recording',
   loading: 'One moment…',
   notAvailable: 'This page is not available',
   notAvailableBody: 'The address may be wrong, or your account may not have access to it.',
@@ -24,7 +37,6 @@ const en = {
 export type GateMessages = typeof en
 
 const fr: GateMessages = {
-  nav: 'Recherche',
   roles: {
     participant: 'Participant',
     researcher: 'Recherche',
@@ -32,6 +44,20 @@ const fr: GateMessages = {
     developer: 'Développement',
   },
   roleLabel: 'Rôle',
+  viewAs: 'Voir en tant que',
+  viewIntro: 'Change seulement ce que vous voyez. Les textes sont toujours les vôtres.',
+  ownProfile: '(votre profil)',
+  views: {
+    participant: 'Utilisateur',
+    researcher: 'Recherche',
+    admin: 'Administration',
+    developer: 'Développement',
+  },
+  viewing: 'Vue :',
+  backTo: (name: string) => `Revenir à ${name}`,
+  testServicesOn: 'services de test actifs',
+  recording: 'Un enregistrement est en cours.',
+  openRecording: 'Aller à l’enregistrement',
   loading: 'Un instant…',
   notAvailable: 'Cette page n’est pas disponible',
   notAvailableBody:
@@ -41,7 +67,6 @@ const fr: GateMessages = {
 }
 
 const pt: GateMessages = {
-  nav: 'Pesquisa',
   roles: {
     participant: 'Participante',
     researcher: 'Pesquisa',
@@ -49,6 +74,20 @@ const pt: GateMessages = {
     developer: 'Desenvolvimento',
   },
   roleLabel: 'Papel',
+  viewAs: 'Ver como',
+  viewIntro: 'Muda só o que você vê. Os textos são sempre os seus.',
+  ownProfile: '(seu perfil)',
+  views: {
+    participant: 'Usuário',
+    researcher: 'Pesquisa',
+    admin: 'Administração',
+    developer: 'Desenvolvimento',
+  },
+  viewing: 'Vendo como:',
+  backTo: (name: string) => `Voltar para ${name}`,
+  testServicesOn: 'serviços de teste ligados',
+  recording: 'Há uma gravação em andamento.',
+  openRecording: 'Ir para a gravação',
   loading: 'Um momento…',
   notAvailable: 'Esta página não está disponível',
   notAvailableBody: 'O endereço pode estar errado, ou a sua conta pode não ter acesso a ela.',

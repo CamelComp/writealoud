@@ -1,63 +1,27 @@
+import { use } from 'react'
 import { useT } from '../../app/i18n'
 import { API_URL } from '../../lib/config'
 import { useBackendHealth, type HealthState } from '../../lib/useBackendHealth'
-import { LanguageSelect, type LanguageChoice } from '../../shared/LanguageSelect'
 import { useProviders, type Providers } from '../dictation/useProviders'
-import { useAccess } from '../staff/access'
-import type { ProviderChoice } from './useTestProviders'
+import { TestProvidersContext } from './useTestProviders'
 
-export function SettingsScreen({
-  choice,
-  onChange,
-  locale,
-  onLocaleChange,
-}: {
-  choice: ProviderChoice
-  onChange: (patch: Partial<ProviderChoice>) => void
-} & LanguageChoice) {
+/** Which speech recognition and editing services this browser uses, and whether the server answers.
+    In the research area for the team, and in the profile panel on a site without accounts. */
+export function TestServices() {
   const t = useT()
-  const { can } = useAccess()
-
-  return (
-    <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6">
-      <h1 className="text-2xl font-bold tracking-tight">{t.settings.title}</h1>
-
-      <section aria-labelledby="language" className="mt-8">
-        <h2 id="language" className="text-lg font-semibold">
-          {t.settings.language}
-        </h2>
-        <p className="mt-1 max-w-prose text-ink-2">{t.settings.savedHere}</p>
-        <div className="mt-4 max-w-xs">
-          <LanguageSelect locale={locale} onLocaleChange={onLocaleChange} />
-        </div>
-      </section>
-
-      {can('choose_providers') && <TestServices choice={choice} onChange={onChange} />}
-    </main>
-  )
-}
-
-/** For the research team, and for anyone on a site without accounts. */
-function TestServices({
-  choice,
-  onChange,
-}: {
-  choice: ProviderChoice
-  onChange: (patch: Partial<ProviderChoice>) => void
-}) {
-  const t = useT()
+  const [choice, onChange] = use(TestProvidersContext)
   const health = useBackendHealth()
   const asrProviders = useProviders('asr')
   const llmProviders = useProviders('llm')
 
   return (
-    <section aria-labelledby="test-services" className="mt-10">
+    <section aria-labelledby="test-services" className="@container max-w-3xl">
       <h2 id="test-services" className="text-lg font-semibold">
         {t.settings.testServices}
       </h2>
       <p className="mt-1 max-w-prose text-ink-2">{t.settings.testServicesIntro}</p>
 
-      <div className="mt-5 grid gap-5 rounded-xl border border-line bg-surface p-5 sm:grid-cols-2">
+      <div className="mt-5 grid gap-5 rounded-xl border border-line bg-surface p-5 @md:grid-cols-2">
         <ProviderSelect
           label={t.settings.asr}
           providers={asrProviders}
@@ -70,7 +34,7 @@ function TestServices({
           value={choice.llm ?? llmProviders?.default ?? null}
           onChange={(llm) => onChange({ llm })}
         />
-        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+        <div className="flex flex-wrap items-center gap-3 @md:col-span-2">
           <HealthBadge health={health} />
           <span className="text-sm text-ink-3">API: {API_URL}</span>
           {(choice.asr || choice.llm) && (

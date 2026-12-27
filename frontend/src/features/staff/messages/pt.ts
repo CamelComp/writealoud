@@ -13,6 +13,7 @@ export const pt: StaffMessages = {
     costs: 'Custos',
     team: 'Equipe',
     log: 'Registro de acessos',
+    services: 'Serviços de teste',
     access: 'Seu acesso',
   },
 
@@ -98,8 +99,7 @@ export const pt: StaffMessages = {
     intro: 'O que a sua conta pode fazer. A administração pode mudar o seu papel; vale na hora.',
     role: 'Seu papel',
     permissions: {
-      choose_providers:
-        'Escolher os serviços de reconhecimento de fala e de edição, em Configurações',
+      choose_providers: 'Escolher os serviços de reconhecimento de fala e de edição',
       view_participants: 'Ver textos, uso e análises dos participantes, por código',
       export_data: 'Exportar dados em CSV',
       manage_groups: 'Criar grupos do estudo',
