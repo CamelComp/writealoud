@@ -13,6 +13,7 @@ function result(overrides: Partial<DictationResult> = {}): DictationResult {
     finals: ['so I think uh', 'the point'],
     aiText: 'So I think the point.',
     level: 2,
+    language: 'en',
     partial: false,
     ...overrides,
   }
@@ -133,7 +134,15 @@ describe('useDocumentDraft', () => {
 })
 
 function segment(id: string, versions: Segment['versions']): Segment {
-  return { id, level: 2, rawTranscript: '', finals: [], versions, incomplete: false }
+  return {
+    id,
+    level: 2,
+    language: 'en',
+    rawTranscript: '',
+    finals: [],
+    versions,
+    incomplete: false,
+  }
 }
 
 describe('joinText', () => {

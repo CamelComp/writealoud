@@ -78,6 +78,18 @@ def test_hesitations_that_stay() -> None:
     assert (m.hesitations_before, m.hesitations_removed) == (2, 1)
 
 
+@pytest.mark.parametrize(
+    ("language", "said", "found"),
+    [
+        ("pt", "hum um livro ã novo", 2),  # "um" is the article
+        ("fr", "euh je heu pars", 2),
+        ("en", "um a book", 1),
+    ],
+)
+def test_hesitations_depend_on_the_language(language: str, said: str, found: int) -> None:
+    assert measure(said, "", language).hesitations_before == found
+
+
 def test_a_document_is_the_sum_of_its_recordings() -> None:
     parts = [measure("a b", "a"), measure("c d e", "c d e f.")]
     assert total(parts) == Measures(5, 5, 4, 2, 0, 0)

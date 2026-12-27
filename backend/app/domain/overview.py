@@ -83,4 +83,4 @@ class OverviewStore:
 
 
 def _measured(texts: list[Uncounted]) -> list[tuple[Uncounted, Measures]]:
-    return [(t, measure(t.before, t.after)) for t in texts]
+    return [(t, measure(t.before, t.after, t.language)) for t in texts]

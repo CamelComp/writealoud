@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { Messages } from '../../app/i18n'
+import type { Language } from '../dictation/protocol'
 import type { DictationStatus } from '../dictation/useDictation'
 
 /** What the current recording has produced so far. */
@@ -7,6 +8,8 @@ export interface LiveText {
   status: DictationStatus
   finals: string[]
   partial: string
+  /** The language detected so far; null = none yet. */
+  language: Language | null
   /** Edited text of this recording and the last final it covers (-1 = none yet). */
   edited: string
   editedThrough: number

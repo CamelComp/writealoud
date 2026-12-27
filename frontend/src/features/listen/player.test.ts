@@ -45,7 +45,11 @@ class FakeTimers {
   }
 }
 
-const UNITS = ['One.', 'Two.', 'Three.']
+const UNITS = [
+  { text: 'One.', lang: 'en-US' },
+  { text: 'Two.', lang: 'fr-CA' },
+  { text: 'Three.', lang: 'en-US' },
+]
 
 describe('ReadAloudPlayer', () => {
   let engine: FakeEngine
@@ -76,7 +80,7 @@ describe('ReadAloudPlayer', () => {
     expect(player.current.index).toBe(1)
     engine.last.handlers.onEnd()
     engine.last.handlers.onEnd()
-    expect(engine.spoken.map((s) => s.text)).toEqual(UNITS)
+    expect(engine.spoken.map(({ text, lang }) => ({ text, lang }))).toEqual(UNITS)
     expect(player.current).toEqual({ status: 'stopped', index: -1, failed: false })
   })
 
@@ -165,7 +169,7 @@ describe('ReadAloudPlayer', () => {
 
   it('a new play replaces the current reading', () => {
     start()
-    player.play(['Other.'], 1)
+    player.play([{ text: 'Other.', lang: 'en-US' }], 1)
     timers.advance(RESTART_DELAY_MS)
     expect(engine.last.text).toBe('Other.')
     engine.spoken[0].handlers.onEnd()

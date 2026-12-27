@@ -212,10 +212,12 @@ function EditedText({
     <div className="flex max-w-[68ch] flex-col gap-5 text-lg leading-[1.7] text-ink lg:text-xl lg:leading-[1.7]">
       {segments.map((segment) => (
         <div key={segment.id} className="flex flex-col gap-5">
-          <Paragraphs
-            text={segment.versions[level] ?? ''}
-            highlight={reading?.segmentId === segment.id ? reading : null}
-          />
+          <div lang={segment.language} className="contents">
+            <Paragraphs
+              text={segment.versions[level] ?? ''}
+              highlight={reading?.segmentId === segment.id ? reading : null}
+            />
+          </div>
           {segment.incomplete && <p className="text-sm text-ink-3">{t.panes.dropped}</p>}
         </div>
       ))}
@@ -228,7 +230,11 @@ function EditedText({
 
       {recording && (
         <div className="flex flex-col gap-5">
-          {live.edited && <Paragraphs text={live.edited} />}
+          {live.edited && (
+            <div lang={live.language ?? undefined} className="contents">
+              <Paragraphs text={live.edited} />
+            </div>
+          )}
           <p className="text-sm text-ink-3 italic">{liveNote(live, t)}</p>
         </div>
       )}
@@ -242,16 +248,21 @@ function OriginalText({ segments, live }: { segments: Segment[]; live: LiveText 
   if (segments.length === 0 && !recording) {
     return <p className="text-ink-3">{t.panes.emptySaid}</p>
   }
+  // Of the recording under way or, after it, the last one.
+  const language = recording ? live.language : segments.at(-1)?.language
   return (
     <div className="flex flex-col gap-4 text-base leading-relaxed text-ink-2">
       {segments.map((segment) => (
-        <p key={segment.id}>{segment.rawTranscript}</p>
+        <p key={segment.id} lang={segment.language}>
+          {segment.rawTranscript}
+        </p>
       ))}
       {recording && (live.finals.length > 0 || live.partial) && (
-        <p>
+        <p lang={live.language ?? undefined}>
           {live.finals.join(' ')} <span className="text-ink-3">{live.partial}</span>
         </p>
       )}
+      {language && <p className="text-sm text-ink-3">{t.panes.spoken[language]}</p>}
     </div>
   )
 }

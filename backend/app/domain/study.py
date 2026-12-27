@@ -87,10 +87,10 @@ def compare_versions(document: OpenedDocument, before: str, after: str) -> Versi
     parts: list[tuple[int | None, Comparison]]
     if "edited" in (before, after):
         whole = {version: text for version, text, _ in versions_of(document)}
-        parts = [(None, compare(whole[before], whole[after]))]
+        parts = [(None, compare(whole[before], whole[after], document.language))]
     else:
         parts = [
-            (number, compare(a, b))
+            (number, compare(a, b, r.language))
             for number, r in enumerate(document.recordings, 1)
             if (a := _text(r, before)) is not None and (b := _text(r, after)) is not None
         ]

@@ -5,6 +5,10 @@ export const PROTOCOL_VERSION = 1
 
 export type Level = 1 | 2 | 3
 
+/** The languages a person can dictate in. Nothing to do with the site's language (app/i18n). */
+export const LANGUAGES = ['en', 'fr', 'pt'] as const
+export type Language = (typeof LANGUAGES)[number]
+
 export interface StartMessage {
   type: 'start'
   protocol: typeof PROTOCOL_VERSION
@@ -12,7 +16,10 @@ export interface StartMessage {
   document_id: string | null
   /** Id for the segment this recording creates (a UUID); null = the server picks one. */
   segment_id: string | null
-  language: string
+  /** `auto`: the server detects it. */
+  language: Language | 'auto'
+  /** With `auto`, the language to edit in until one is detected. */
+  fallback_language: Language
   level: Level
   style: string | null
   /** ASR provider id from `GET /asr/providers`; null = the server's default. */
@@ -44,6 +51,8 @@ export interface TranscriptFinalMessage {
   type: 'transcript.final'
   index: number
   text: string
+  /** The recording's language so far: it can change from one final to the next. */
+  language: Language
   start_ms: number | null
   end_ms: number | null
 }

@@ -1,3 +1,5 @@
+import type { Language } from '../dictation/protocol'
+
 // The small interface the read-aloud feature talks to. Today it is backed by the browser's own
 // speech synthesis (Web Speech API), which costs nothing, needs no key and sends no text to our
 // server (some browser voices are online ones, run by the browser's maker). A server-side voice (backend/app/services/tts) could implement the same interface later
@@ -8,6 +10,9 @@
  * people listening in a second language. The other speeds scale with it.
  */
 export const NORMAL_RATE = 0.85
+
+/** The voice asked for in each language; without one, another of the same language is used. */
+export const VOICE_LANG: Record<Language, string> = { en: 'en-US', fr: 'fr-CA', pt: 'pt-BR' }
 
 export interface SpeakOptions {
   /** 1 is the normal reading speed. */

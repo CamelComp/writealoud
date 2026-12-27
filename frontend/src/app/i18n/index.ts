@@ -4,7 +4,7 @@ import { fr } from './fr'
 import { pt } from './pt'
 
 // The site's language, chosen in the profile panel and saved in this browser. English is the default; the browser's language is not used, so everyone starts from the same page.
-// Only the interface changes: dictation stays in English (useDictation sends language 'en').
+// Only the interface changes: the language a person dictates in is detected (useDictation), whatever this is.
 
 export type { DictationError, Messages } from './en'
 

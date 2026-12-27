@@ -121,7 +121,7 @@ async def measures(
         )
         select page.*, t.level, t.llm_model, t.prompt_version, m.words_before, m.words_after,
                m.kept, m.sentences_after, m.hesitations_before, m.hesitations_removed,
-               case when m.kept is null then s.raw_transcript end as before,
+               s.language, case when m.kept is null then s.raw_transcript end as before,
                case when m.kept is null then t.text end as after
         from page
         join segments s on s.id = page.id

@@ -73,7 +73,7 @@ async function requestEdit(
       'Content-Type': 'application/json',
       ...(token && { Authorization: `Bearer ${token}` }),
     },
-    body: JSON.stringify({ text, level, language: 'en', llm }),
+    body: JSON.stringify({ text, level, language: segment.language, llm }),
   })
   if (response.status === 401) throw new Unauthorized()
   if (!response.ok) throw new Error(`POST /edit answered ${response.status}`)

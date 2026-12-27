@@ -413,8 +413,8 @@ those the browser's default and then the ones on the device. Code in `features/l
 - Rules: never while recording (starting a recording stops it, and Listen is disabled meanwhile);
   any change to the text on screen (another level, Undo, Clear, a new recording) stops it; the
   speed is saved in this browser. The screen's 1× is 0.85 of the voice's own speed (`NORMAL_RATE`),
-  easier to follow in a second language, and the other speeds scale with it. The voice is the browser's English one (`en-US`, or another
-  English voice); browsers without the API do not show Listen.
+  easier to follow in a second language, and the other speeds scale with it. The voice is the browser's, in the language
+  each recording was spoken in (`en-US`, `fr-CA`, `pt-BR`, or another of that language); browsers without the API do not show Listen.
 
 ## 4. Contracts between frontend and backend
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ReadAloudPlayer, STOPPED, type PlayerState } from './player'
 import type { ReadingUnit } from './sentences'
-import { createBrowserSpeech, type SpeechEngine } from './speech'
+import { createBrowserSpeech, VOICE_LANG, type SpeechEngine } from './speech'
 
 export const RATES = [0.75, 1, 1.25, 1.5] as const
 export type Rate = (typeof RATES)[number]
@@ -31,7 +31,7 @@ export function useReadAloud(units: ReadingUnit[], blocked: boolean, engine?: Sp
   const [rate, setRateState] = useState<Rate>(readRate)
   const supported = (engine ?? browserSpeech)?.supported ?? false
 
-  const textKey = units.map((u) => u.text).join('\n')
+  const textKey = units.map((u) => `${u.language} ${u.text}`).join('\n')
   useEffect(() => {
     if (blocked) player.stop()
   }, [player, blocked])
@@ -40,7 +40,7 @@ export function useReadAloud(units: ReadingUnit[], blocked: boolean, engine?: Sp
   const play = useCallback(() => {
     if (!blocked)
       player.play(
-        units.map((u) => u.text),
+        units.map((u) => ({ text: u.text, lang: VOICE_LANG[u.language] })),
         rate,
       )
   }, [player, units, rate, blocked])

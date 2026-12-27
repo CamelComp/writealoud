@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { randomId } from '../../lib/randomId'
-import type { Level } from '../dictation/protocol'
+import type { Language, Level } from '../dictation/protocol'
 import type { DictationResult } from '../dictation/useDictation'
 
 // The document on screen: one segment per recording. Earlier segments never change when a new
@@ -23,6 +23,8 @@ export interface Segment {
   id: string
   /** The level it was recorded at. */
   level: Level
+  /** The language spoken: every version is written in it. */
+  language: Language
   rawTranscript: string
   /** The transcript as the ASR closed it, one entry per final: what re-editing sends. */
   finals: string[]
@@ -105,6 +107,7 @@ export function useDocumentDraft() {
           {
             id: result.segmentId,
             level: result.level,
+            language: result.language,
             rawTranscript: result.rawTranscript,
             finals: result.finals,
             versions: { [result.level]: result.aiText || result.rawTranscript },

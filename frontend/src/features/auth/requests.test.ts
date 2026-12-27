@@ -30,6 +30,7 @@ describe('requests of a signed-in person', () => {
       {
         id: 's1',
         level: 2 as const,
+        language: 'en' as const,
         rawTranscript: 'hi',
         finals: ['hi'],
         versions: {},
