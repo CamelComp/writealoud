@@ -99,17 +99,20 @@ on conflict (id) do update set role = excluded.role, staff_name = excluded.staff
 database gives each profile one and refuses to change it. Who a code belongs to can only be looked
 up here, by the user id.
 
-### Trying the research team's area with invented data
+### The invented study
 
-On a **local** database with every migration applied, and `DATABASE_URL` in `backend/.env`:
+A developer can see the research area with invented data, apart from the study's: no number, list or
+file of the real study has it, and nobody else on the team sees it. In `backend/`, with every
+migration applied and `DATABASE_URL` set:
 
 ```bash
-uv run python scripts/seed_demo.py                                  # 14 participants, 2 groups, 60 days
-uv run python scripts/set_role.py <your user id> admin --name "Me"
+uv run python scripts/seed_demo.py             # 14 participants, 2 groups, 60 days
+uv run python scripts/seed_demo.py --remote    # the same on a database that is not on this computer
 ```
 
-The script refuses a database that is not on this computer, and `APP_ENV=production`. Running it again replaces
-what it made. The backend still needs `SUPABASE_URL`, and the site its keys, because that is who signs you in.
+It shows the server and asks first. Its dates end on the day it runs: running it again replaces what it
+made, with new participant codes, and touches nothing else. On a local setup the backend still needs
+`SUPABASE_URL`, and the site its keys, because that is who signs you in.
 
 ### Recovering a deleted document
 

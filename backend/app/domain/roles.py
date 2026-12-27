@@ -24,6 +24,7 @@ Permission = Literal[
     "manage_team",  # invite, change roles, remove
     "view_access_log",
     "recover_documents",  # the trash
+    "see_examples",  # the invented study, instead of the real one
 ]
 
 _RESEARCHER: frozenset[Permission] = frozenset(
@@ -37,7 +38,7 @@ PERMISSIONS: dict[Role, frozenset[Permission]] = {
     "participant": frozenset(),
     "researcher": _RESEARCHER,
     "admin": _RESEARCHER | _ADMIN_ONLY,
-    "developer": _RESEARCHER | _ADMIN_ONLY,
+    "developer": _RESEARCHER | _ADMIN_ONLY | {"see_examples"},
 }
 
 STAFF_ROLES: tuple[Role, ...] = tuple(role for role, may in PERMISSIONS.items() if may)
@@ -51,8 +52,10 @@ GUEST: frozenset[Permission] = frozenset()
 
 def views_of(role: Role) -> list[Role]:
     """The profiles below this one, highest first: the person may see the site as each does.
-    Those who may do the same (administrator and developer) are not below each other."""
-    return [other for other in reversed(PERMISSIONS) if PERMISSIONS[other] < PERMISSIONS[role]]
+    Those who may do the same with the study (administrator and developer) are not below each
+    other: the invented one does not count."""
+    real = {each: may_do - {"see_examples"} for each, may_do in PERMISSIONS.items()}
+    return [other for other in reversed(PERMISSIONS) if real[other] < real[role]]
 
 
 WITHOUT_ACCOUNTS: frozenset[Permission] = frozenset({"choose_providers"})

@@ -1,15 +1,19 @@
-"""Fills a LOCAL database with an invented study, to see the research team's area with data in it.
+"""Writes the invented study that a developer sees in the research area, apart from the real one.
 
-    uv run python scripts/seed_demo.py
+    uv run python scripts/seed_demo.py             # a database on this computer
+    uv run python scripts/seed_demo.py --remote    # any other, the one of the live site included
 
 Works on the database in `DATABASE_URL` (the environment or `backend/.env`), with every migration
-applied. It refuses any server but this computer, and `APP_ENV=production`. It adds invented
-participants, two groups, texts, usage events and use of services, all from the last 60 days, and
-asks first. Running it again replaces what it made and touches nothing else.
+applied. Without `--remote` it refuses any server but this computer, and `APP_ENV=production`. It
+adds invented participants, two groups, texts, usage events and use of services, all from the last
+60 days, and asks first. Running it again brings the dates up to today: it replaces what it made and
+touches nothing else.
 
-To look at it, someone needs an account and a role: scripts/set_role.py.
+Everything is marked as invented (role `demo_participant`, or the column `demo`), so no number, list
+or file of the real study has it. Only the role `developer` may see it: scripts/set_role.py.
 """
 
+import argparse
 import asyncio
 import json
 import random
@@ -148,18 +152,21 @@ class Refused(Exception):
     """This is not a database to fill with invented people."""
 
 
-def local_address(settings: Settings) -> str:
+def address_of(settings: Settings, *, remote: bool = False) -> str:
     """The server and database, without the password. Raises Refused."""
-    if settings.app_env == "production":
-        raise Refused("APP_ENV is production. This is only for a local database.")
+    if settings.app_env == "production" and not remote:
+        raise Refused("APP_ENV is production. If that is what you want, add --remote.")
     if not settings.database_enabled:
         raise Refused("DATABASE_URL is not set.")
     url = urlsplit(settings.database_url.get_secret_value().strip())
     server = url.netloc.rpartition("@")[2]
     # The whole of it, so a list of servers does not pass; and a query can name another one.
     host = server if server.endswith("]") else server.rpartition(":")[0] or server
-    if host not in LOCAL or "host" in url.query.lower():
-        raise Refused("DATABASE_URL is not on this computer. This is only for a local database.")
+    # What is shown before asking must be the server that is used.
+    if not host or "," in server or "host" in url.query.lower():
+        raise Refused("DATABASE_URL does not name one server.")
+    if host not in LOCAL and not remote:
+        raise Refused("DATABASE_URL is not on this computer. If that is right, add --remote.")
     return f"{server}{url.path}"
 
 
@@ -170,13 +177,14 @@ async def seed(database: Database, now: datetime) -> None:
     people = participants()
     async with database.connection() as conn, conn.transaction():
         ids = [person.id for person in people]
-        await conn.execute("delete from service_usage where model = any($1::text[])", list(PRICES))
+        await conn.execute("delete from service_usage where demo")
         await conn.execute("delete from profiles where id = any($1::uuid[])", ids)
         for group in (TUESDAY, FRIDAY):
             await conn.execute(
                 """
-                insert into study_groups (id, name, description, join_code, created_at)
-                values ($1, $2, $3, $4, $5) on conflict (id) do nothing
+                insert into study_groups (id, name, description, join_code, created_at, demo)
+                values ($1, $2, $3, $4, $5, true)
+                on conflict (id) do update set created_at = excluded.created_at, demo = true
                 """,
                 group.id,
                 group.name,
@@ -186,7 +194,9 @@ async def seed(database: Database, now: datetime) -> None:
             )
         for person in people:
             await conn.execute(
-                "insert into profiles (id, created_at) values ($1, $2)", person.id, began
+                "insert into profiles (id, role, created_at) values ($1, 'demo_participant', $2)",
+                person.id,
+                began,
             )
             for group, start, end in person.stays:
                 await conn.execute(
@@ -347,9 +357,9 @@ async def _use(
             """
             insert into service_usage (created_at, user_id, guest, service, provider, model, origin,
                                        outcome, duration_ms, audio_ms, input_tokens, output_tokens,
-                                       price, cost_usd)
+                                       price, cost_usd, demo)
             values ($1, $2, false, $3, 'demo', $4, 'dictation', 'done', $5, $6, $7, $8, $9::jsonb,
-                    $10)
+                    $10, true)
             """,
             at,
             user_id,
@@ -367,9 +377,12 @@ async def _use(
 
 
 async def main() -> int:
+    parser = argparse.ArgumentParser(description="Writes the invented study.")
+    parser.add_argument("--remote", action="store_true", help="a database not on this computer")
+    remote = parser.parse_args().remote
     settings = get_settings()
     try:
-        address = local_address(settings)
+        address = address_of(settings, remote=remote)
     except Refused as exc:
         print(exc, file=sys.stderr)
         return 1
@@ -384,14 +397,15 @@ async def main() -> int:
     except DatabaseUnavailable as exc:
         print(f"The database cannot be reached ({exc}).", file=sys.stderr)
         return 1
-    except asyncpg.UndefinedTableError:
+    except (asyncpg.UndefinedTableError, asyncpg.UndefinedColumnError, asyncpg.CheckViolationError):
         print(
-            "A table is missing. Apply every file in supabase/migrations/ first.", file=sys.stderr
+            "The database is not up to date. Apply every file in supabase/migrations/ first.",
+            file=sys.stderr,
         )
         return 1
     finally:
         await database.close()
-    print("Done. To see it, give yourself a role: scripts/set_role.py <your user id> admin")
+    print("Done. To see it, give yourself a role: scripts/set_role.py <your user id> developer")
     return 0
 
 

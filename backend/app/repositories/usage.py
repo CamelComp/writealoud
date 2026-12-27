@@ -49,7 +49,7 @@ async def insert(
 
 
 async def by_day(
-    conn: asyncpg.Connection, since: datetime, until: datetime, zone: str
+    conn: asyncpg.Connection, since: datetime, until: datetime, zone: str, *, examples: bool = False
 ) -> list[UseOfDay]:
     """One row for each day (in the time zone), service, model and origin."""
     try:
@@ -63,25 +63,27 @@ async def by_day(
                    coalesce(sum(audio_ms), 0)::bigint as audio_ms,
                    coalesce(sum(input_tokens), 0)::bigint as input_tokens,
                    coalesce(sum(output_tokens), 0)::bigint as output_tokens
-            from service_usage where created_at >= $1 and created_at < $2
+            from service_usage where created_at >= $1 and created_at < $2 and demo = $4
             group by 1, 2, 3, 4, 5 order by 1, 2, 3, 4, 5
             """,
             since,
             until,
             zone,
+            examples,
         )
     except asyncpg.InvalidParameterValueError as exc:
         raise UnknownTimeZone(zone) from exc
     return [UseOfDay(**dict(r)) for r in rows]
 
 
-async def this_month(conn: asyncpg.Connection, zone: str) -> Total:
+async def this_month(conn: asyncpg.Connection, zone: str, *, examples: bool = False) -> Total:
     row = await conn.fetchrow(
         f"""
         select {_TOTAL} from service_usage
-        where created_at >= timezone($1, date_trunc('month', timezone($1, now())))
+        where created_at >= timezone($1, date_trunc('month', timezone($1, now()))) and demo = $2
         """,
         zone,
+        examples,
     )
     assert row is not None
     return Total(**dict(row))

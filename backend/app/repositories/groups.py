@@ -1,4 +1,7 @@
-"""study_groups, group_stays and group_code_misses."""
+"""study_groups, group_stays and group_code_misses.
+
+Invented groups (`demo`) are only read, and only when asked for: nothing here changes them, and
+their join codes do not work."""
 
 from collections.abc import Mapping
 from datetime import timedelta
@@ -12,7 +15,8 @@ from app.domain.group_types import Group, GroupNameTaken, Stay
 _GROUP = """
   g.id, g.name, g.description, g.join_code, g.closed_at is null as open, g.created_at,
   (select count(*) from group_stays s join profiles p on p.id = s.user_id
-   where s.group_id = g.id and s.left_at is null and p.role = 'participant') as members
+   where s.group_id = g.id and s.left_at is null
+     and p.role in ('participant', 'demo_participant')) as members
 """
 
 
@@ -20,13 +24,20 @@ def _group(row: Mapping[str, Any]) -> Group:
     return Group(**dict(row))
 
 
-async def groups(conn: asyncpg.Connection) -> list[Group]:
-    rows = await conn.fetch(f"select {_GROUP} from study_groups g order by g.created_at desc, g.id")
+async def groups(conn: asyncpg.Connection, *, examples: bool = False) -> list[Group]:
+    rows = await conn.fetch(
+        f"select {_GROUP} from study_groups g where g.demo = $1 order by g.created_at desc, g.id",
+        examples,
+    )
     return [_group(r) for r in rows]
 
 
-async def group(conn: asyncpg.Connection, group_id: UUID) -> Group | None:
-    row = await conn.fetchrow(f"select {_GROUP} from study_groups g where g.id = $1", group_id)
+async def group(
+    conn: asyncpg.Connection, group_id: UUID, *, examples: bool = False
+) -> Group | None:
+    row = await conn.fetchrow(
+        f"select {_GROUP} from study_groups g where g.id = $1 and g.demo = $2", group_id, examples
+    )
     return _group(row) if row else None
 
 
@@ -70,7 +81,7 @@ async def change(
               closed_at = case when $5::boolean then null
                                when not $5::boolean then coalesce(closed_at, now())
                                else closed_at end
-            where id = $1 returning true
+            where id = $1 and not demo returning true
             """,
             group_id,
             name,
@@ -88,7 +99,8 @@ async def stays(conn: asyncpg.Connection, group_id: UUID) -> list[Stay]:
     rows = await conn.fetch(
         """
         select p.participant_code, s.joined_at, s.left_at, s.by_team
-        from group_stays s join profiles p on p.id = s.user_id and p.role = 'participant'
+        from group_stays s join profiles p on p.id = s.user_id
+                                          and p.role in ('participant', 'demo_participant')
         where s.group_id = $1 order by s.left_at desc nulls first, s.joined_at desc, s.id desc
         """,
         group_id,
@@ -126,7 +138,8 @@ async def group_of(conn: asyncpg.Connection, user_id: UUID) -> tuple[UUID, str] 
 
 async def open_group_with(conn: asyncpg.Connection, code: str) -> tuple[UUID, str] | None:
     row = await conn.fetchrow(
-        "select id, name from study_groups where join_code = $1 and closed_at is null", code
+        "select id, name from study_groups where join_code = $1 and closed_at is null and not demo",
+        code,
     )
     return (row["id"], row["name"]) if row else None
 

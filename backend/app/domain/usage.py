@@ -58,12 +58,14 @@ class UsageLog:
     async def drain(self) -> None:
         await self._writes.drain()
 
-    async def costs(self, since: datetime, until: datetime, zone: str) -> Costs:
+    async def costs(
+        self, since: datetime, until: datetime, zone: str, *, examples: bool = False
+    ) -> Costs:
         """Raises UnknownTimeZone."""
         async with self._db.connection() as conn:
             return Costs(
-                rows=await repo.by_day(conn, since, until, zone),
-                month=await repo.this_month(conn, zone),
+                rows=await repo.by_day(conn, since, until, zone, examples=examples),
+                month=await repo.this_month(conn, zone, examples=examples),
                 prices_invalid=self._prices.invalid,
             )
 

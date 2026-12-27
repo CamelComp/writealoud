@@ -218,6 +218,12 @@ provider is another `TokenVerifier` and another client in `features/auth/`.
 - Staff routes live under `/staff`: 401 without an account, 403 without the permission, 404
   `staff_off` on a server without accounts. `tests/test_route_access_db.py` goes through every route
   of the app and fails for a new one nobody classified, and for a staff route without the check.
+- **Examples.** An invented study (`scripts/seed_demo.py`) lives in the same tables, apart from the real
+  one: its participants have the role `demo_participant`, which nobody signs in with, and its groups and
+  service use are marked `demo`. The routes that read the study take `examples=true` and then answer
+  with the invented one alone; only a developer may ask (`see_examples`), anyone else gets 403.
+  The routes that write do not know it, so it cannot be changed from the site, and reading it is not
+  logged.
 - `GET /me` tells the site the role and permissions, to decide what to show. Asking creates no
   profile. Without sign-in or a database nobody has a role, and anyone may choose the test services.
 - **Choosing the ASR or LLM** is for the team: `asr` and `llm` from anyone else are refused, in
@@ -430,7 +436,8 @@ Generated types are committed; regenerate them whenever a REST model changes.
 Defined in `supabase/migrations/`. In short:
 
 - `profiles`: people with a document or a role; `id` = their Supabase user id, `role` =
-  `participant` | `researcher` | `admin` | `developer`, `participant_code` = the random code the team sees.
+  `participant` | `researcher` | `admin` | `developer`, or `demo_participant` for invented people,
+  `participant_code` = the random code the team sees.
 - `documents`: one text, made of its segments. `levels` lists the levels the person has a version
   of; `level` is the one on screen at the last save; `revision` grows on every change; `deleted_at`
   puts it in the trash. `raw_transcript` and `ai_text` (at `level`) are the segments' texts joined,

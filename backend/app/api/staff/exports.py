@@ -46,12 +46,13 @@ async def download(
     texts: bool = False,
 ) -> StreamingResponse:
     """Goes into the access log. Without `texts`, nothing a participant wrote or said."""
+    name = f"writealoud-{'demo-' if filters.examples else ''}{table}.csv"
     export = Export(table=table, separator=separator, texts=texts)
     return StreamingResponse(
         await exports.start(filters, export, by=member.id),
         media_type="text/csv; charset=utf-8",
         headers={
-            "Content-Disposition": f'attachment; filename="writealoud-{table}.csv"',
+            "Content-Disposition": f'attachment; filename="{name}"',
             "Cache-Control": "no-store",
         },
     )

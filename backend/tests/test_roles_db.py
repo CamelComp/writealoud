@@ -34,7 +34,8 @@ def test_the_permission_table() -> None:
     assert STAFF_ROLES == ("researcher", "admin", "developer")
     assert TEAM_MANAGERS == ("admin", "developer")
     assert not PERMISSIONS["participant"]
-    assert PERMISSIONS["admin"] == PERMISSIONS["developer"] == set(get_args(Permission))
+    assert PERMISSIONS["developer"] == set(get_args(Permission))
+    assert PERMISSIONS["developer"] - PERMISSIONS["admin"] == {"see_examples"}
     assert PERMISSIONS["admin"] - PERMISSIONS["researcher"] == {
         "view_costs",
         "manage_team",

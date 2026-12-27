@@ -50,14 +50,14 @@ class GroupStore:
 
     # --- the team -------------------------------------------------------------------------
 
-    async def groups(self) -> list[Group]:
+    async def groups(self, *, examples: bool = False) -> list[Group]:
         async with self._db.connection() as conn:
-            return await repo.groups(conn)
+            return await repo.groups(conn, examples=examples)
 
-    async def open(self, group_id: UUID) -> OpenedGroup:
+    async def open(self, group_id: UUID, *, examples: bool = False) -> OpenedGroup:
         """Raises GroupNotFound."""
         async with self._db.connection() as conn:
-            group = await repo.group(conn, group_id)
+            group = await repo.group(conn, group_id, examples=examples)
             if group is None:
                 raise GroupNotFound
             return OpenedGroup(group, await repo.stays(conn, group_id))
