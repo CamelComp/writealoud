@@ -55,6 +55,7 @@ def dictate(
     segment_id: str | None = None,
     audio: bytes = SEVEN_WORDS,
     before_stop: Any = None,
+    language: str = "en",
 ) -> list[dict[str, Any]]:
     """One recording: start, audio, stop; every message the server sent."""
     messages: list[dict[str, Any]] = []
@@ -66,7 +67,7 @@ def dictate(
                 "token": token,
                 "document_id": doc_id,
                 "segment_id": segment_id,
-                "language": "en",
+                "language": language,
                 "level": level,
                 "audio": {"encoding": "pcm_s16le", "sample_rate": 16000, "channels": 1},
             }
@@ -107,6 +108,7 @@ def as_sent(segment: dict[str, Any]) -> dict[str, Any]:
         "id": segment["id"],
         "raw_transcript": segment["raw_transcript"],
         "level": segment["level"],
+        "language": segment["language"],
         "incomplete": segment["incomplete"],
         "texts": segment["texts"],
     }
@@ -323,6 +325,33 @@ def test_a_new_version_is_saved_and_comes_back(client: DBClient) -> None:
     assert row["asr_model"] == "fake"
     assert row["ai_text"] == saved["segments"][0]["texts"]["2"]
     assert rows("select ai_text from documents")[0]["ai_text"] == "So I think, and that is all."
+
+
+def test_each_recording_keeps_its_language_and_the_document_has_the_most_common(
+    client: DBClient,
+) -> None:
+    token = "ana"
+    doc = create(client, token)
+    dictate(client, token, doc["id"], language="fr")
+    dictate(client, token, doc["id"], language="fr")
+    dictate(client, token, doc["id"], language="pt")
+    saved = get(client, token, doc["id"])
+    assert [s["language"] for s in saved["segments"]] == ["fr", "fr", "pt"]
+    assert saved["language"] == "fr"
+
+    # A recording only the screen has comes with its language, or gets the document's.
+    segments = [as_sent(s) for s in saved["segments"]]
+    lost = {**segments[2], "id": str(uuid.uuid4())}
+    unnamed = {k: v for k, v in lost.items() if k != "language"} | {"id": str(uuid.uuid4())}
+    r = client.put(
+        f"/documents/{doc['id']}/content",
+        json=content(saved["revision"], [segments[2], lost, unnamed]),
+        headers=bearer(token),
+    )
+    assert r.status_code == 200, r.text
+    reloaded = get(client, token, doc["id"])
+    assert [s["language"] for s in reloaded["segments"]] == ["pt", "pt", "fr"]
+    assert reloaded["language"] == "pt"
 
 
 def test_undo_clear_and_undo_clear_stay_coherent(client: DBClient) -> None:

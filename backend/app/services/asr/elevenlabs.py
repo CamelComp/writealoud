@@ -69,10 +69,13 @@ class ElevenLabsASRService:
         params: dict[str, Any] = {
             "model_id": self._model,
             "audio_format": f"pcm_{SAMPLE_RATE}",
-            "language_code": language,
             "commit_strategy": "vad",
             "include_timestamps": "true",
         }
+        if language == "auto":  # without a language_code it is detected
+            params["include_language_detection"] = "true"
+        else:
+            params["language_code"] = language
         if self._vad_silence_s is not None:
             params["vad_silence_threshold_secs"] = self._vad_silence_s
         try:
@@ -172,11 +175,13 @@ def _final_with_times(message: dict[str, Any]) -> TranscriptChunk | None:
     if not text:
         return None
     words = [w for w in message.get("words") or [] if w.get("type") == "word"]
+    language = message.get("language_code")
     if not words:
-        return TranscriptChunk(text, True)
+        return TranscriptChunk(text, True, language=language)
     return TranscriptChunk(
         text,
         True,
         start_ms=round(float(words[0]["start"]) * 1000),
         end_ms=round(float(words[-1]["end"]) * 1000),
+        language=language,
     )

@@ -17,6 +17,7 @@ import contextlib
 from collections.abc import AsyncIterator, Awaitable, Callable
 from uuid import UUID, uuid4
 
+from app.core.languages import SpokenLanguage
 from app.core.logging import get_logger
 from app.domain.dictation_messages import (
     AUDIO_BYTES_PER_SECOND,
@@ -75,6 +76,7 @@ class DictationSession:
         self._audio_closed = False
         self._partials = 0
         self._finals: list[str] = []
+        self._language = SpokenLanguage(params.language, params.fallback_language)
         self._revision = 0
         self._ai_text = ""
         self._asr_task: asyncio.Task[None] | None = None
@@ -162,6 +164,7 @@ class DictationSession:
             partials=self._partials,
             audio_peak=self._audio_peak,
             edits=self._revision,
+            language=self._language.current,
             llm_input_tokens=self._llm_input_tokens,
             llm_output_tokens=self._llm_output_tokens,
         )
@@ -209,7 +212,7 @@ class DictationSession:
             text=self._ai_text or " ".join(self._finals),
             level=int(self._params.level),
             style=self._params.style,
-            language=self._params.language,
+            language=self._language.current,
             asr_model=self._asr.model_name,
             llm_model=model,
             prompt_version=prompt_version,
@@ -251,9 +254,14 @@ class DictationSession:
                     continue
                 index = len(self._finals)
                 self._finals.append(chunk.text)
+                self._language.hear(chunk.text, chunk.language)
                 await self._send(
                     TranscriptFinalMessage(
-                        index=index, text=chunk.text, start_ms=chunk.start_ms, end_ms=chunk.end_ms
+                        index=index,
+                        text=chunk.text,
+                        language=self._language.current,
+                        start_ms=chunk.start_ms,
+                        end_ms=chunk.end_ms,
                     )
                 )
                 self._schedule_edit()
@@ -289,7 +297,7 @@ class DictationSession:
         request = EditRequest(
             text="\n".join(self._finals),
             level=self._params.level,
-            language=self._params.language,
+            language=self._language.current,
             style=self._params.style,
         )
         try:

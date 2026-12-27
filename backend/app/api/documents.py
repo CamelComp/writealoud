@@ -116,6 +116,8 @@ class SegmentOut(BaseModel):
     """What was said, one ASR final per line (what POST /edit expects)."""
     level: int
     """The level it was recorded at."""
+    language: str
+    """The language spoken."""
     incomplete: bool
     texts: dict[int, str]
     """Edited text per level."""
@@ -135,6 +137,7 @@ class DocumentOut(DocumentSummaryOut):
                     position=s.position,
                     raw_transcript=s.raw_transcript,
                     level=s.level,
+                    language=s.language,
                     incomplete=s.incomplete,
                     texts=s.texts,
                     created_at=s.created_at,
@@ -167,6 +170,8 @@ class SegmentIn(BaseModel):
     """One ASR final per line. Ignored for a segment the server already has."""
     level: LevelField
     """The level it was recorded at. Ignored for a segment the server already has."""
+    language: Literal["en", "fr", "pt"] | None = None
+    """The language spoken; null = the document's. Ignored for a segment the server has."""
     incomplete: bool = False
     texts: dict[LevelField, Annotated[str, Field(max_length=MAX_TEXT_CHARS)]]
     made_by: Annotated[dict[int, MadeBy], BeforeValidator(read_made_by)] = Field(
@@ -308,6 +313,7 @@ async def save_content(
                 incomplete=s.incomplete,
                 texts=s.texts,
                 made_by=s.made_by,
+                language=s.language,
             )
             for s in body.segments
         ],

@@ -21,7 +21,14 @@ DEFAULT_SCRIPT = (
 class FakeASRService:
     model_name = "fake"
 
-    def __init__(self, script: tuple[str, ...] = DEFAULT_SCRIPT, ms_per_word: int = 300) -> None:
+    def __init__(
+        self,
+        script: tuple[str, ...] = DEFAULT_SCRIPT,
+        ms_per_word: int = 300,
+        languages: tuple[str | None, ...] = ("en",),
+    ) -> None:
+        """`languages`: what an `auto` session detects in each sentence, repeating."""
+        self._languages = languages
         self._sentences = [s.split() for s in script]
         self._ms_per_word = ms_per_word
 
@@ -43,7 +50,11 @@ class FakeASRService:
                 emitted += 1
                 if len(words) == len(current):
                     yield TranscriptChunk(
-                        " ".join(words), True, start_ms=sentence_start_ms, end_ms=received_ms
+                        " ".join(words),
+                        True,
+                        start_ms=sentence_start_ms,
+                        end_ms=received_ms,
+                        language=self._detected(language, sentence),
                     )
                     sentence += 1
                     words = []
@@ -53,5 +64,12 @@ class FakeASRService:
 
         if words:
             yield TranscriptChunk(
-                " ".join(words), True, start_ms=sentence_start_ms, end_ms=received_ms
+                " ".join(words),
+                True,
+                start_ms=sentence_start_ms,
+                end_ms=received_ms,
+                language=self._detected(language, sentence),
             )
+
+    def _detected(self, language: str, sentence: int) -> str | None:
+        return self._languages[sentence % len(self._languages)] if language == "auto" else None

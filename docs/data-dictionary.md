@@ -48,7 +48,7 @@ One row for each document with a recording in the filters.
 | `recordings` | count | Recordings in the filters. |
 | `speech_ms` | ms | Their duration, added up. |
 | `recordings_without_duration` | count | Those of unknown duration, missing from `speech_ms`. |
-| `language` | | Language of the document, such as `en`. |
+| `language` | | The language most of its recordings are in: `en`, `fr` or `pt`. |
 | `level_on_screen` | 1 to 3 | The level its owner had on screen at the last save. |
 | `has_level_1` | true/false | It has a version at Minimal. |
 | `has_level_2` | true/false | It has a version at Medium. |
@@ -71,7 +71,7 @@ One row for each recording. A document with three recordings gives three.
 | `created_at_utc` | UTC | When it was saved, as it ended. |
 | `level` | 1 to 3 | The level it was recorded at. |
 | `style` | | The style chosen, when there is one. |
-| `language` | | The language spoken, such as `en`. |
+| `language` | | The language spoken, chosen or detected: `en`, `fr` or `pt`. One per recording: the one most of it is in. |
 | `connection_dropped` | true/false | The connection dropped, so the end may be missing. |
 | `speech_ms` | ms | Its duration. |
 | `asr_model` | | The model that transcribed it. |

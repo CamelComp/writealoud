@@ -20,6 +20,8 @@ class TranscriptChunk:
     """Offset from the start of the audio stream. Set on final chunks when the provider knows it."""
     end_ms: int | None = None
     latency_ms: int | None = None
+    language: str | None = None
+    """On final chunks of an `auto` session: the language detected, as the provider writes it."""
 
 
 class ASRError(Exception):
@@ -33,6 +35,9 @@ class ASRService(Protocol):
         self, audio: AsyncIterator[bytes], *, language: str = "en"
     ) -> AsyncIterator[TranscriptChunk]:
         """Consumes PCM 16 kHz mono chunks and yields partial and final transcripts.
+
+        `language` is the code of the language spoken, or `auto` to have it detected; each final
+        then says which one it was, when the provider knows.
 
         The stream ends when `audio` is exhausted and every pending final has been yielded.
         """
