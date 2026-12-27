@@ -6,11 +6,10 @@ export const pt: Messages = {
   skipToContent: 'Pular para o conteúdo',
 
   header: {
-    home: 'WriteAloud, ir para Escrever',
+    home: 'WriteAloud, página inicial',
     nav: 'Principal',
     write: 'Escrever',
     documents: 'Documentos',
-    settings: 'Configurações',
     profile: 'Perfil',
   },
 
@@ -137,9 +136,6 @@ export const pt: Messages = {
   },
 
   settings: {
-    title: 'Configurações',
-    savedHere: 'Salvo só neste navegador.',
-    language: 'Idioma',
     languageLabel: 'Idioma do site',
     testServices: 'Serviços de teste',
     testServicesIntro:

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { API_URL } from '../../lib/config'
 import { useAuth } from '../auth/useAuth'
-import { AccessContext, assumed, type Access, type Me } from './access'
+import { AccessContext, assumed, type Access, type Me, type Permission, type Role } from './access'
+import { savedView, saveView } from './view'
 
 // Asks GET /me who the person is, again for each person who signs in. Nothing waits for the answer
 // and nothing is said when it does not come: meanwhile the person counts as a participant.
@@ -14,6 +15,11 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   const [gaveUp, setGaveUp] = useState<string | null>(null)
   const [asked, setAsked] = useState(0)
   const who = user?.id ?? 'guest'
+
+  const [chosen, setChosen] = useState(savedView)
+  // Each sign-in starts from the person's own profile.
+  if (chosen && !user && !restoring) setChosen(null)
+  useEffect(() => saveView(chosen), [chosen])
 
   useEffect(() => {
     if (restoring) return
@@ -46,18 +52,29 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   }, [who, restoring, accessToken, asked])
 
   const refresh = useCallback(() => setAsked((n) => n + 1), [])
+  const setView = useCallback((role: Role) => setChosen({ who, role }), [who])
 
   const value = useMemo<Access>(() => {
     // The answer about someone else is no answer.
     const me = answer?.who === who ? answer.me : null
-    const permissions = me?.permissions ?? assumed(status === 'off')
+    const own = me?.permissions ?? assumed(status === 'off')
+    const views = me?.views ?? []
+    const view = chosen?.who === who ? views.find(({ role }) => role === chosen.role) : undefined
+    const role = view?.role ?? me?.role ?? null
+    const shown = view?.permissions ?? own
     return {
       pending: !me && gaveUp !== who,
-      role: me?.role ?? null,
-      staff: Boolean(me?.role) && me?.role !== 'participant',
-      can: (permission) => permissions.includes(permission),
+      role,
+      staff: Boolean(role) && role !== 'participant',
+      can: (permission: Permission) => shown.includes(permission),
+      own: {
+        role: me?.role ?? null,
+        can: (permission: Permission) => own.includes(permission),
+      },
+      views: views.map(({ role }) => role),
+      setView,
       refresh,
     }
-  }, [answer, gaveUp, who, status, refresh])
+  }, [answer, gaveUp, who, status, chosen, setView, refresh])
   return <AccessContext value={value}>{children}</AccessContext>
 }

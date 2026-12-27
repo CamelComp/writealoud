@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from app.api.access import CurrentAdmin, CurrentStaff, StaffMember, requires
 from app.core.auth import get_verifier
 from app.core.config import Settings
-from app.domain.roles import PERMISSIONS, STAFF_ROLES, TEAM_MANAGERS, Permission, Role
+from app.domain.roles import PERMISSIONS, STAFF_ROLES, TEAM_MANAGERS, Permission, Role, views_of
 from app.domain.team import TeamStore
 from app.main import create_app
 from scripts import set_role as script
@@ -43,6 +43,12 @@ def test_the_permission_table() -> None:
     }
 
 
+def test_each_role_may_look_through_those_below() -> None:
+    assert views_of("developer") == views_of("admin") == ["researcher", "participant"]
+    assert views_of("researcher") == ["participant"]
+    assert views_of("participant") == []
+
+
 # --- GET /me ------------------------------------------------------------------------------
 
 
@@ -55,6 +61,7 @@ def test_me_for_each_role(db_client: DBClient) -> None:
         "accounts": True,
         "role": None,
         "permissions": [],
+        "views": [],
     }
     for name, role in (
         ("ana", "participant"),
@@ -65,6 +72,10 @@ def test_me_for_each_role(db_client: DBClient) -> None:
         answer = me(db_client, name)
         assert (answer["signed_in"], answer["role"]) == (True, role)
         assert answer["permissions"] == sorted(PERMISSIONS[role])  # type: ignore[index]
+        assert answer["views"] == [
+            {"role": below, "permissions": sorted(PERMISSIONS[below])}
+            for below in views_of(role)  # type: ignore[arg-type]
+        ]
 
 
 def test_asking_who_i_am_creates_no_profile(db_client: DBClient) -> None:
@@ -82,6 +93,7 @@ def test_me_without_accounts_is_not_an_error(client: TestClient) -> None:
         "accounts": False,
         "role": None,
         "permissions": ["choose_providers"],
+        "views": [],
     }
 
 

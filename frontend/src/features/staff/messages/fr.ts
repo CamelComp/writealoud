@@ -13,6 +13,7 @@ export const fr: StaffMessages = {
     costs: 'Coûts',
     team: 'Équipe',
     log: 'Registre des accès',
+    services: 'Services de test',
     access: 'Votre accès',
   },
 
@@ -100,8 +101,7 @@ export const fr: StaffMessages = {
       'Ce que votre compte permet de faire. L’administration peut changer votre rôle ; l’effet est immédiat.',
     role: 'Votre rôle',
     permissions: {
-      choose_providers:
-        'Choisir les services de reconnaissance vocale et d’édition, dans Paramètres',
+      choose_providers: 'Choisir les services de reconnaissance vocale et d’édition',
       view_participants:
         'Voir les textes, l’utilisation et les analyses des participants, par code',
       export_data: 'Exporter les données en CSV',

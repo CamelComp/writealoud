@@ -9,9 +9,14 @@ from pydantic import BaseModel
 
 from app.api.access import OptionalProfiles
 from app.core.auth import OptionalUser
-from app.domain.roles import GUEST, PERMISSIONS, WITHOUT_ACCOUNTS, Permission, Role
+from app.domain.roles import GUEST, PERMISSIONS, WITHOUT_ACCOUNTS, Permission, Role, views_of
 
 router = APIRouter(tags=["me"])
+
+
+class View(BaseModel):
+    role: Role
+    permissions: list[Permission]
 
 
 class MeOut(BaseModel):
@@ -21,6 +26,8 @@ class MeOut(BaseModel):
     role: Role | None
     """Null for a guest, and for everyone on a server without accounts."""
     permissions: list[Permission]
+    views: list[View]
+    """The profiles whose view of the site they may take. It changes nothing they may do."""
 
 
 @router.get(
@@ -44,4 +51,8 @@ async def me(user: OptionalUser, profiles: OptionalProfiles) -> MeOut:
         accounts=profiles is not None,
         role=role,
         permissions=sorted(permissions),
+        views=[
+            View(role=below, permissions=sorted(PERMISSIONS[below]))
+            for below in (views_of(role) if role else [])
+        ],
     )

@@ -58,6 +58,12 @@ export type Role = 'participant' | 'researcher' | 'admin' | 'developer'
 
 const RESEARCHER = ['choose_providers', 'view_participants', 'export_data', 'manage_groups']
 const ADMIN = [...RESEARCHER, 'view_costs', 'manage_team', 'view_access_log', 'recover_documents']
+const VIEWS: Record<Role, Role[]> = {
+  participant: [],
+  researcher: ['participant'],
+  admin: ['researcher', 'participant'],
+  developer: ['researcher', 'participant'],
+}
 const PERMISSIONS: Record<Role, string[]> = {
   participant: [],
   researcher: RESEARCHER,
@@ -85,6 +91,10 @@ export async function me(page: Page, role: Role) {
         accounts: true,
         role: signedIn ? role : null,
         permissions: signedIn ? PERMISSIONS[role] : [],
+        views: (signedIn ? VIEWS[role] : []).map((below) => ({
+          role: below,
+          permissions: PERMISSIONS[below],
+        })),
       },
     })
   })
@@ -119,10 +129,22 @@ export async function serve(page: Page, answers: Answers) {
   return asked
 }
 
+/** Signs in. Home is the staff area for the team, the writing screen for everyone else. */
 export async function enterAs(page: Page, role: Role) {
   await supabase(page)
   await me(page, role)
   await page.goto('/')
   await signIn(page)
-  await page.getByRole('link', { name: 'Documents', exact: true }).waitFor()
+  if (role === 'participant')
+    await page.getByRole('link', { name: 'Documents', exact: true }).first().waitFor()
+  else await page.getByRole('heading', { name: 'Research', exact: true }).waitFor()
+}
+
+/** Changes the view in the profile panel, which closes by itself. */
+export async function viewAs(page: Page, name: 'User' | 'Researcher' | 'Administrator') {
+  await openProfile(page)
+  await page
+    .getByRole('region', { name: 'View as' })
+    .getByRole('button', { name: new RegExp(`^${name}`) })
+    .click()
 }

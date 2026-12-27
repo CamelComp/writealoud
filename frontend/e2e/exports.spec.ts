@@ -20,7 +20,6 @@ async function open(page: Page, answer: { body: string } | 'cut') {
     return route.fulfill({ headers: CORS, contentType: 'text/csv; charset=utf-8', ...answer })
   })
   await enterAs(page, 'researcher')
-  await page.getByRole('link', { name: 'Research', exact: true }).click()
   await page.getByRole('link', { name: 'Export', exact: true }).click()
   await expect(page.getByRole('row', { name: /Recordings/ })).toContainText('1,234')
   return { asked, files }

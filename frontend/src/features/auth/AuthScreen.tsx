@@ -30,9 +30,9 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   const choosesPassword = mode === 'sign-up' || mode === 'new-password'
   const signedIn = auth.status === 'signedIn'
 
-  // Signed in, here or in another tab: back to the text.
+  // Signed in, here or in another tab: home.
   useEffect(() => {
-    if (signedIn && mode !== 'new-password') goTo('write')
+    if (signedIn && mode !== 'new-password') goTo('home')
   }, [signedIn, mode])
 
   async function submit(event: FormEvent) {
@@ -55,7 +55,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
     setBusy(false)
     if (result.problem) return fail(result.problem, null)
     if (mode === 'forgot-password' || result.confirmEmail) setSent(true)
-    else if (mode === 'new-password') goTo('write')
+    else if (mode === 'new-password') goTo('home')
   }
 
   function fail(next: AuthProblem, field: HTMLInputElement | null) {

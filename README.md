@@ -83,7 +83,7 @@ uv run uvicorn app.main:app --reload        # http://localhost:8000/health
   With the default `ASR_ENABLED=fake` and `LLM_ENABLED=fake` it runs without API keys.
 - `POST /edit`: edit a transcript again at another level, without audio (the writing screen's
   versions); see the protocol's section 10.
-- `GET /me`: the caller's role and permissions. Making the first administrator:
+- `GET /me`: the caller's role, permissions and the views they may take. Making the first administrator:
   [`docs/deployment.md`](docs/deployment.md#roles-and-the-first-administrator).
 - Interactive docs: http://localhost:8000/docs
 
@@ -115,8 +115,8 @@ npm install
 npm run dev                 # http://localhost:5173
 ```
 
-The Settings screen shows whether the backend answered `/health` (on a site with accounts, only to
-the research team).
+*Test services* shows whether the backend answered `/health`: in the research area for the team, or in
+the profile panel on a site without accounts.
 
 ```bash
 npm run lint                # eslint

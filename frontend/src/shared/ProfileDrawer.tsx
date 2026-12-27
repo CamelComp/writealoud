@@ -12,7 +12,9 @@ import { useT } from '../app/i18n'
 import { useAuth } from '../features/auth/useAuth'
 import { GroupSection } from '../features/groups/GroupSection'
 import { useAccess } from '../features/staff/access'
+import { TestServices } from '../features/settings/TestServices'
 import { useGateT } from '../features/staff/messages/gate'
+import { ViewPicker } from '../features/staff/ViewPicker'
 import { LanguageSelect, type LanguageChoice } from './LanguageSelect'
 
 // Profile panel, opened from the header. On a site without sign-in the account options are shown
@@ -35,7 +37,7 @@ export function ProfileDrawer({
 } & LanguageChoice) {
   const t = useT()
   const { status, user, ended, signOut } = useAuth()
-  const { staff, role } = useAccess()
+  const { staff, own } = useAccess()
   const gate = useGateT()
   const [confirming, setConfirming] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -92,9 +94,9 @@ export function ProfileDrawer({
                   <p className="truncate font-semibold" title={user.email}>
                     {user.email}
                   </p>
-                  {staff && role && (
+                  {own.role && own.role !== 'participant' && (
                     <p className="text-sm text-ink-2">
-                      {gate.roleLabel}: {gate.roles[role]}
+                      {gate.roleLabel}: {gate.roles[own.role]}
                     </p>
                   )}
                 </>
@@ -130,12 +132,14 @@ export function ProfileDrawer({
             )}
             {status === 'signedIn' && (
               <>
-                <LinkOption
-                  Icon={FileText}
-                  label={t.profile.documents}
-                  href="#/documents"
-                  onOpen={close}
-                />
+                {!staff && (
+                  <LinkOption
+                    Icon={FileText}
+                    label={t.profile.documents}
+                    href="#/documents"
+                    onOpen={close}
+                  />
+                )}
                 {!confirming && (
                   <li>
                     <button
@@ -152,7 +156,7 @@ export function ProfileDrawer({
             )}
           </ul>
 
-          {open && status === 'signedIn' && role === 'participant' && <GroupSection />}
+          {open && status === 'signedIn' && own.role === 'participant' && <GroupSection />}
 
           {confirming && (
             <div role="alert" className="rounded-xl border border-line-strong bg-sunken px-4 py-3">
@@ -177,11 +181,14 @@ export function ProfileDrawer({
             </div>
           )}
 
-          {!user && (
-            <div className="border-t border-line pt-6">
-              <LanguageSelect locale={locale} onLocaleChange={onLocaleChange} />
-            </div>
-          )}
+          <ViewPicker onPick={close} />
+
+          <div className="border-t border-line pt-6">
+            <LanguageSelect locale={locale} onLocaleChange={onLocaleChange} />
+          </div>
+
+          {/* Without accounts there is no research area to hold them. */}
+          {open && !own.role && own.can('choose_providers') && <TestServices />}
         </div>
 
         <p className="border-t border-line px-5 py-4 text-sm text-ink-3">

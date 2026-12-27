@@ -5,12 +5,16 @@ import { AuthProvider } from './features/auth/AuthProvider'
 import { AuthScreen } from './features/auth/AuthScreen'
 import { useAuth, type Auth } from './features/auth/useAuth'
 import { DocumentsScreen, type Block } from './features/documents/DocumentsScreen'
-import { SettingsScreen } from './features/settings/SettingsScreen'
-import { DEFAULT_PROVIDERS, useTestProviders } from './features/settings/useTestProviders'
+import {
+  DEFAULT_PROVIDERS,
+  TestProvidersContext,
+  useTestProviders,
+} from './features/settings/useTestProviders'
 import { AccessProvider } from './features/staff/AccessProvider'
 import { useAccess } from './features/staff/access'
 import { pendingInvite } from './features/staff/pendingInvite'
 import { InviteGate, StaffGate } from './features/staff/StaffGate'
+import { useStaffHome } from './features/staff/useStaffHome'
 import { WriteScreen } from './features/write/WriteScreen'
 import { AppHeader } from './shared/AppHeader'
 
@@ -36,11 +40,13 @@ function Shell({
 }) {
   const auth = useAuth()
   const location = useHashRoute()
-  const route = routeFor(location.route, auth)
+  const staffHome = useStaffHome()
+  const route = routeFor(location.route, auth, staffHome)
   const named = auth.status === 'off' ? null : location.documentId
-  const [providers, setProviders] = useTestProviders()
-  // A choice saved in this browser counts only for who may choose: the server refuses it otherwise.
-  const canChoose = useAccess().can('choose_providers')
+  const testProviders = useTestProviders()
+  // A choice saved in this browser counts only for who may choose, in any view: the server refuses it
+  // otherwise.
+  const canChoose = useAccess().own.can('choose_providers')
   const [block, setBlock] = useState<Block | null>(null)
 
   // The document on the writing screen. The screen is remade (new key) only to show another one: a
@@ -64,9 +70,10 @@ function Shell({
   }
 
   useEffect(() => {
-    if (location.route === 'write' && location.documentId !== screen.documentId)
-      showDocumentInAddress(screen.documentId)
-  }, [location, screen.documentId])
+    if (route !== 'write') return
+    // On the home page too, once there is a document.
+    if (location.documentId !== screen.documentId) showDocumentInAddress(screen.documentId)
+  }, [route, location, screen.documentId])
 
   // Signing in on the way to an invitation leads back to it, not to the writing screen.
   const signedIn = auth.status === 'signedIn'
@@ -88,58 +95,61 @@ function Shell({
   }
 
   return (
-    <div className="flex h-dvh flex-col">
-      <SkipLink route={route} />
-      <AppHeader
-        route={route}
-        unsaved={block !== null}
-        locale={locale}
-        onLocaleChange={onLocaleChange}
-      />
-      {/* The writing screen stays mounted so a recording survives a look at another page, and a
-          guest's text survives signing in. */}
-      <div className={route === 'write' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
-        <WriteScreen
-          key={screen.key}
-          providers={canChoose ? providers : DEFAULT_PROVIDERS}
-          documentId={screen.documentId}
-          onDocumentCreated={onDocumentCreated}
-          onBlock={setBlock}
-          onNew={onNew}
+    <TestProvidersContext value={testProviders}>
+      <div className="flex h-dvh flex-col">
+        <SkipLink route={route} />
+        <AppHeader
+          route={route}
+          unsaved={block !== null}
+          recording={block === 'recording'}
+          locale={locale}
+          onLocaleChange={onLocaleChange}
         />
-      </div>
-      {route !== 'write' && (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {route === 'documents' ? (
-            <DocumentsScreen
-              openId={screen.documentId}
-              block={block}
-              onNew={onNew}
-              onDeleted={onDeleted}
-            />
-          ) : route === 'settings' ? (
-            <SettingsScreen
-              choice={providers}
-              onChange={setProviders}
-              locale={locale}
-              onLocaleChange={onLocaleChange}
-            />
-          ) : route === 'staff' ? (
-            <StaffGate path={location.staffPath ?? ''} />
-          ) : route === 'invite' ? (
-            <InviteGate />
-          ) : (
-            <AuthScreen key={route} mode={route} />
-          )}
+        {/* The writing screen stays mounted so a recording survives a look at another page, and a
+          guest's text survives signing in. */}
+        <div className={route === 'write' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
+          <WriteScreen
+            key={screen.key}
+            providers={canChoose ? testProviders[0] : DEFAULT_PROVIDERS}
+            documentId={screen.documentId}
+            onDocumentCreated={onDocumentCreated}
+            onBlock={setBlock}
+            onNew={onNew}
+          />
         </div>
-      )}
-    </div>
+        {route !== 'write' && (
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {route === 'documents' ? (
+              <DocumentsScreen
+                openId={screen.documentId}
+                block={block}
+                onNew={onNew}
+                onDeleted={onDeleted}
+              />
+            ) : route === 'staff' ? (
+              <StaffGate path={location.staffPath ?? ''} />
+            ) : route === 'invite' ? (
+              <InviteGate />
+            ) : (
+              <AuthScreen key={route} mode={route} />
+            )}
+          </div>
+        )}
+      </div>
+    </TestProvidersContext>
   )
 }
 
-/** Without sign-in on this site its addresses lead to the writing screen; documents need it. */
-function routeFor(asked: Route, { status, restoring }: Auth): Route {
-  if (status === 'off') return asked === 'settings' ? asked : 'write'
+/** Without sign-in on this site its addresses lead to the writing screen; documents need it.
+    The team's own view is the staff area alone: writing is in the view of a user. */
+function routeFor(
+  asked: Route,
+  { status, restoring }: Auth,
+  staffHome: boolean,
+): Exclude<Route, 'home'> {
+  if (status === 'off') return 'write'
+  if (staffHome && (asked === 'home' || asked === 'write' || asked === 'documents')) return 'staff'
+  if (asked === 'home') return 'write'
   if (asked === 'documents' && status === 'guest') return restoring ? 'write' : 'sign-in'
   return asked
 }

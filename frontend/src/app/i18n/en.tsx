@@ -13,11 +13,10 @@ export const en = {
   skipToContent: 'Skip to content',
 
   header: {
-    home: 'WriteAloud, go to Write',
+    home: 'WriteAloud, home page',
     nav: 'Main',
     write: 'Write',
     documents: 'Documents',
-    settings: 'Settings',
     profile: 'Profile',
   },
 
@@ -142,9 +141,6 @@ export const en = {
   },
 
   settings: {
-    title: 'Settings',
-    savedHere: 'Saved in this browser only.',
-    language: 'Language',
     languageLabel: 'Site language',
     testServices: 'Test services',
     testServicesIntro:

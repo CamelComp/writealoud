@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { createContext, useCallback, useState } from 'react'
 
 // Choice of speech recognition and editing services, for the research team (and for anyone on a site
 // without accounts, to try it out). Participants never see it and get the server's defaults, so
@@ -33,3 +33,9 @@ export function useTestProviders() {
   }, [])
   return [choice, update] as const
 }
+
+/** The choice of this browser, and how to change it. */
+export const TestProvidersContext = createContext<ReturnType<typeof useTestProviders>>([
+  DEFAULT_PROVIDERS,
+  () => {},
+])

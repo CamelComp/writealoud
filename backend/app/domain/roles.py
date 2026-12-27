@@ -48,6 +48,13 @@ TEAM_MANAGERS: tuple[Role, ...] = tuple(r for r, may in PERMISSIONS.items() if "
 
 GUEST: frozenset[Permission] = frozenset()
 
+
+def views_of(role: Role) -> list[Role]:
+    """The profiles below this one, highest first: the person may see the site as each does.
+    Those who may do the same (administrator and developer) are not below each other."""
+    return [other for other in reversed(PERMISSIONS) if PERMISSIONS[other] < PERMISSIONS[role]]
+
+
 WITHOUT_ACCOUNTS: frozenset[Permission] = frozenset({"choose_providers"})
 """On a server without sign-in or without a database nobody has a role and there is no study to
 protect: anyone may try the services, as in development."""

@@ -29,7 +29,6 @@ const OFFER = {
 }
 
 const openTab = async (page: Page, name: string) => {
-  await page.getByRole('link', { name: 'Research', exact: true }).click()
   await page.getByRole('link', { name, exact: true }).click()
 }
 
