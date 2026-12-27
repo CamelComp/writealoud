@@ -74,6 +74,23 @@ test("the area is the team's home page, even with a slow server", async ({ page 
   await expect(area(page)).toBeVisible()
 })
 
+test('the first sign-in in a browser waits for the role, without the writing screen', async ({
+  page,
+}) => {
+  await supabase(page)
+  await me(page, 'admin')
+  await page.goto('/')
+  await page.route(/127\.0\.0\.1:\d+\/me$/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1500))
+    await route.fallback()
+  })
+  await signIn(page)
+  await expect(page.locator('main').getByRole('status')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Start dictating' })).toBeHidden()
+  await expect(menu(page)).toHaveCount(0)
+  await expect(area(page)).toBeVisible()
+})
+
 test('an administrator looks through the profiles below, and comes back', async ({ page }) => {
   await enterAs(page, 'admin')
   const team = page.getByRole('link', { name: 'Team', exact: true })

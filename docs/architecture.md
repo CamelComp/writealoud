@@ -225,8 +225,9 @@ provider is another `TokenVerifier` and another client in `features/auth/`.
   item and filters live in the address (`address.ts`): codes, ids and dates, never text. Its texts
   are in `features/staff/messages/`.
 - **The home page** (`#/`) is the staff area for the team and the writing screen for everyone else
-  (`useStaffHome.ts`). The browser remembers the id of the last member of the team, so they do not
-  see the writing screen while `GET /me` is on its way.
+  (`useStaffHome.ts`). While `GET /me` is on its way the browser goes by what it remembers of
+  the last person; someone it does not know waits for the answer, for 10 seconds at most, so the team
+  never sees the writing screen first.
 - **Views.** The team's own view is the staff area alone. In the profile panel they may look at the
   site as each profile below theirs (`views` in `GET /me`, from `views_of` in `domain/roles.py`): a
   researcher as a user, an administrator or developer as a researcher too. Writing is in the view of
