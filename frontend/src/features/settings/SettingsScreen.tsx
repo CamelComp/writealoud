@@ -1,6 +1,7 @@
-import { LOCALE_NAMES, LOCALES, useT, type Locale } from '../../app/i18n'
+import { useT } from '../../app/i18n'
 import { API_URL } from '../../lib/config'
 import { useBackendHealth, type HealthState } from '../../lib/useBackendHealth'
+import { LanguageSelect, type LanguageChoice } from '../../shared/LanguageSelect'
 import { useProviders, type Providers } from '../dictation/useProviders'
 import { useAccess } from '../staff/access'
 import type { ProviderChoice } from './useTestProviders'
@@ -13,9 +14,7 @@ export function SettingsScreen({
 }: {
   choice: ProviderChoice
   onChange: (patch: Partial<ProviderChoice>) => void
-  locale: Locale
-  onLocaleChange: (locale: Locale) => void
-}) {
+} & LanguageChoice) {
   const t = useT()
   const { can } = useAccess()
 
@@ -28,21 +27,9 @@ export function SettingsScreen({
           {t.settings.language}
         </h2>
         <p className="mt-1 max-w-prose text-ink-2">{t.settings.savedHere}</p>
-        <label className="mt-4 flex max-w-xs flex-col gap-2 text-sm font-medium text-ink">
-          {t.settings.languageLabel}
-          <select
-            value={locale}
-            onChange={(event) => onLocaleChange(event.target.value as Locale)}
-            className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-base font-normal text-ink"
-          >
-            {LOCALES.map((option) => (
-              // Each language in its own name and language, so anyone can find theirs.
-              <option key={option} value={option} lang={option}>
-                {LOCALE_NAMES[option]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="mt-4 max-w-xs">
+          <LanguageSelect locale={locale} onLocaleChange={onLocaleChange} />
+        </div>
       </section>
 
       {can('choose_providers') && <TestServices choice={choice} onChange={onChange} />}
