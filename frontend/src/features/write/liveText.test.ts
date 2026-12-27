@@ -6,6 +6,7 @@ const base: LiveText = {
   status: 'recording',
   finals: [],
   partial: '',
+  language: null,
   edited: '',
   editedThrough: -1,
 }

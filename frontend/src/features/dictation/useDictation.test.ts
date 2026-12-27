@@ -34,6 +34,7 @@ function chunk(byte: number, level = 0.1): PcmChunk {
 beforeEach(() => {
   FakeWebSocket.instances = []
   vi.stubGlobal('WebSocket', FakeWebSocket)
+  localStorage.clear()
   mic.stop = vi.fn(async () => {})
   mic.start = vi.fn(async (onChunk: (c: PcmChunk) => void) => {
     mic.onChunk = onChunk
@@ -62,7 +63,8 @@ describe('useDictation', () => {
         token: null,
         document_id: null,
         segment_id: expect.any(String) as string,
-        language: 'en',
+        language: 'auto',
+        fallback_language: 'en',
         level: 3,
         style: 'email',
         asr: null,
@@ -101,6 +103,7 @@ describe('useDictation', () => {
         type: 'transcript.final',
         index: 0,
         text: 'so I think',
+        language: 'en',
         start_ms: 0,
         end_ms: 900,
       }),
@@ -131,6 +134,7 @@ describe('useDictation', () => {
         type: 'transcript.final',
         index: 0,
         text: 'first line',
+        language: 'en',
         start_ms: 0,
         end_ms: 1,
       }),
@@ -140,6 +144,7 @@ describe('useDictation', () => {
         type: 'transcript.final',
         index: 1,
         text: 'second line',
+        language: 'en',
         start_ms: 1,
         end_ms: 2,
       }),
@@ -180,6 +185,7 @@ describe('useDictation', () => {
       finals: ['first line', 'second line'],
       aiText: 'First line. Second line.',
       level: 1,
+      language: 'en',
       partial: false,
     } satisfies DictationResult)
     expect(hook.result.current.status).toBe('idle')
@@ -195,7 +201,14 @@ describe('useDictation', () => {
     await act(async () => socket.open())
     act(() => socket.receive(READY))
     act(() =>
-      socket.receive({ type: 'transcript.final', index: 0, text: 'a', start_ms: 0, end_ms: 1 }),
+      socket.receive({
+        type: 'transcript.final',
+        index: 0,
+        text: 'a',
+        language: 'en',
+        start_ms: 0,
+        end_ms: 1,
+      }),
     )
     act(() =>
       socket.receive({
@@ -216,6 +229,36 @@ describe('useDictation', () => {
         savedRevision: 4,
       }),
     )
+  })
+
+  it('follows the detected language, and starts the next recording from it', async () => {
+    const { hook, socket, onFinish } = await startSession()
+    await act(async () => socket.open())
+    act(() => socket.receive(READY))
+    const final = (index: number, text: string, language: 'en' | 'fr') =>
+      act(() =>
+        socket.receive({
+          type: 'transcript.final',
+          index,
+          text,
+          language,
+          start_ms: 0,
+          end_ms: 1,
+        }),
+      )
+    final(0, 'ok', 'en')
+    expect(hook.result.current.language).toBe('en')
+    final(1, 'je voudrais parler', 'fr')
+    expect(hook.result.current.language).toBe('fr')
+    act(() => socket.close())
+    expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ language: 'fr' }))
+
+    await act(() => hook.result.current.start(2))
+    await act(async () => FakeWebSocket.latest().open())
+    expect(FakeWebSocket.latest().messages('start')[0]).toMatchObject({
+      language: 'auto',
+      fallback_language: 'fr',
+    })
   })
 
   it('reports nothing for a cancelled or silent session', async () => {
@@ -243,7 +286,14 @@ describe('useDictation', () => {
     await act(async () => socket.open())
     act(() => socket.receive(READY))
     act(() =>
-      socket.receive({ type: 'transcript.final', index: 0, text: 'kept', start_ms: 0, end_ms: 1 }),
+      socket.receive({
+        type: 'transcript.final',
+        index: 0,
+        text: 'kept',
+        language: 'en',
+        start_ms: 0,
+        end_ms: 1,
+      }),
     )
     act(() => socket.receive({ type: 'transcript.partial', text: 'half a' }))
     act(() => socket.close())
@@ -255,6 +305,7 @@ describe('useDictation', () => {
       finals: ['kept', 'half a'],
       aiText: '',
       level: 2,
+      language: 'en',
       partial: true,
     })
     expect(hook.result.current.error).toBe('connection_lost')

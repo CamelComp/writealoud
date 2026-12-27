@@ -130,7 +130,13 @@ export function WriteScreen({
   const units = useMemo(
     () =>
       hasVersion
-        ? readingUnits(draft.segments.map((s) => ({ id: s.id, text: s.versions[level] ?? '' })))
+        ? readingUnits(
+            draft.segments.map((s) => ({
+              id: s.id,
+              text: s.versions[level] ?? '',
+              language: s.language,
+            })),
+          )
         : [],
     [draft.segments, level, hasVersion],
   )
@@ -252,6 +258,7 @@ export function WriteScreen({
             status,
             finals: dictation.finals,
             partial: dictation.partial,
+            language: dictation.language,
             edited: dictation.edit?.text ?? '',
             editedThrough: dictation.edit?.through_index ?? -1,
           }}

@@ -58,6 +58,7 @@ export function toContent(segment: Segment): SegmentContent {
     // One ASR final per line: re-editing depends on these breaks.
     raw_transcript: segment.finals.length > 0 ? segment.finals.join('\n') : segment.rawTranscript,
     level: segment.level,
+    language: segment.language,
     incomplete: segment.incomplete,
     texts: segment.versions,
     ...(segment.madeBy && { made_by: segment.madeBy }),
@@ -70,6 +71,7 @@ export function fromSaved(document: SavedDocument): Segment[] {
     return {
       id: s.id,
       level: s.level,
+      language: s.language,
       rawTranscript: finals.join(' '),
       finals,
       versions: s.texts,

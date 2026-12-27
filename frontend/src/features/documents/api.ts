@@ -1,6 +1,6 @@
 import { API_URL } from '../../lib/config'
 import type { Auth } from '../auth/useAuth'
-import type { Level } from '../dictation/protocol'
+import type { Language, Level } from '../dictation/protocol'
 
 // REST calls for documents (backend/app/api/documents.py) and the .docx export. Types mirror the
 // backend's Pydantic models. Only for people with an account, except the export.
@@ -24,6 +24,7 @@ export interface SavedSegment {
   /** One ASR final per line. */
   raw_transcript: string
   level: Level
+  language: Language
   incomplete: boolean
   /** Edited text per level; JSON object keys are strings ("1", "2", "3"). */
   texts: Partial<Record<Level, string>>
@@ -38,6 +39,7 @@ export interface SegmentContent {
   id: string
   raw_transcript: string
   level: Level
+  language: Language
   incomplete: boolean
   texts: Partial<Record<Level, string>>
   /** What made the versions generated on this screen, for the research. */
@@ -97,6 +99,7 @@ export async function request<T>(
 export const listDocuments = (accessToken: Token) =>
   request<DocumentSummary[]>(accessToken, 'GET', '/documents')
 
+/** `language` is only a start: the server follows what the recordings are in. */
 export const createDocument = (accessToken: Token, title = '') =>
   request<SavedDocument>(accessToken, 'POST', '/documents', { title, language: 'en' })
 

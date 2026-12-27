@@ -251,6 +251,11 @@ export const pt: Messages = {
     saidOf: (n) => `Gravação ${n}, o que você disse: `,
     editedOf: (n) => `Gravação ${n}, editado:`,
     emptySaid: 'Suas palavras exatas aparecem aqui enquanto você fala.',
+    spoken: {
+      en: 'Idioma falado: inglês',
+      fr: 'Idioma falado: francês',
+      pt: 'Idioma falado: português',
+    },
     emptyTitle: 'Seu texto vai aparecer aqui.',
     emptyBody:
       'Escolha o quanto a IA pode mudar, aperte o microfone e fale. Faça pausas quando quiser.',

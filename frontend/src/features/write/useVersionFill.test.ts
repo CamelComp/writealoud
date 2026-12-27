@@ -16,7 +16,15 @@ function answer(text: string, status = 200) {
 }
 
 function segment(id: string, finals: string[], versions: Segment['versions']): Segment {
-  return { id, level: 2, rawTranscript: finals.join(' '), finals, versions, incomplete: false }
+  return {
+    id,
+    level: 2,
+    language: 'fr',
+    rawTranscript: finals.join(' '),
+    finals,
+    versions,
+    incomplete: false,
+  }
 }
 
 function render(segments: Segment[], levels: Level[], llm: string | null = null) {
@@ -44,7 +52,7 @@ describe('useVersionFill', () => {
     expect(body(0)).toEqual({
       text: 'so I think\nno sorry I mean',
       level: 3,
-      language: 'en',
+      language: 'fr', // the recording's
       llm: 'fake',
     })
   })

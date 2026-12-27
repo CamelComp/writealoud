@@ -52,15 +52,15 @@ describe('chunkRange', () => {
 describe('readingUnits', () => {
   it('lists sentences in order with where they sit', () => {
     const units = readingUnits([
-      { id: 's1', text: 'First one. Second one.\n\nNew paragraph.' },
-      { id: 's2', text: '' },
-      { id: 's3', text: 'Last.' },
+      { id: 's1', text: 'First one. Second one.\n\nNew paragraph.', language: 'en' },
+      { id: 's2', text: '', language: 'en' },
+      { id: 's3', text: 'Fin.', language: 'fr' },
     ])
     expect(units).toEqual([
-      { segmentId: 's1', paragraph: 0, start: 0, end: 10, text: 'First one.' },
-      { segmentId: 's1', paragraph: 0, start: 11, end: 22, text: 'Second one.' },
-      { segmentId: 's1', paragraph: 1, start: 0, end: 14, text: 'New paragraph.' },
-      { segmentId: 's3', paragraph: 0, start: 0, end: 5, text: 'Last.' },
+      { segmentId: 's1', language: 'en', paragraph: 0, start: 0, end: 10, text: 'First one.' },
+      { segmentId: 's1', language: 'en', paragraph: 0, start: 11, end: 22, text: 'Second one.' },
+      { segmentId: 's1', language: 'en', paragraph: 1, start: 0, end: 14, text: 'New paragraph.' },
+      { segmentId: 's3', language: 'fr', paragraph: 0, start: 0, end: 4, text: 'Fin.' },
     ])
   })
 })

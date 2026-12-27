@@ -1,3 +1,5 @@
+import type { Language } from '../dictation/protocol'
+
 // What the player reads, one unit at a time: the sentences of the version on screen, with where
 // each one sits, so the screen can highlight the sentence being read.
 //
@@ -9,6 +11,8 @@
 export interface ReadingUnit {
   /** The recording (segment) it belongs to. */
   segmentId: string
+  /** The language it is written in, for the voice. */
+  language: Language
   /** Paragraph index within that segment's text, as `paragraphsOf` splits it. */
   paragraph: number
   /** Character range within that paragraph. */
@@ -74,14 +78,17 @@ export function chunkRange(text: string, range: Range, max = MAX_UNIT_LENGTH): R
 }
 
 /** Every unit to read, in order, across the recordings' texts. */
-export function readingUnits(texts: { id: string; text: string }[]): ReadingUnit[] {
+export function readingUnits(
+  texts: { id: string; text: string; language: Language }[],
+): ReadingUnit[] {
   const units: ReadingUnit[] = []
-  for (const { id, text } of texts) {
+  for (const { id, text, language } of texts) {
     paragraphsOf(text).forEach((paragraph, p) => {
       for (const sentence of splitSentences(paragraph)) {
         for (const r of chunkRange(paragraph, sentence)) {
           units.push({
             segmentId: id,
+            language,
             paragraph: p,
             start: r.start,
             end: r.end,

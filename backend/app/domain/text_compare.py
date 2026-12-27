@@ -16,9 +16,14 @@ from typing import Literal
 VERSION = 1
 """Of the calculation. Goes up with any change that can give another number for the same texts."""
 
-HESITATIONS = frozenset(
-    ["um", "umm", "uhm", "uh", "uhh", "er", "erm", "ah", "eh", "hm", "hmm", "mm"]
-)
+# By language: "um" is a hesitation in English and an article in Portuguese.
+HESITATIONS = {
+    "en": frozenset(["um", "umm", "uhm", "uh", "uhh", "er", "erm", "ah", "eh", "hm", "hmm", "mm"]),
+    "fr": frozenset(["euh", "euhm", "heu", "hum", "ah", "eh", "hm", "hmm", "mm"]),
+    "pt": frozenset(
+        ["ã", "ãh", "ãhn", "ahn", "hã", "hum", "uhm", "uh", "ah", "eh", "hm", "hmm", "mm"]
+    ),
+}
 
 # A number with its separators, or letters and digits with apostrophes inside. A hyphen separates.
 _WORD = re.compile(r"\d+(?:[.,:]\d+)+|[^\W_]+(?:['’ʼ][^\W_]+)*")  # noqa: RUF001
@@ -150,13 +155,15 @@ class Comparison:
     """The new text with what left it, in reading order."""
 
 
-def compare(before: str, after: str) -> Comparison:
+def compare(before: str, after: str, language: str = "en") -> Comparison:
+    """`language` is the one spoken: only the hesitations depend on it."""
+    fillers = HESITATIONS.get(language, HESITATIONS["en"])
     a, b = words_of(before), words_of(after)
     a_keys = [(k, i) for i, w in enumerate(a) for k in w.keys]
     b_keys = [(k, j) for j, w in enumerate(b) for k in w.keys]
     pairs = _aligned([k for k, _ in a_keys], [k for k, _ in b_keys])
     kept_a = {i for i, _ in pairs}
-    hesitations = [i for i, (k, _) in enumerate(a_keys) if k in HESITATIONS]
+    hesitations = [i for i, (k, _) in enumerate(a_keys) if k in fillers]
     measures = Measures(
         words_before=len(a_keys),
         words_after=len(b_keys),
@@ -168,8 +175,8 @@ def compare(before: str, after: str) -> Comparison:
     return Comparison(measures, _runs(a, b, [(a_keys[i][1], b_keys[j][1]) for i, j in pairs]))
 
 
-def measure(before: str, after: str) -> Measures:
-    return compare(before, after).measures
+def measure(before: str, after: str, language: str = "en") -> Measures:
+    return compare(before, after, language).measures
 
 
 def _runs(a: Sequence[Word], b: Sequence[Word], pairs: Sequence[tuple[int, int]]) -> list[Run]:

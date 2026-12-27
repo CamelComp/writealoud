@@ -4,7 +4,8 @@ import { WS_URL } from '../../lib/config'
 import { randomId } from '../../lib/randomId'
 import { useAuth } from '../auth/useAuth'
 import { startMicrophone, type StopMicrophone } from './audio/microphone'
-import type { ClientMessage, EditMessage, Level, ServerMessage } from './protocol'
+import { readLastLanguage, saveLastLanguage } from './lastLanguage'
+import type { ClientMessage, EditMessage, Language, Level, ServerMessage } from './protocol'
 import { PROTOCOL_VERSION } from './protocol'
 
 /** Provider ids from `GET /asr/providers` and `GET /llm/providers`; null = the server's default. */
@@ -32,6 +33,8 @@ export interface DictationResult {
   finals: string[]
   aiText: string
   level: Level
+  /** The language spoken, as the server detected it. */
+  language: Language
   /** The connection dropped before `done`: this is the text received so far. */
   partial: boolean
 }
@@ -44,6 +47,8 @@ export interface DictationState {
   finals: string[]
   /** What the ASR thinks is being said right now; replaced on every update. */
   partial: string
+  /** The language detected so far; null = none yet. */
+  language: Language | null
   /** Latest edited text of this session (replaced, never patched). */
   edit: EditMessage | null
   /** Microphone volume, 0 to 1. */
@@ -60,6 +65,7 @@ const INITIAL: DictationState = {
   status: 'idle',
   finals: [],
   partial: '',
+  language: null,
   edit: null,
   level: 0,
   asrModel: null,
@@ -88,7 +94,12 @@ export function useDictation(
     goneRef.current = onDocumentGone
   })
   /** This session's text, kept outside React state so socket callbacks always see the latest. */
-  const session = useRef({ finals: [] as string[], partial: '', edit: '' })
+  const session = useRef({
+    finals: [] as string[],
+    partial: '',
+    edit: '',
+    language: 'en' as Language,
+  })
   const sessionLevel = useRef<Level>(2)
   const segmentId = useRef('')
   const socket = useRef<WebSocket | null>(null)
@@ -131,7 +142,14 @@ export function useDictation(
         case 'transcript.final':
           session.current.finals.push(message.text)
           session.current.partial = ''
-          setState((s) => ({ ...s, finals: [...s.finals, message.text], partial: '' }))
+          session.current.language = message.language
+          saveLastLanguage(message.language)
+          setState((s) => ({
+            ...s,
+            finals: [...s.finals, message.text],
+            partial: '',
+            language: message.language,
+          }))
           break
         case 'edit':
           session.current.edit = message.text
@@ -164,6 +182,7 @@ export function useDictation(
                 finals: session.current.finals,
                 aiText: ai,
                 level: sessionLevel.current,
+                language: session.current.language,
                 partial: false,
               })
           }
@@ -187,7 +206,8 @@ export function useDictation(
       ready.current = false
       done.current = false
       sessionLevel.current = level
-      session.current = { finals: [], partial: '', edit: '' }
+      const lastLanguage = readLastLanguage()
+      session.current = { finals: [], partial: '', edit: '', language: lastLanguage }
       setState({ ...INITIAL, status: 'connecting' })
 
       const ws = new WebSocket(`${WS_URL}/ws/dictation`)
@@ -204,7 +224,8 @@ export function useDictation(
           token,
           document_id: token ? documentId : null,
           segment_id: target.segmentId,
-          language: 'en',
+          language: 'auto',
+          fallback_language: lastLanguage,
           level,
           style,
           asr,
@@ -229,6 +250,7 @@ export function useDictation(
             finals: [...finals, partial].filter(Boolean),
             aiText: edit,
             level: sessionLevel.current,
+            language: session.current.language,
             partial: true,
           })
         setState((s) => ({

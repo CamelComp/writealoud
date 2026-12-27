@@ -58,7 +58,9 @@ go, and, uh, we, stay*. Came, 16 − 14 = 2: *went, stayed*. Kept share, 14 ÷ 2
   or by a blank line. An abbreviation such as `Dr. Smith` counts one too many. Not given for what was said,
   whose punctuation is a guess.
 - **Words per sentence**: words after ÷ sentences.
-- **Hesitations**: `um`, `umm`, `uhm`, `uh`, `uhh`, `er`, `erm`, `ah`, `eh`, `hm`, `hmm`, `mm`. "Taken out" are those among
+- **Hesitations**, by the language spoken. English: `um`, `umm`, `uhm`, `uh`, `uhh`, `er`, `erm`, `ah`, `eh`, `hm`,
+  `hmm`, `mm`. French: `euh`, `euhm`, `heu`, `hum`, `ah`, `eh`, `hm`, `hmm`, `mm`. Portuguese: `ã`, `ãh`, `ãhn`, `ahn`,
+  `hã`, `hum`, `uhm`, `uh`, `ah`, `eh`, `hm`, `hmm`, `mm`; not `um`, which is an article, nor `é`, a verb. "Taken out" are those among
   the words that left. Some speech services already leave them out of the transcript, so zero does not
   mean the person did not hesitate. `like`, `you know` and repeated words are not in the list: they can be meant.
 

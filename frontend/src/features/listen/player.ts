@@ -12,6 +12,12 @@ import type { SpeechEngine } from './speech'
 // After a cancel, the next sentence starts a moment later: some browsers drop an utterance queued
 // in the same instant as a cancel.
 
+/** One text to speak and the BCP 47 tag of its language. */
+export interface Utterance {
+  text: string
+  lang: string
+}
+
 export type PlayerStatus = 'stopped' | 'playing' | 'paused'
 
 export interface PlayerState {
@@ -40,10 +46,9 @@ const browserTimers: Timers = {
 }
 
 export class ReadAloudPlayer {
-  private units: string[] = []
+  private units: Utterance[] = []
   private state: PlayerState = STOPPED
   private rate = 1
-  private lang: string
   /** Increases with every utterance, so events of a cancelled one are ignored. */
   private token = 0
   private watchdog: unknown = null
@@ -54,11 +59,10 @@ export class ReadAloudPlayer {
   constructor(
     engine: SpeechEngine,
     onChange: (state: PlayerState) => void,
-    { lang = 'en-US', timers = browserTimers }: { lang?: string; timers?: Timers } = {},
+    { timers = browserTimers }: { timers?: Timers } = {},
   ) {
     this.engine = engine
     this.onChange = onChange
-    this.lang = lang
     this.timers = timers
   }
 
@@ -66,7 +70,7 @@ export class ReadAloudPlayer {
     return this.state
   }
 
-  play(units: string[], rate: number, from = 0) {
+  play(units: Utterance[], rate: number, from = 0) {
     if (units.length === 0 || from >= units.length) return this.stop()
     this.units = units
     this.rate = rate
@@ -119,9 +123,10 @@ export class ReadAloudPlayer {
     this.watchdog = this.timers.setTimeout(() => {
       if (mine()) this.fail()
     }, START_TIMEOUT_MS)
+    const { text, lang } = this.units[this.state.index]
     this.engine.speak(
-      this.units[this.state.index],
-      { rate: this.rate, lang: this.lang },
+      text,
+      { rate: this.rate, lang },
       {
         onStart: () => {
           if (mine()) this.clearWatchdog()

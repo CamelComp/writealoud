@@ -61,6 +61,7 @@ const essay = (): Doc => ({
       position: 0,
       raw_transcript: 'so the saved words',
       level: 2,
+      language: 'en',
       incomplete: false,
       texts: { 2: 'The saved words.' },
       created_at: '2026-12-01T10:00:00Z',

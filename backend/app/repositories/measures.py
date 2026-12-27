@@ -19,6 +19,7 @@ class Uncounted:
     updated_at: datetime
     before: str
     after: str
+    language: str
 
 
 # A cached row that still holds: same text, same calculation.
@@ -41,13 +42,21 @@ async def uncounted(conn: asyncpg.Connection, f: Filters, *, limit: int) -> list
           select t.segment_id, t.level, t.updated_at, t.text {_UNCOUNTED}
           limit ${len(args) + 1}
         )
-        select w.*, s.raw_transcript from wanted w join segments s on s.id = w.segment_id
+        select w.*, s.raw_transcript, s.language
+        from wanted w join segments s on s.id = w.segment_id
         """,
         *args,
         limit,
     )
     return [
-        Uncounted(r["segment_id"], r["level"], r["updated_at"], r["raw_transcript"], r["text"])
+        Uncounted(
+            r["segment_id"],
+            r["level"],
+            r["updated_at"],
+            r["raw_transcript"],
+            r["text"],
+            r["language"],
+        )
         for r in rows
     ]
 

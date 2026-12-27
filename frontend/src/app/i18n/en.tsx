@@ -257,6 +257,12 @@ export const en = {
     saidOf: (n: number) => `Recording ${n}, what you said: `,
     editedOf: (n: number) => `Recording ${n}, edited:`,
     emptySaid: 'Your exact words appear here as you speak.',
+    /** Detected, by recording. */
+    spoken: {
+      en: 'Spoken language: English',
+      fr: 'Spoken language: French',
+      pt: 'Spoken language: Portuguese',
+    },
     emptyTitle: 'Your text will appear here.',
     emptyBody:
       'Choose how much the AI may change, press the microphone and speak. Pause whenever you like.',

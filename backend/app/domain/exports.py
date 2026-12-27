@@ -234,7 +234,7 @@ def _ready(table: Table, rows: Sequence[Row]) -> Sequence[Row]:
 
 def _measures(row: Row) -> Measures:
     if row["kept"] is None:
-        return measure(row["before"], row["after"])
+        return measure(row["before"], row["after"], row["language"])
     return Measures(
         words_before=row["words_before"],
         words_after=row["words_after"],

@@ -256,6 +256,11 @@ export const fr: Messages = {
     saidOf: (n) => `Enregistrement ${n}, ce que vous avez dit\u00a0: `,
     editedOf: (n) => `Enregistrement ${n}, révisé\u00a0:`,
     emptySaid: 'Vos mots exacts s’affichent ici pendant que vous parlez.',
+    spoken: {
+      en: 'Langue parlée\u00a0: anglais',
+      fr: 'Langue parlée\u00a0: français',
+      pt: 'Langue parlée\u00a0: portugais',
+    },
     emptyTitle: 'Votre texte apparaîtra ici.',
     emptyBody:
       'Choisissez à quel point l’IA peut modifier, appuyez sur le micro et parlez. Faites des pauses quand vous voulez.',

@@ -12,7 +12,7 @@ const DOC = '0b6f1f9e-58a4-4c3e-9a51-2a4b8e0e3d11'
 
 const server = {
   calls: [] as string[],
-  bodies: [] as { revision: number; segments: { id: string }[] }[],
+  bodies: [] as { revision: number; segments: { id: string; language?: string }[] }[],
   answers: [] as { status: number; detail: string }[],
   revision: 0,
   segments: [] as { id: string }[],
@@ -35,6 +35,7 @@ function saved(): SavedDocument {
       position,
       raw_transcript: 'one\ntwo',
       level: 2,
+      language: 'fr',
       incomplete: false,
       texts: { 2: 'One two.' },
       created_at: '',
@@ -107,6 +108,7 @@ function render(initialId: string | null = null, first: Partial<Auth> = SIGNED_I
         finals: ['one', 'two'],
         aiText: 'One two.',
         level: 2,
+        language: 'fr',
         partial: false,
       }),
     )
