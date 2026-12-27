@@ -4,9 +4,9 @@ Prompts for the LLM editor, **versioned per language**:
 
 ```
 prompts/
-  en/   # English (now)
-  fr/   # French (later)
-  pt/   # Portuguese (later)
+  en/   # English
+  fr/   # French
+  pt/   # Portuguese
 ```
 
 Conventions:
@@ -17,6 +17,10 @@ Conventions:
 - Versions: `v1` (07/12/2026, first test run only) and `v2` (07/12/2026), which makes the rules
   on the speaker's point of view and on unfinished sentences stronger after `v1` broke them at the
   Medium and Maximum levels.
+- French and Portuguese start at `v2`, so one `LLM_PROMPT_VERSION` works for the three languages.
+  They hold the same rules as the English `v2`, written in their own language, with two
+  differences: they do not assume the writer is a learner of the language, and they have no
+  example edits yet. They have not been evaluated with a real model.
 - Every file of a version repeats the shared rules, so each one is the exact text that was sent.
 - Never edit a prompt that has been used in real sessions: create a new version (`v2`) so that
   `segments.prompt_version` keeps pointing to the exact text that produced each segment.

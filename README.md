@@ -53,7 +53,7 @@ write-aloud/
 │   │   ├── core/          # config (pydantic-settings) and logging (structlog)
 │   │   ├── domain/        # dictation session and its messages
 │   │   └── services/      # asr/, llm/ (real providers + fakes), tts/ (interface only)
-│   ├── prompts/en/        # prompts versioned per language (fr/ and pt/ later)
+│   ├── prompts/           # prompts versioned per language (en/, fr/, pt/)
 │   ├── fidelity_eval/     # fidelity evaluation of the LLM editor (dev tool, not in the image)
 │   ├── tests/
 │   └── Dockerfile

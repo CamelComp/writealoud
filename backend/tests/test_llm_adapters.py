@@ -155,6 +155,20 @@ def test_prompts_exist_for_every_level(level: int, version: str) -> None:
     assert "Never add information" in prompt.system
 
 
+@pytest.mark.parametrize(
+    ("language", "rule"),
+    [("fr", "N'ajoute jamais d'information"), ("pt", "Nunca acrescente informação")],
+)
+def test_french_and_portuguese_prompts_share_their_rules_across_levels(
+    language: str, rule: str
+) -> None:
+    prompts = [load_prompt(language, level, "v2").system for level in (1, 2, 3)]
+    shared = {tuple(p.split("\n# ")[:3]) for p in prompts}
+    assert len(shared) == 1  # the introduction, what it receives and the rules
+    assert len({p.split("\n# ")[3] for p in prompts}) == 3
+    assert all(rule in p and "<transcript>" in p for p in prompts)
+
+
 def test_prompts_do_not_quote_the_test_transcripts() -> None:
     # The sample transcripts measure the prompts; quoting them would leak the answers.
     samples = Path(__file__).parents[1] / "scripts" / "samples"
@@ -168,8 +182,8 @@ def test_prompts_do_not_quote_the_test_transcripts() -> None:
 @pytest.mark.anyio
 async def test_missing_prompt_is_an_llm_error() -> None:
     editor = OpenAILLMEditor("k", client=SimpleNamespace(responses=Recorder()))  # type: ignore[arg-type]
-    with pytest.raises(LLMError, match="language 'pt'"):
-        await editor.edit(EditRequest(text="olá", level=EditLevel.MINIMAL, language="pt"))
+    with pytest.raises(LLMError, match="language 'de'"):
+        await editor.edit(EditRequest(text="hallo", level=EditLevel.MINIMAL, language="de"))
 
 
 # --- provider list -------------------------------------------------------------------------
