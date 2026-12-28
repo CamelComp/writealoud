@@ -140,6 +140,7 @@ test('the access log is filtered and paged', async ({ page }) => {
           },
   })
   await enterAs(page, 'admin')
+  await openTab(page, 'Team')
   await openTab(page, 'Access log')
   await expect(page.getByRole('row', { name: /Made an invitation/ })).toContainText('assistant 1')
   await expect(page.getByText(/Times are in your time zone: \S+/)).toBeVisible()

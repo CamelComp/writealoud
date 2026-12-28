@@ -80,3 +80,44 @@ export function TimeZoneNote() {
   const t = useStaffT().common
   return <p className="text-sm text-ink-3">{t.timeZone(timeZone())}</p>
 }
+
+/** What a tab is for, and what can be done with all of it. */
+export function Intro({ action, children }: { action: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+      <p className="max-w-prose text-ink-2">{children}</p>
+      {action}
+    </div>
+  )
+}
+
+/** The parts of a tab, each a link. */
+export function SubTabs({
+  label,
+  tabs,
+}: {
+  label: string
+  tabs: { name: string; href: string; current: boolean }[]
+}) {
+  return (
+    <nav aria-label={label}>
+      <ul className="flex flex-wrap gap-1">
+        {tabs.map(({ name, href, current }) => (
+          <li key={name}>
+            <a
+              href={href}
+              aria-current={current ? 'page' : undefined}
+              className={`block rounded-lg px-3 py-1.5 text-sm font-medium no-underline transition-colors duration-150 ${
+                current
+                  ? 'bg-accent-soft text-accent-strong'
+                  : 'text-ink-2 hover:bg-sunken hover:text-ink'
+              }`}
+            >
+              {name}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}

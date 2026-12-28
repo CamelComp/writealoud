@@ -84,6 +84,9 @@ test('the overview is the first tab, says its samples and leads to the lists', a
   await page.getByRole('link', { name: 'Failed' }).click()
   await expect(page.getByRole('row', { name: /P-7K3QX9MD/ })).toContainText('Not saved')
   expect(asked.at(-1)?.query).toBe('?outcome=failed&page=1')
+  // Filtering this list stays on it.
+  await page.getByLabel('Has a version at').selectOption('1')
+  await expect.poll(() => asked.at(-1)?.query).toBe('?level=1&outcome=failed&page=1')
 })
 
 test('a day alone is not a chart, and an empty study says so', async ({ page }) => {

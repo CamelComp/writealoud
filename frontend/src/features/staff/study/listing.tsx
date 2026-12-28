@@ -39,7 +39,7 @@ export function SortTh<Sort extends string>({
       className={`${TH} ${right ? 'text-right' : ''}`}
     >
       <a
-        href={staffHref(address.tab, null, next)}
+        href={staffHref(address.tab, address.item, next)}
         aria-label={t.sortBy(children)}
         className="inline-flex items-center gap-1 text-inherit no-underline hover:text-ink hover:underline"
       >
@@ -67,7 +67,11 @@ export function Pager({
   const link = (to: number, enabled: boolean, label: string): ReactNode =>
     enabled ? (
       <a
-        href={staffHref(address.tab, null, withParams(address, { page: to > 1 ? `${to}` : '' }))}
+        href={staffHref(
+          address.tab,
+          address.item,
+          withParams(address, { page: to > 1 ? `${to}` : '' }),
+        )}
         className={SECONDARY}
       >
         {label}

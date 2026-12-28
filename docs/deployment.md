@@ -117,7 +117,7 @@ made, with new participant codes, and touches nothing else. On a local setup the
 ### Recovering a deleted document
 
 A deleted document stays in the table for 30 days, then the backend erases it (at startup and once
-a day while it runs). Until then an administrator recovers it in *Research → Trash*, which shows whose
+a day while it runs). Until then an administrator recovers it in *Research → Documents → Deleted*, which shows whose
 it is by code. To find it by e-mail, or for someone on the research team, in the SQL editor (this is not
 in the access log):
 

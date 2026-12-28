@@ -115,7 +115,7 @@ npm install
 npm run dev                 # http://localhost:5173
 ```
 
-*Test services* shows whether the backend answered `/health`: in the research area for the team, or in
+*Test services* shows whether the backend answered `/health`: in the research area (*Services*) for the team, or in
 the profile panel on a site without accounts.
 
 ```bash

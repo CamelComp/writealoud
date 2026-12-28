@@ -13,7 +13,8 @@ import { GroupPage } from './GroupPage'
 
 /** The study groups, or the one open in the address. */
 export function GroupsTab({ address }: { address: StaffAddress }) {
-  if (address.item) return <GroupPage key={address.item} id={address.item} />
+  if (address.item && address.item !== 'groups')
+    return <GroupPage key={address.item} id={address.item} />
   return <GroupList />
 }
 
@@ -47,7 +48,7 @@ function GroupList() {
                   {groups.map((group) => (
                     <tr key={group.id}>
                       <td className={TD}>
-                        <a href={staffHref('groups', group.id)} className={LINK}>
+                        <a href={staffHref('participants', group.id)} className={LINK}>
                           {group.name}
                         </a>
                       </td>
@@ -90,7 +91,7 @@ function NewGroup() {
     setProblem(null)
     try {
       const group = await createGroup(accessToken, { name, description })
-      window.location.hash = staffHref('groups', group.id)
+      window.location.hash = staffHref('participants', group.id)
     } catch (error) {
       refused(error)
       setProblem(

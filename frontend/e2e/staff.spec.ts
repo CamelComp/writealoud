@@ -48,13 +48,21 @@ for (const [role, name, adminOnly] of [
     await enterAs(page, role)
     await openProfile(page)
     await expect(page.getByText(`Role: ${name}`)).toBeVisible()
+    await page.getByText('What you can do').click()
+    await expect(page.getByText('Export data as CSV')).toBeVisible()
+    await expect(page.getByText('Administrators only')).toHaveCount(adminOnly)
     await page.getByRole('button', { name: 'Close' }).click()
 
-    await page.getByRole('link', { name: 'Your access' }).click()
-    await expect(page.getByRole('heading', { name: `Your role: ${name}` })).toBeVisible()
-    await expect(page.getByText('Administrators only')).toHaveCount(adminOnly)
-
-    await page.getByRole('link', { name: 'Test services' }).click()
+    const tabs = page.getByRole('navigation', { name: 'Research area' }).getByRole('link')
+    await expect(tabs).toHaveText(
+      ['Overview', 'Participants', 'Documents', 'Services', 'Team'].slice(0, adminOnly ? 4 : 5),
+    )
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true)
+    await tabs.filter({ hasText: 'Services' }).click()
+    // The only part of the tab that a researcher has.
+    if (!adminOnly) await page.getByRole('link', { name: 'Test services' }).click()
     await expect(page.getByRole('combobox', { name: /speech recognition/i })).toHaveValue('fake')
   })
 

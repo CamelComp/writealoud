@@ -100,6 +100,7 @@ function Shell({
         <SkipLink route={route} />
         <AppHeader
           route={route}
+          staffPath={location.staffPath ?? ''}
           unsaved={block !== null}
           recording={block === 'recording'}
           locale={locale}

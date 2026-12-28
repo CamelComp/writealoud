@@ -22,7 +22,7 @@ export function CostsTab({ address }: { address: StaffAddress }) {
   const found = useLoad(`costs ${period.from} ${period.to}`, (token, examples) =>
     readCosts(token, examples, period),
   )
-  const href = (next: Period) => staffHref('costs', null, { ...next })
+  const href = (next: Period) => staffHref('services', 'costs', { ...next })
   const quick = periods(today)
 
   return (

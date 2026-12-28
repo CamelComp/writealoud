@@ -2,19 +2,16 @@ import type { StaffMessages } from './en'
 
 export const pt: StaffMessages = {
   title: 'Pesquisa',
-  tabsLabel: 'Área da pesquisa',
-  tabs: {
+  parts: {
     overview: 'Visão geral',
-    participants: 'Participantes',
-    documents: 'Documentos',
+    people: 'Pessoas',
     groups: 'Grupos',
-    export: 'Exportar',
-    trash: 'Lixeira',
+    active: 'Ativos',
+    deleted: 'Apagados',
     costs: 'Custos',
-    team: 'Equipe',
+    test: 'Serviços de teste',
+    members: 'Membros',
     log: 'Registro de acessos',
-    services: 'Serviços de teste',
-    access: 'Seu acesso',
   },
 
   examples: {
@@ -105,7 +102,6 @@ export const pt: StaffMessages = {
 
   access: {
     intro: 'O que a sua conta pode fazer. A administração pode mudar o seu papel; vale na hora.',
-    role: 'Seu papel',
     permissions: {
       choose_providers: 'Escolher os serviços de reconhecimento de fala e de edição',
       view_participants: 'Ver textos, uso e análises dos participantes, por código',

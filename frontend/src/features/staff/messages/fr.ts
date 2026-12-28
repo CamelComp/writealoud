@@ -2,19 +2,16 @@ import type { StaffMessages } from './en'
 
 export const fr: StaffMessages = {
   title: 'Recherche',
-  tabsLabel: 'Espace de recherche',
-  tabs: {
+  parts: {
     overview: 'Vue d’ensemble',
-    participants: 'Participants',
-    documents: 'Documents',
+    people: 'Personnes',
     groups: 'Groupes',
-    export: 'Exporter',
-    trash: 'Corbeille',
+    active: 'Actifs',
+    deleted: 'Supprimés',
     costs: 'Coûts',
-    team: 'Équipe',
+    test: 'Services de test',
+    members: 'Membres',
     log: 'Registre des accès',
-    services: 'Services de test',
-    access: 'Votre accès',
   },
 
   examples: {
@@ -107,7 +104,6 @@ export const fr: StaffMessages = {
   access: {
     intro:
       'Ce que votre compte permet de faire. L’administration peut changer votre rôle ; l’effet est immédiat.',
-    role: 'Votre rôle',
     permissions: {
       choose_providers: 'Choisir les services de reconnaissance vocale et d’édition',
       view_participants:

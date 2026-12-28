@@ -8,10 +8,24 @@ export interface StaffAddress {
   filters: URLSearchParams
 }
 
+/** Tabs that became part of another one: their old addresses still lead there. */
+const MOVED: Record<string, (item: string | null) => [tab: string, item: string | null]> = {
+  export: () => ['overview', null],
+  trash: () => ['documents', 'trash'],
+  groups: (group) => ['participants', group ?? 'groups'],
+  costs: () => ['services', 'costs'],
+  log: () => ['team', 'log'],
+}
+
 export function parseStaffPath(path: string): StaffAddress {
   const [place, query = ''] = path.split('?', 2)
   const [tab = '', item = ''] = place.split('/').filter(Boolean)
-  return { tab, item: item || null, filters: new URLSearchParams(query) }
+  const filters = new URLSearchParams(query)
+  if (Object.hasOwn(MOVED, tab)) {
+    const [to, inside] = MOVED[tab](item || null)
+    return { tab: to, item: inside, filters }
+  }
+  return { tab, item: item || null, filters }
 }
 
 export function staffHref(
