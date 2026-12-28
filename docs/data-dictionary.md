@@ -1,6 +1,6 @@
 # Data dictionary
 
-The CSV files of the research area (Research → Export): one table each, one row per line. A test checks that this
+The CSV files of the research area (Research → Overview, Participants or Documents → Export): one table each, one row per line. A test checks that this
 page has every column, in the order of the file (`COLUMNS` in `backend/app/domain/exports.py`).
 
 ## About every file

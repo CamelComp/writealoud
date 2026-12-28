@@ -4,9 +4,11 @@ import { LocaleContext, type Locale } from '../../../app/i18n'
 // Texts of the export of the study.
 
 const en = {
+  open: 'Export',
+  close: 'Close the export',
   title: 'Files to download',
   intro:
-    'The study as CSV files, for Excel, R or SPSS, with the filters below. Participants appear only by code. Each download goes into the access log. docs/data-dictionary.md explains every column.',
+    'The study as CSV files, for Excel, R or SPSS, with the filters of this page. Participants appear only by code. Each download goes into the access log. docs/data-dictionary.md explains every column.',
   separator: 'Made for',
   comma: 'Excel in English, R, SPSS: comma between columns, 0.5',
   semicolon: 'Excel in French or Portuguese: semicolon between columns, 0,5',
@@ -43,9 +45,11 @@ const en = {
 export type ExportMessages = typeof en
 
 const fr: ExportMessages = {
+  open: 'Exporter',
+  close: 'Fermer l’exportation',
   title: 'Fichiers à télécharger',
   intro:
-    'L’étude en fichiers CSV, pour Excel, R ou SPSS, avec les filtres ci-dessous. Les participants n’apparaissent que par leur code. Chaque téléchargement figure dans le registre des accès. docs/data-dictionary.md explique chaque colonne.',
+    'L’étude en fichiers CSV, pour Excel, R ou SPSS, avec les filtres de cette page. Les participants n’apparaissent que par leur code. Chaque téléchargement figure dans le registre des accès. docs/data-dictionary.md explique chaque colonne.',
   separator: 'Prévu pour',
   comma: 'Excel en anglais, R, SPSS : virgule entre les colonnes, 0.5',
   semicolon: 'Excel en français ou en portugais : point-virgule entre les colonnes, 0,5',
@@ -86,9 +90,11 @@ const fr: ExportMessages = {
 }
 
 const pt: ExportMessages = {
+  open: 'Exportar',
+  close: 'Fechar a exportação',
   title: 'Arquivos para baixar',
   intro:
-    'O estudo em arquivos CSV, para Excel, R ou SPSS, com os filtros abaixo. Os participantes aparecem só pelo código. Cada download vai para o registro de acessos. docs/data-dictionary.md explica cada coluna.',
+    'O estudo em arquivos CSV, para Excel, R ou SPSS, com os filtros desta página. Os participantes aparecem só pelo código. Cada download vai para o registro de acessos. docs/data-dictionary.md explica cada coluna.',
   separator: 'Feito para',
   comma: 'Excel em inglês, R, SPSS: vírgula entre as colunas, 0.5',
   semicolon: 'Excel em francês ou português: ponto e vírgula entre as colunas, 0,5',

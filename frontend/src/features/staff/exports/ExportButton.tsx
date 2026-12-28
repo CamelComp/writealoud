@@ -1,13 +1,13 @@
-import { Download, LoaderCircle, TriangleAlert } from 'lucide-react'
-import { useContext, useState } from 'react'
+import { Download, LoaderCircle, TriangleAlert, X } from 'lucide-react'
+import { useContext, useRef, useState } from 'react'
 import { LocaleContext } from '../../../app/i18n'
 import { useAuth } from '../../auth/useAuth'
+import { useAccess } from '../access'
 import type { StaffAddress } from '../address'
 import { useExamples } from '../examples'
 import { useFormat } from '../format'
 import { useExportT } from '../messages/exports'
 import { Alert, Loading, Table } from '../parts'
-import { FilterBar } from '../study/FilterBar'
 import { readFilters, sharedFilters } from '../study/filters'
 import { FIELD, LABEL, SECONDARY, TD, TH } from '../ui'
 import { useLoad, useRefusal } from '../useLoad'
@@ -21,8 +21,60 @@ import {
   type Table as TableName,
 } from './api'
 
+/** Opens the export of what the page's filters let through, for who may export. */
+export function ExportButton({ address }: { address: StaffAddress }) {
+  const t = useExportT()
+  const { can } = useAccess()
+  const dialog = useRef<HTMLDialogElement>(null)
+  // Stays once opened: closing the panel does not lose how a download ended.
+  const [opened, setOpened] = useState(false)
+  if (!can('export_data')) return null
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => {
+          setOpened(true)
+          dialog.current?.showModal()
+        }}
+        className={SECONDARY}
+      >
+        <Download aria-hidden className="size-4" />
+        {t.open}
+      </button>
+      <dialog
+        ref={dialog}
+        aria-labelledby="export-title"
+        // A click on the backdrop lands on the dialog itself, outside its content.
+        onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}
+        className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-xl border-l border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-ink/30"
+      >
+        <div className="flex h-full flex-col">
+          <div className="flex items-center justify-between border-b border-line px-5 py-4">
+            <h2 id="export-title" className="text-lg font-semibold">
+              {t.title}
+            </h2>
+            <button
+              type="button"
+              onClick={() => dialog.current?.close()}
+              aria-label={t.close}
+              className="grid size-9 place-items-center rounded-lg text-ink-2 transition-colors duration-150 hover:bg-sunken hover:text-ink"
+            >
+              <X aria-hidden className="size-5" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto px-5 py-6">
+            {opened && <ExportFiles address={address} />}
+          </div>
+        </div>
+      </dialog>
+    </>
+  )
+}
+
 /** The study as CSV files: how many rows each has, and the download. */
-export function ExportTab({ address }: { address: StaffAddress }) {
+function ExportFiles({ address }: { address: StaffAddress }) {
   const t = useExportT()
   const locale = useContext(LocaleContext)
   const { accessToken } = useAuth()
@@ -61,16 +113,14 @@ export function ExportTab({ address }: { address: StaffAddress }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="sr-only">{t.title}</h2>
       <p className="max-w-prose text-ink-2">{t.intro}</p>
-      <FilterBar address={address} />
       <div className="flex flex-col gap-3">
-        <label className={`${LABEL} self-start`}>
+        <label className={`${LABEL} max-w-full self-start`}>
           {t.separator}
           <select
             value={separator}
             onChange={(event) => setSeparator(event.target.value as Separator)}
-            className={FIELD}
+            className={`${FIELD} w-full`}
           >
             <option value="comma">{t.comma}</option>
             <option value="semicolon">{t.semicolon}</option>

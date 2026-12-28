@@ -7,6 +7,7 @@ import { useGateT } from './messages/gate'
 // Whatever goes wrong in there stays in there: the writing screen, mounted behind, goes on.
 
 const StaffArea = lazy(() => import('./StaffArea'))
+const OwnAccess = lazy(() => import('./OwnAccess'))
 const InviteScreen = lazy(() => import('./InviteScreen'))
 
 export function StaffGate({ path }: { path: string }) {
@@ -32,6 +33,18 @@ export function StaffGate({ path }: { path: string }) {
         </a>
       </p>
     </main>
+  )
+}
+
+/** What the person may do, for the profile panel. */
+export function OwnAccessGate() {
+  const t = useGateT()
+  return (
+    <Contain fallback={<p role="alert">{t.failed}</p>}>
+      <Suspense fallback={<p role="status">{t.loading}</p>}>
+        <OwnAccess />
+      </Suspense>
+    </Contain>
   )
 }
 

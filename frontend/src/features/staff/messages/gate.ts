@@ -1,11 +1,21 @@
 import { useContext } from 'react'
 import { LocaleContext, type Locale } from '../../../app/i18n'
 import type { Role } from '../access'
+import type { TabId } from '../tabs'
 
 // The few texts of the staff area that every page loads. The rest comes with the area itself
 // (messages/index.ts).
 
 const en = {
+  tabsLabel: 'Research area',
+  tabs: {
+    overview: 'Overview',
+    participants: 'Participants',
+    documents: 'Documents',
+    services: 'Services',
+    team: 'Team',
+  } satisfies Record<TabId, string>,
+  ownAccess: 'What you can do',
   roles: {
     participant: 'Participant',
     researcher: 'Researcher',
@@ -37,6 +47,15 @@ const en = {
 export type GateMessages = typeof en
 
 const fr: GateMessages = {
+  tabsLabel: 'Espace de recherche',
+  tabs: {
+    overview: 'Vue d’ensemble',
+    participants: 'Participants',
+    documents: 'Documents',
+    services: 'Services',
+    team: 'Équipe',
+  },
+  ownAccess: 'Ce que vous pouvez faire',
   roles: {
     participant: 'Participant',
     researcher: 'Recherche',
@@ -67,6 +86,15 @@ const fr: GateMessages = {
 }
 
 const pt: GateMessages = {
+  tabsLabel: 'Área da pesquisa',
+  tabs: {
+    overview: 'Visão geral',
+    participants: 'Participantes',
+    documents: 'Documentos',
+    services: 'Serviços',
+    team: 'Equipe',
+  },
+  ownAccess: 'O que você pode fazer',
   roles: {
     participant: 'Participante',
     researcher: 'Pesquisa',

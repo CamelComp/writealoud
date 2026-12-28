@@ -1,7 +1,8 @@
 import { staffHref, type StaffAddress } from '../address'
+import { ExportButton } from '../exports/ExportButton'
 import { useFormat } from '../format'
 import { useStudyT } from '../messages/study'
-import { Loading, Table } from '../parts'
+import { Intro, Loading, Table } from '../parts'
 import { LINK, TD, TH } from '../ui'
 import { useLoad } from '../useLoad'
 import { listDocuments, type DocumentSort } from './api'
@@ -31,7 +32,7 @@ function DocumentList({ address }: { address: StaffAddress }) {
   return (
     <div className="flex flex-col gap-4">
       <h2 className="sr-only">{t.title}</h2>
-      <p className="max-w-prose text-ink-2">{t.intro}</p>
+      <Intro action={<ExportButton address={address} />}>{t.intro}</Intro>
       <FilterBar address={address} />
       <Loading from={found}>
         {({ documents, total, page_size }) => (

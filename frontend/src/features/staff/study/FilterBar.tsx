@@ -18,7 +18,7 @@ export function FilterBar({ address }: { address: StaffAddress }) {
   const set = (changes: Record<string, string>) => {
     // Another selection starts again from its first page.
     const next = withParams(address, { ...changes, page: '' })
-    window.location.hash = staffHref(address.tab, null, next)
+    window.location.hash = staffHref(address.tab, address.item, next)
   }
   const some = FILTERS.some((name) => filters[name])
 

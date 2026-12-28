@@ -58,7 +58,7 @@ export function GroupPage({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-4">
       <a
-        href={staffHref('groups')}
+        href={staffHref('participants', 'groups')}
         className={`${LINK} inline-flex items-center gap-1 self-start text-sm`}
       >
         <ArrowLeft aria-hidden className="size-4" />

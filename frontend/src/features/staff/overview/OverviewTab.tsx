@@ -1,10 +1,11 @@
 import { useEffect, type ReactNode } from 'react'
 import { useT } from '../../../app/i18n'
 import { staffHref, type StaffAddress } from '../address'
+import { ExportButton } from '../exports/ExportButton'
 import { useFormat } from '../format'
 import { useOverviewT } from '../messages/overview'
 import { useStudyT } from '../messages/study'
-import { Loading, Table } from '../parts'
+import { Intro, Loading, Table } from '../parts'
 import { FilterBar } from '../study/FilterBar'
 import { readFilters, sharedFilters, startOf, type StudyFilters } from '../study/filters'
 import { Minutes } from '../study/listing'
@@ -47,7 +48,7 @@ function StudyOverview({ address }: { address: StaffAddress }) {
   return (
     <div className="flex flex-col gap-4">
       <h2 className="sr-only">{t.title}</h2>
-      <p className="max-w-prose text-ink-2">{t.intro}</p>
+      <Intro action={<ExportButton address={address} />}>{t.intro}</Intro>
       <FilterBar address={address} />
       {/* Counting goes on in the background: what is on screen stays as it is. */}
       <Loading from={uncounted > 0 ? { ...found, loading: false } : found}>

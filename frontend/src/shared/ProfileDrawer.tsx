@@ -14,6 +14,7 @@ import { GroupSection } from '../features/groups/GroupSection'
 import { useAccess } from '../features/staff/access'
 import { TestServices } from '../features/settings/TestServices'
 import { useGateT } from '../features/staff/messages/gate'
+import { OwnAccessGate } from '../features/staff/StaffGate'
 import { ViewPicker } from '../features/staff/ViewPicker'
 import { LanguageSelect, type LanguageChoice } from './LanguageSelect'
 
@@ -40,6 +41,7 @@ export function ProfileDrawer({
   const { staff, own } = useAccess()
   const gate = useGateT()
   const [confirming, setConfirming] = useState(false)
+  const [accessShown, setAccessShown] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -182,6 +184,13 @@ export function ProfileDrawer({
           )}
 
           <ViewPicker onPick={close} />
+
+          {own.role && own.role !== 'participant' && (
+            <details onToggle={(event) => setAccessShown(event.currentTarget.open)}>
+              <summary className="cursor-pointer font-medium text-ink-2">{gate.ownAccess}</summary>
+              {accessShown && <OwnAccessGate />}
+            </details>
+          )}
 
           <div className="border-t border-line pt-6">
             <LanguageSelect locale={locale} onLocaleChange={onLocaleChange} />

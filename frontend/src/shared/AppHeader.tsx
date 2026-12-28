@@ -1,7 +1,22 @@
-import { CircleUserRound, FolderOpen, PenLine } from 'lucide-react'
+import {
+  ChartColumn,
+  CircleUserRound,
+  FileText,
+  FolderOpen,
+  PenLine,
+  SlidersHorizontal,
+  UserCog,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useT } from '../app/i18n'
 import { useAuth } from '../features/auth/useAuth'
+import { useAccess } from '../features/staff/access'
+import { staffHref } from '../features/staff/address'
+import { useGateT } from '../features/staff/messages/gate'
+import { sharedFilters } from '../features/staff/study/filters'
+import { openTab, tabsFor, type TabId } from '../features/staff/tabs'
 import { useStaffHome } from '../features/staff/useStaffHome'
 import { ViewBar } from '../features/staff/ViewBar'
 import type { Route } from '../app/useHashRoute'
@@ -14,20 +29,66 @@ const NAV: { route: 'write' | 'documents'; Icon: typeof PenLine }[] = [
   { route: 'documents', Icon: FolderOpen },
 ]
 
+const STAFF_ICONS: Record<TabId, LucideIcon> = {
+  overview: ChartColumn,
+  participants: Users,
+  documents: FileText,
+  services: SlidersHorizontal,
+  team: UserCog,
+}
+
+interface Item {
+  id: string
+  href: string
+  name: string
+  Icon: LucideIcon
+  current: boolean
+}
+
 const ITEM =
   'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium no-underline transition-colors duration-150'
 
 export function AppHeader({
   route,
+  staffPath,
   unsaved,
   recording,
   ...language
-}: { route: Route; unsaved: boolean; recording: boolean } & LanguageChoice) {
+}: {
+  route: Route
+  /** The address inside the staff area, when it is open. */
+  staffPath: string
+  unsaved: boolean
+  recording: boolean
+} & LanguageChoice) {
   const t = useT()
+  const gate = useGateT()
   const signedIn = useAuth().status === 'signedIn'
-  // A guest has only the writing screen, and the team's area has its own menu.
-  const items = useStaffHome() || !signedIn ? [] : NAV
+  const staffHome = useStaffHome()
+  const { staff, can } = useAccess()
   const [profileOpen, setProfileOpen] = useState(false)
+
+  let items: Item[] = []
+  if (staff) {
+    const tabs = tabsFor(can)
+    const open = route === 'staff' ? openTab(tabs, staffPath) : null
+    items = tabs.map(({ id, study }) => ({
+      id,
+      href: staffHref(id, null, study && open ? sharedFilters(open.address.filters) : {}),
+      name: gate.tabs[id],
+      Icon: STAFF_ICONS[id],
+      current: id === open?.tab.id,
+    }))
+  } else if (signedIn && !staffHome) {
+    // A guest has only the writing screen.
+    items = NAV.map(({ route: id, Icon }) => ({
+      id,
+      href: `#/${id}`,
+      name: t.header[id],
+      Icon,
+      current: route === id,
+    }))
+  }
 
   return (
     <header className="border-b border-line bg-surface">
@@ -38,32 +99,33 @@ export function AppHeader({
           aria-label={t.header.home}
         >
           <LogoMark className="h-7 w-8 text-accent" />
-          <span className="text-xl leading-none font-bold tracking-tight">WriteAloud</span>
+          <span
+            className={`text-xl leading-none font-bold tracking-tight ${staff ? 'max-sm:sr-only' : ''}`}
+          >
+            WriteAloud
+          </span>
         </a>
 
-        <nav aria-label={t.header.nav}>
+        <nav aria-label={staff ? gate.tabsLabel : t.header.nav}>
           <ul className="flex items-center gap-1">
-            {items.map(({ route: target, Icon }) => {
-              const current = route === target
-              return (
-                <li key={target}>
-                  <a
-                    href={`#/${target}`}
-                    aria-current={current ? 'page' : undefined}
-                    title={t.header[target]}
-                    className={`${ITEM} ${
-                      current
-                        ? 'bg-accent-soft text-accent-strong'
-                        : 'text-ink-2 hover:bg-sunken hover:text-ink'
-                    }`}
-                  >
-                    <Icon aria-hidden className="size-4" strokeWidth={2} />
-                    {/* The labels do not fit on a phone. */}
-                    <span className="max-sm:sr-only">{t.header[target]}</span>
-                  </a>
-                </li>
-              )
-            })}
+            {items.map(({ id, href, name, Icon, current }) => (
+              <li key={id}>
+                <a
+                  href={href}
+                  aria-current={current ? 'page' : undefined}
+                  title={name}
+                  className={`${ITEM} ${
+                    current
+                      ? 'bg-accent-soft text-accent-strong'
+                      : 'text-ink-2 hover:bg-sunken hover:text-ink'
+                  }`}
+                >
+                  <Icon aria-hidden className="size-4" strokeWidth={2} />
+                  {/* The labels do not fit on a phone; the team's, more of them, nor on a tablet. */}
+                  <span className={staff ? 'max-lg:sr-only' : 'max-sm:sr-only'}>{name}</span>
+                </a>
+              </li>
+            ))}
             <li className={items.length > 0 ? 'ml-1 border-l border-line pl-2' : ''}>
               <button
                 type="button"

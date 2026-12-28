@@ -14,7 +14,7 @@ export function ExamplesNote({
   return (
     <section
       aria-labelledby="examples-title"
-      className={`mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-4 py-3 text-sm ${
+      className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-4 py-3 text-sm ${
         examples ? 'bg-accent-soft' : 'border border-line'
       }`}
     >

@@ -36,7 +36,7 @@ function Log({ action }: { action: string }) {
           value={action}
           onChange={(event) => {
             const value = event.target.value
-            window.location.hash = staffHref('log', null, value ? { action: value } : {})
+            window.location.hash = staffHref('team', 'log', value ? { action: value } : {})
           }}
           className={FIELD}
         >

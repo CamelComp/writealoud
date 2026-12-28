@@ -1,4 +1,5 @@
 import type { Permission } from '../access'
+import type { PartId } from '../tabs'
 import type { Action } from '../team/api'
 
 // Texts of the staff area, loaded with it. fr.ts and pt.ts follow this shape: TypeScript flags a
@@ -6,20 +7,17 @@ import type { Action } from '../team/api'
 
 export const en = {
   title: 'Research',
-  tabsLabel: 'Research area',
-  tabs: {
+  parts: {
     overview: 'Overview',
-    participants: 'Participants',
-    documents: 'Documents',
+    people: 'People',
     groups: 'Groups',
-    export: 'Export',
-    trash: 'Trash',
+    active: 'Active',
+    deleted: 'Deleted',
     costs: 'Costs',
-    team: 'Team',
+    test: 'Test services',
+    members: 'Members',
     log: 'Access log',
-    services: 'Test services',
-    access: 'Your access',
-  },
+  } satisfies Record<PartId, string>,
 
   examples: {
     title: 'Example data',
@@ -109,7 +107,6 @@ export const en = {
 
   access: {
     intro: 'What your account may do. An administrator can change your role; it applies at once.',
-    role: 'Your role',
     permissions: {
       choose_providers: 'Choose the speech recognition and text editing services',
       view_participants: 'See participants’ texts, use and analyses, by code',

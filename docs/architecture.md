@@ -231,8 +231,9 @@ provider is another `TokenVerifier` and another client in `features/auth/`.
   `start` and in `POST /edit`. The site does not send a choice left in a participant's browser.
 - **The staff area** (`#/staff`, `features/staff/`) is a separate file, loaded only for the team and
   behind an error boundary, so a problem there never reaches the writing screen. `AccessProvider`
-  asks `GET /me`; until it answers, or if it fails, the person counts as a participant. Tab, open
-  item and filters live in the address (`address.ts`): codes, ids and dates, never text. Its texts
+  asks `GET /me`; until it answers, or if it fails, the person counts as a participant. Its tabs are
+  in the header; `tabs.ts` says which there are, their parts and who sees each. Tab, part, open item
+  and filters live in the address (`address.ts`): codes, ids and dates, never text. Its texts
   are in `features/staff/messages/`.
 - **The home page** (`#/`) is the staff area for the team and the writing screen for everyone else
   (`useStaffHome.ts`). While `GET /me` is on its way the browser goes by what it remembers of
@@ -300,7 +301,7 @@ overlap. A failed save keeps the text on screen and is retried (2, 5, 15, then e
 ### 2.7 The study: what the team reads
 
 `api/staff/study.py`, `domain/study.py` and `repositories/study.py`; on the site, the tabs
-Participants, Documents and Trash (`features/staff/study/`).
+Participants and Documents, which holds the trash (`features/staff/study/`).
 
 - **What counts.** Recordings of people whose role is `participant` now, in documents that are not in
   the trash. One SQL fragment, `RECORDINGS`, says it for every query, so the same filters give the
