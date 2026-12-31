@@ -1,6 +1,5 @@
 import type { Permission } from '../access'
 import type { PartId } from '../tabs'
-import type { Action } from '../team/api'
 
 // Texts of the staff area, loaded with it. fr.ts and pt.ts follow this shape: TypeScript flags a
 // missing text and messages.test.ts an empty one.
@@ -16,15 +15,24 @@ export const en = {
     costs: 'Costs',
     test: 'Test services',
     members: 'Members',
-    log: 'Access log',
   } satisfies Record<PartId, string>,
 
   examples: {
-    title: 'Example data',
-    note: 'An invented study, to look at only. Nothing here comes from a participant, and opening or downloading it is not logged.',
-    showReal: 'Show the real study',
-    real: 'Real study',
-    show: 'Show the example data',
+    study: {
+      title: 'Example data',
+      note: 'An invented study, to look at only. Nothing here comes from a participant, and opening or downloading it is not logged.',
+      showReal: 'Show the real study',
+      real: 'Real study',
+      show: 'Show the example data',
+    },
+    team: {
+      title: 'Example team',
+      note: 'An invented team, to try things out: invite, follow the link, change roles, remove. It stays in this browser, touches nobody’s account, and starts again tomorrow.',
+      showReal: 'Show the real team',
+      real: 'Real team',
+      show: 'Show the example team',
+      restart: 'Start again',
+    },
   },
 
   common: {
@@ -33,19 +41,16 @@ export const en = {
     missing: 'This does not exist, or it is no longer available.',
     retry: 'Try again',
     cancel: 'Cancel',
-    timeZone: (zone: string) => `Times are in your time zone: ${zone}.`,
+    timeZone: (zone: string) =>
+      `Times are in the ${zone} time zone. It can be changed in your profile.`,
   },
 
   team: {
-    members: 'Members',
+    members: 'Team',
     name: 'Name',
     role: 'Role',
-    actions: 'Actions',
     you: '(you)',
     noName: 'No name',
-    roleOf: (name: string) => `Role of ${name}`,
-    changeRole: 'Change role',
-    roleConfirm: (name: string, role: string) => `Change ${name} to ${role}? It applies at once.`,
     remove: 'Remove',
     removeName: (name: string) => `Remove ${name}`,
     removeConfirm: (name: string) =>
@@ -54,8 +59,7 @@ export const en = {
       'This is the only administrator. Make someone else an administrator first, then try again.',
     changeFailed: 'That could not be done. Try again.',
     invite: 'Invite someone',
-    inviteIntro:
-      'Makes a link that works once. Send it yourself: WriteAloud does not send e-mail. Whoever opens it signs in and confirms.',
+    inviteIntro: 'The person signs in and confirms before joining the team.',
     inviteName: 'Name to recognize them',
     inviteNameExample: 'Research assistant 1',
     validFor: 'Valid for',
@@ -64,45 +68,43 @@ export const en = {
     linkFor: (name: string) => `Invitation link for ${name}`,
     linkOnce:
       'Copy it now: it is not shown again. Anyone who has it can use it, so send it only to that person.',
+    linkExample:
+      'An example link: open it in this browser to follow the invitation as that person would.',
     copyLink: 'Copy link',
     copied: 'Copied',
     copyFailed: 'Could not copy. Select the link and copy it instead.',
-    pending: 'Pending invitations',
-    noInvites: 'No pending invitations.',
-    invitedBy: 'Invited by',
-    expires: 'Valid until',
     expired: 'Expired',
     cancelInvite: 'Cancel invitation',
-    cancelInviteOf: (name: string) => `Cancel the invitation of ${name}`,
-  },
-
-  log: {
-    title: 'Access log',
-    intro:
-      'What the team did with people’s data and roles. Entries cannot be changed or erased, and never hold what a text said.',
-    filter: 'Show',
-    all: 'Everything',
-    when: 'When',
-    who: 'Who',
-    what: 'What',
-    about: 'About',
-    byHand: 'Command line',
-    noName: 'No name',
-    empty: 'Nothing yet.',
-    newer: 'Newer',
-    older: 'Older',
-    fromTo: (from: string, to: string) => `${from} → ${to}`,
-    actions: {
-      invite_created: 'Made an invitation',
-      invite_cancelled: 'Cancelled an invitation',
-      invite_accepted: 'Joined the team',
-      role_changed: 'Changed a role',
-      document_opened: 'Opened a text',
-      document_recovered: 'Recovered a document',
-      data_exported: 'Exported data',
-      participant_added: 'Added a participant to a group',
-      participant_removed: 'Took a participant out of a group',
-    } satisfies Record<Action, string>,
+    status: 'Status',
+    active: 'On the team',
+    invited: 'Invitation pending',
+    validUntil: (when: string) => `Valid until ${when}`,
+    invitedBy: (name: string) => `Invited by ${name}`,
+    lastSignIn: 'Last sign-in',
+    close: 'Close',
+    done: 'Done',
+    how: 'How to invite',
+    byLink: 'By link',
+    byEmail: 'By e-mail',
+    linkIntro: 'Makes a link that works once, for you to send yourself.',
+    email: 'E-mail',
+    emailExample: 'name@example.com',
+    sendEmail: 'Send invitation',
+    emailSoon: 'Sending by e-mail does not work yet. For now, invite by link.',
+    editName: (name: string) => `Edit ${name}`,
+    roleNote: 'A new role applies at once.',
+    save: 'Save',
+    back: 'Back',
+    removeFromTeam: 'Remove from the team',
+    cancelInviteConfirm: 'Cancel this invitation? Its link stops working.',
+    filters: 'Filters',
+    search: 'Search',
+    searchExample: 'Name',
+    anyRole: 'Any role',
+    anyStatus: 'Any status',
+    clear: 'Clear filters',
+    nobody: 'Nobody matches these filters.',
+    sortBy: (column: string) => `Sort by ${column}`,
   },
 
   access: {
@@ -114,7 +116,6 @@ export const en = {
       manage_groups: 'Create study groups',
       view_costs: 'See what the services cost',
       manage_team: 'Invite people to the team and change roles',
-      view_access_log: 'See who opened or exported what',
       recover_documents: 'Recover deleted documents',
       see_examples: 'See the example data',
     } satisfies Record<Permission, string>,

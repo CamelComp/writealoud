@@ -35,11 +35,6 @@ const en = {
     },
     events: { name: 'Events', what: 'One row per usage event: what was done and when.' },
   },
-  log: {
-    rows: (n: string) => `${n} rows`,
-    texts: 'with texts',
-    noTexts: 'without texts',
-  },
 }
 
 export type ExportMessages = typeof en
@@ -82,11 +77,6 @@ const fr: ExportMessages = {
       what: 'Une ligne par événement d’utilisation : ce qui a été fait et quand.',
     },
   },
-  log: {
-    rows: (n) => `${n} lignes`,
-    texts: 'avec les textes',
-    noTexts: 'sans les textes',
-  },
 }
 
 const pt: ExportMessages = {
@@ -119,11 +109,6 @@ const pt: ExportMessages = {
       what: 'Uma linha por gravação e nível: palavras que ficaram, saíram e entraram, frases, hesitações.',
     },
     events: { name: 'Eventos', what: 'Uma linha por evento de uso: o que foi feito e quando.' },
-  },
-  log: {
-    rows: (n) => `${n} linhas`,
-    texts: 'com os textos',
-    noTexts: 'sem os textos',
   },
 }
 

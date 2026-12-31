@@ -1,11 +1,11 @@
 import { TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { staffHref, type StaffAddress } from '../address'
-import { timeZone, useFormat } from '../format'
+import { startOf, timeZone, today as dayNow } from '../../../app/timeZone'
+import { useFormat } from '../format'
 import { useCostsT } from '../messages/costs'
 import { TimeBars } from '../overview/charts'
 import { Alert, Loading, Table } from '../parts'
-import { startOf } from '../study/filters'
 import { FIELD, LABEL, PANEL, SECONDARY, TD, TH } from '../ui'
 import { useLoad } from '../useLoad'
 import { addUp, readCosts, type Costs, type Total, type Use } from './api'
@@ -17,7 +17,7 @@ const NUMBER_TH = `${TH} text-right`
 /** What the paid services were used for in a period, and what it is thought to have cost. */
 export function CostsTab({ address }: { address: StaffAddress }) {
   const t = useCostsT()
-  const today = new Date()
+  const today = dayNow()
   const period = readPeriod(address.filters, today)
   const found = useLoad(`costs ${period.from} ${period.to}`, (token, examples) =>
     readCosts(token, examples, period),

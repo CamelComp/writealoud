@@ -12,7 +12,6 @@ export type Permission =
   | 'manage_groups'
   | 'view_costs'
   | 'manage_team'
-  | 'view_access_log'
   | 'recover_documents'
   | 'see_examples'
 

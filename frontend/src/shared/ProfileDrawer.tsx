@@ -16,6 +16,7 @@ import { TestServices } from '../features/settings/TestServices'
 import { useGateT } from '../features/staff/messages/gate'
 import { OwnAccessGate } from '../features/staff/StaffGate'
 import { ViewPicker } from '../features/staff/ViewPicker'
+import { TimeZoneSelect } from './TimeZoneSelect'
 import { LanguageSelect, type LanguageChoice } from './LanguageSelect'
 
 // Profile panel, opened from the header. On a site without sign-in the account options are shown
@@ -192,8 +193,9 @@ export function ProfileDrawer({
             </details>
           )}
 
-          <div className="border-t border-line pt-6">
+          <div className="flex flex-col gap-4 border-t border-line pt-6">
             <LanguageSelect locale={locale} onLocaleChange={onLocaleChange} />
+            <TimeZoneSelect />
           </div>
 
           {/* Without accounts there is no research area to hold them. */}

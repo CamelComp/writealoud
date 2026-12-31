@@ -11,7 +11,7 @@ const en = {
   periods: { week: 'This week', month: 'This month', lastMonth: 'Last month' },
   from: 'From',
   to: 'To',
-  zone: (zone: string) => `Days are in your time zone: ${zone}. Weeks start on Monday.`,
+  zone: (zone: string) => `Days are in the ${zone} time zone. Weeks start on Monday.`,
   invalid:
     'The price table on the server (USAGE_PRICES) cannot be read, so new uses have no cost. The server’s log says the same at startup.',
   noPrice: (models: string) =>
@@ -59,7 +59,7 @@ const fr: CostsMessages = {
   periods: { week: 'Cette semaine', month: 'Ce mois-ci', lastMonth: 'Le mois dernier' },
   from: 'Du',
   to: 'Au',
-  zone: (zone) => `Jours dans votre fuseau horaire : ${zone}. Les semaines commencent le lundi.`,
+  zone: (zone) => `Jours dans le fuseau horaire ${zone}. Les semaines commencent le lundi.`,
   invalid:
     'La table des prix du serveur (USAGE_PRICES) est illisible : les nouvelles utilisations n’ont pas de coût. Le journal du serveur le dit aussi au démarrage.',
   noPrice: (models) =>
@@ -106,7 +106,7 @@ const pt: CostsMessages = {
   periods: { week: 'Esta semana', month: 'Este mês', lastMonth: 'Mês passado' },
   from: 'De',
   to: 'Até',
-  zone: (zone) => `Dias no seu fuso: ${zone}. As semanas começam na segunda.`,
+  zone: (zone) => `Dias no fuso ${zone}. As semanas começam na segunda.`,
   invalid:
     'A tabela de preços do servidor (USAGE_PRICES) não pode ser lida, então os usos novos ficam sem custo. O log do servidor diz o mesmo na partida.',
   noPrice: (models) =>

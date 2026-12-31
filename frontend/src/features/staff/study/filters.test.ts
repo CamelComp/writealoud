@@ -17,13 +17,13 @@ describe('the study filters', () => {
     })
   })
 
-  it('asks for whole days in this time zone, the last one included', () => {
+  it('asks for whole days in the time zone chosen, the last one included', () => {
     const query = filterQuery(
       read('from=2026-11-01&to=2026-11-01&level=2&group=0b5a1c1e-6c0f-4e43-9a55-0a6f0f0c7a10'),
     )
-    expect(query.get('since')).toBe(new Date(2026, 10, 1).toISOString())
+    expect(query.get('since')).toBe('2026-11-01T04:00:00.000Z')
     // The day after, at midnight, also when the clocks change in between.
-    expect(query.get('until')).toBe(new Date(2026, 10, 2).toISOString())
+    expect(query.get('until')).toBe('2026-11-02T05:00:00.000Z')
     expect(query.get('level')).toBe('2')
     expect(query.get('group')).toBe('0b5a1c1e-6c0f-4e43-9a55-0a6f0f0c7a10')
     expect(query.has('participant')).toBe(false)

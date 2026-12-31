@@ -60,10 +60,6 @@ const en = {
   any: 'Any group',
   unknownGroup: 'A group that does not exist',
   now: 'Group now',
-  log: {
-    into: (group: string) => `into “${group}”`,
-    outOf: (group: string) => `out of “${group}”`,
-  },
 }
 
 export type GroupsMessages = typeof en
@@ -125,10 +121,6 @@ const fr: GroupsMessages = {
   any: 'Tous les groupes',
   unknownGroup: 'Un groupe qui n’existe pas',
   now: 'Groupe actuel',
-  log: {
-    into: (group) => `dans « ${group} »`,
-    outOf: (group) => `de « ${group} »`,
-  },
 }
 
 const pt: GroupsMessages = {
@@ -188,10 +180,6 @@ const pt: GroupsMessages = {
   any: 'Qualquer grupo',
   unknownGroup: 'Um grupo que não existe',
   now: 'Grupo atual',
-  log: {
-    into: (group) => `em “${group}”`,
-    outOf: (group) => `de “${group}”`,
-  },
 }
 
 export const GROUPS: Record<Locale, GroupsMessages> = { en, fr, pt }

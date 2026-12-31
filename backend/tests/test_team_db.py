@@ -82,6 +82,16 @@ def test_an_invitation_makes_a_member(client: DBClient) -> None:
     ]
 
 
+def test_the_team_shows_when_each_one_last_signed_in(client: DBClient) -> None:
+    assert team(client)["members"][0]["last_sign_in"] is None  # the accounts are not here
+    sql("create schema auth; create table auth.users (id uuid, last_sign_in_at timestamptz)")
+    try:
+        sql("insert into auth.users values ($1, '2026-12-20T15:00:00Z')", user_id("alba"))
+        assert team(client)["members"][0]["last_sign_in"] == "2026-12-20T15:00:00Z"
+    finally:
+        sql("drop schema auth cascade")
+
+
 def test_the_invitation_says_whether_the_person_has_texts(client: DBClient) -> None:
     secret = invite(client)["secret"]
 
@@ -270,24 +280,41 @@ def test_the_only_administrator_can_become_a_developer(client: DBClient) -> None
     assert ask(client, "rita", "DELETE", f"/staff/team/{user_id('rita')}").status_code == 204
 
 
-def test_a_developer_is_only_made_and_changed_by_hand(client: DBClient) -> None:
+def test_administrators_and_developers_invite_developers(client: DBClient) -> None:
+    assert accept(client, "dana", invite(client, "developer")["secret"]) == (200, "developer")
+    body = {"role": "developer", "name": "Another"}
+    made = ask(client, "dana", "POST", "/staff/team/invites", body)
+    assert made.status_code == 201
+    secret = made.json()["secret"]
+    assert check(client, "rita", secret) == (200, "developer")
+    assert accept(client, "rita", secret) == (200, "developer")
+    set_role("bia", "researcher")
+    assert ask(client, "bia", "POST", "/staff/team/invites", body).status_code == 403
+
+
+def test_a_developer_is_only_removed_by_a_developer(client: DBClient) -> None:
     set_role("dana", "developer")
     accept(client, "rita", invite(client)["secret"])
-    body = {"role": "developer", "name": "Me"}
-    assert ask(client, "alba", "POST", "/staff/team/invites", body).status_code == 422
     path = f"/staff/team/{user_id('rita')}"
     assert ask(client, "alba", "PATCH", path, {"role": "developer"}).status_code == 422
 
     path = f"/staff/team/{user_id('dana')}"
-    for who in ("alba", "dana"):
-        for response in (
-            ask(client, who, "PATCH", path, {"role": "admin"}),
-            ask(client, who, "DELETE", path),
-        ):
-            assert (response.status_code, response.json()) == (409, {"detail": "role_set_by_hand"})
+    for response in (
+        ask(client, "alba", "PATCH", path, {"role": "admin"}),
+        ask(client, "dana", "PATCH", path, {"role": "admin"}),
+        ask(client, "alba", "DELETE", path),
+    ):
+        assert (response.status_code, response.json()) == (409, {"detail": "role_set_by_hand"})
     assert role(client, "dana") == "developer"
-    by_hand(client, "dana", "participant")
+    set_role("bia", "developer")
+    assert ask(client, "bia", "DELETE", path).status_code == 204
     assert role(client, "dana") == "participant"
+
+
+def test_the_last_one_who_manages_the_team_stays_even_a_developer(client: DBClient) -> None:
+    by_hand(client, "alba", "developer")
+    response = ask(client, "alba", "DELETE", f"/staff/team/{user_id('alba')}")
+    assert (response.status_code, response.json()) == (409, {"detail": "last_admin"})
 
 
 # --- the access log -----------------------------------------------------------------------

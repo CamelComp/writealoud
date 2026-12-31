@@ -1,7 +1,7 @@
 import type { Auth } from '../../auth/useAuth'
 import { request } from '../../documents/api'
 import { askFor } from '../examples'
-import { timeZone } from '../format'
+import { timeZone } from '../../../app/timeZone'
 import type { Period } from './period'
 import { filterQuery } from '../study/filters'
 

@@ -7,7 +7,7 @@ import { parseStaffPath, type StaffAddress } from './address'
 
 export type TabId = 'overview' | 'participants' | 'documents' | 'services' | 'team'
 export type PartId =
-  'overview' | 'people' | 'groups' | 'active' | 'deleted' | 'costs' | 'test' | 'members' | 'log'
+  'overview' | 'people' | 'groups' | 'active' | 'deleted' | 'costs' | 'test' | 'members'
 
 export interface Part {
   id: PartId
@@ -16,8 +16,9 @@ export interface Part {
   permission: Permission
   /** Any other item in the tab's address is something this part opens. */
   opens?: true
-  /** There is an invented version of it, for who may see it. */
-  examples?: true
+  /** There is an invented version of it, for who may see it: the study, only to look at, or the
+      team, to change at will. */
+  examples?: 'study' | 'team'
 }
 
 export interface Tab {
@@ -32,38 +33,41 @@ const TABS: Tab[] = [
     id: 'overview',
     study: true,
     parts: [
-      { id: 'overview', item: null, permission: 'view_participants', opens: true, examples: true },
+      {
+        id: 'overview',
+        item: null,
+        permission: 'view_participants',
+        opens: true,
+        examples: 'study',
+      },
     ],
   },
   {
     id: 'participants',
     study: true,
     parts: [
-      { id: 'people', item: null, permission: 'view_participants', examples: true },
-      { id: 'groups', item: 'groups', permission: 'manage_groups', opens: true, examples: true },
+      { id: 'people', item: null, permission: 'view_participants', examples: 'study' },
+      { id: 'groups', item: 'groups', permission: 'manage_groups', opens: true, examples: 'study' },
     ],
   },
   {
     id: 'documents',
     study: true,
     parts: [
-      { id: 'active', item: null, permission: 'view_participants', opens: true, examples: true },
-      { id: 'deleted', item: 'trash', permission: 'recover_documents', examples: true },
+      { id: 'active', item: null, permission: 'view_participants', opens: true, examples: 'study' },
+      { id: 'deleted', item: 'trash', permission: 'recover_documents', examples: 'study' },
     ],
   },
   {
     id: 'services',
     parts: [
-      { id: 'costs', item: 'costs', permission: 'view_costs', examples: true },
+      { id: 'costs', item: 'costs', permission: 'view_costs', examples: 'study' },
       { id: 'test', item: 'test', permission: 'choose_providers' },
     ],
   },
   {
     id: 'team',
-    parts: [
-      { id: 'members', item: null, permission: 'manage_team' },
-      { id: 'log', item: 'log', permission: 'view_access_log' },
-    ],
+    parts: [{ id: 'members', item: null, permission: 'manage_team', examples: 'team' }],
   },
 ]
 

@@ -13,7 +13,7 @@ const en = {
     level: 'Has a version at',
     anyLevel: 'Any level',
     clear: 'Clear filters',
-    zone: (zone: string) => `Days and times are in your time zone: ${zone}.`,
+    zone: (zone: string) => `Days and times are in the ${zone} time zone.`,
   },
   table: {
     participant: 'Participant',
@@ -145,7 +145,7 @@ const fr: StudyMessages = {
     level: 'A une version au niveau',
     anyLevel: 'Tous les niveaux',
     clear: 'Effacer les filtres',
-    zone: (zone) => `Jours et heures dans votre fuseau horaire : ${zone}.`,
+    zone: (zone) => `Jours et heures dans le fuseau horaire ${zone}.`,
   },
   table: {
     participant: 'Participant',
@@ -275,7 +275,7 @@ const pt: StudyMessages = {
     level: 'Tem versão no nível',
     anyLevel: 'Qualquer nível',
     clear: 'Limpar filtros',
-    zone: (zone) => `Dias e horários no seu fuso: ${zone}.`,
+    zone: (zone) => `Dias e horários no fuso ${zone}.`,
   },
   table: {
     participant: 'Participante',

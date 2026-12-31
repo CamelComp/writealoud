@@ -81,8 +81,9 @@ The first administrator is made by hand, once:
 From then on, an administrator invites the others in *Research → Team*. Neither the site nor the
 script leaves the team without someone who can manage it, an administrator or a developer.
 
-A developer may do all an administrator may, and their texts stay out of the study's data. Only the
-script gives that role, changes it or takes it away:
+A developer may do all an administrator may, and their texts stay out of the study's data. They can be
+invited on the Team page like anyone else, and removed there by another developer. The script gives the
+role to someone already on the team, or changes it:
 
 ```bash
 uv run python scripts/set_role.py <user id> developer --name "Developer"

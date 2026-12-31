@@ -140,6 +140,8 @@ export const fr: Messages = {
 
   settings: {
     languageLabel: 'Langue du site',
+    timeZoneLabel: 'Fuseau horaire',
+    timeZones: { 'America/Toronto': 'Canada (Toronto)', 'America/Sao_Paulo': 'Brésil (Brasília)' },
     testServices: 'Services de test',
     testServicesIntro:
       'Réservé au développement et à l’équipe de recherche. Les participants utilisent toujours les services par défaut, pour que tous ceux d’une même étude aient les mêmes.',

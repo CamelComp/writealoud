@@ -7,7 +7,8 @@ import { useOverviewT } from '../messages/overview'
 import { useStudyT } from '../messages/study'
 import { Intro, Loading, Table } from '../parts'
 import { FilterBar } from '../study/FilterBar'
-import { readFilters, sharedFilters, startOf, type StudyFilters } from '../study/filters'
+import { addDays, startOf } from '../../../app/timeZone'
+import { readFilters, sharedFilters, type StudyFilters } from '../study/filters'
 import { Minutes } from '../study/listing'
 import { LINK, PANEL, TD, TH } from '../ui'
 import { useLoad } from '../useLoad'
@@ -211,10 +212,7 @@ function Use({
 
 /** The filters of a day or a week, inside the period already chosen. */
 function period(start: string, week: boolean, { from, to }: StudyFilters) {
-  const last = startOf(start)
-  last.setDate(last.getDate() + (week ? 6 : 0))
-  const two = (n: number) => String(n).padStart(2, '0')
-  const end = `${last.getFullYear()}-${two(last.getMonth() + 1)}-${two(last.getDate())}`
+  const end = addDays(start, week ? 6 : 0)
   return { from: from > start ? from : start, to: to && to < end ? to : end }
 }
 

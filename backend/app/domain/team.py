@@ -7,7 +7,8 @@
 - There is always someone who can manage the team, an administrator or a developer: the last one
   cannot leave or be demoted. Every change of role waits for the same lock, so two at once are
   checked one after the other.
-- The role of a developer is given and taken away only by scripts/set_role.py.
+- A developer joins by invitation like anyone else, and only another developer may remove them.
+  Only scripts/set_role.py turns that role into another one of the team, or the other way round.
 - Whoever can no longer manage the team takes their open invitations with them, so nobody can come
   back in through a link they kept.
 """
@@ -24,6 +25,7 @@ from app.domain.team_types import (
     AlreadyOnTeam,
     Invite,
     InviteRefused,
+    InviteRole,
     LastAdministrator,
     Member,
     MemberNotFound,
@@ -39,6 +41,7 @@ __all__ = [
     "AlreadyOnTeam",
     "Invite",
     "InviteRefused",
+    "InviteRole",
     "LastAdministrator",
     "Member",
     "MemberNotFound",
@@ -81,7 +84,7 @@ class TeamStore:
     # --- invitations ----------------------------------------------------------------------
 
     async def invite(
-        self, actor: UUID, *, role: StaffRole, name: str, valid_for: timedelta
+        self, actor: UUID, *, role: InviteRole, name: str, valid_for: timedelta
     ) -> tuple[Invite, str]:
         """The invitation and its secret, which cannot be had again."""
         secret = secrets.token_urlsafe(32)
@@ -159,7 +162,9 @@ class TeamStore:
             before = await role_of(conn, member_id)
             if before not in STAFF_ROLES:
                 raise MemberNotFound
-            if before == "developer":
+            if before == "developer" and not (
+                role == "participant" and await role_of(conn, actor) == "developer"
+            ):
                 raise RoleSetByHand
             await self._set_role(conn, actor, member_id, role, name=None)
 

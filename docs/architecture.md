@@ -209,9 +209,10 @@ provider is another `TokenVerifier` and another client in `features/auth/`.
 - **What a role may do** is one table, `domain/roles.py`. Routes and screens ask for a permission,
   never for a role. The split between researcher and administrator is a proposal to be validated.
 - **A developer** runs the site: they may do all an administrator may, and their texts are not study
-  data, but the services they use still count in Costs. Only `scripts/set_role.py` gives or takes away
-  the role. Invitations do not offer it, and the Team page shows it without a way to change it
-  (`PATCH` and `DELETE /staff/team/{id}` answer 409 `role_set_by_hand`).
+  data, but the services they use still count in Costs. They join by
+  invitation, and only another developer may remove them on the Team page; anything else about that
+  role takes `scripts/set_role.py` (`PATCH` and `DELETE /staff/team/{id}` answer 409
+  `role_set_by_hand`).
 - **Every request reads the role from the database** (`api/access.py`: `CurrentStaff`,
   `CurrentAdmin`, `requires(permission)`), never from the browser, the token or its
   `user_metadata`, which people can edit. Losing a role takes effect on the next request.
@@ -225,6 +226,9 @@ provider is another `TokenVerifier` and another client in `features/auth/`.
   The routes that write do not know it, so it cannot be changed from the site, and reading it is not
   logged. On the site a developer starts from the examples, with a note on every tab that has them and
   a button for the real study (`features/staff/examples.ts`); the view of a researcher has neither.
+- **The example team.** The Team tab has an invented team too, but this one can be changed:
+  it lives only in the developer's browser (`features/staff/team/practice.ts`, `localStorage`), never
+  reaches the server, and starts again each day. Its invitation links open the real invitation screen.
 - `GET /me` tells the site the role and permissions, to decide what to show. Asking creates no
   profile. Without sign-in or a database nobody has a role, and anyone may choose the test services.
 - **Choosing the ASR or LLM** is for the team: `asr` and `llm` from anyone else are refused, in
@@ -258,7 +262,11 @@ provider is another `TokenVerifier` and another client in `features/auth/`.
 - **Access log.** `access_log` only accepts inserts (a trigger refuses the rest): who, what, about
   which participant or document, and when, never content. `repositories/access_log.append` runs in the
   transaction of the action itself: if it cannot be logged, it does not happen. Names are copied, so
-  an entry still reads the same after someone leaves. Only administrators and developers see it.
+  an entry still reads the same after someone leaves. No page shows it;
+  `GET /staff/access-log` gives it to administrators and developers.
+- **Last sign-in.** The Team list reads `last_sign_in_at` from Supabase Auth's `auth.users`, the only
+  thing read from there. Without that table, or the right to read it, it stays empty. Coming back with a
+  session still open is not a sign-in.
 - An administrator sees the ids of the team's own members, to change their roles. No answer has the id
   of a participant.
 
@@ -309,7 +317,8 @@ Participants and Documents, which holds the trash (`features/staff/study/`).
   removed.
 - **Filters**: participant (a code or part of it), period, group, and a level the document has a version at.
   A document is in a period when something was recorded in it, and counts only show those recordings.
-  The site sends the period as instants, from whole days in the reader's time zone.
+  The site sends the period as instants, from whole days in the time zone chosen in
+  the profile panel (`app/timeZone.ts`): Canada (Toronto) unless the person picks Brazil (Brasília).
 - **Lists show titles, never text.** Reading a text is opening its document, which is read-only and
   goes into the access log. Seeing a list is not logged.
 - A document's page shows each version whole, as it is now: what was said, each level (`segment_texts`)

@@ -22,6 +22,8 @@ async function open(page: Page, answer: { body: string } | 'cut') {
   })
   await enterAs(page, 'researcher')
   await page.getByRole('link', { name: 'Documents', exact: true }).click()
+  // The page before has the same filters and button.
+  await expect(page.getByRole('heading', { name: 'Documents', exact: true })).toBeAttached()
   await page.getByLabel('Has a version at').selectOption('2')
   await page.getByRole('button', { name: 'Export', exact: true }).click()
   await expect(page.getByRole('row', { name: /Recordings/ })).toContainText('1,234')
