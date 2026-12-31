@@ -14,6 +14,7 @@ from app.domain.roles import Role
 from app.domain.team import (
     Invite,
     InviteRefused,
+    InviteRole,
     LastAdministrator,
     MemberNotFound,
     NotAllowed,
@@ -41,12 +42,13 @@ class MemberOut(BaseModel):
     name: str | None
     role: Role
     you: bool
+    last_sign_in: datetime | None
 
 
 class InviteOut(BaseModel):
     id: UUID
     name: str
-    role: StaffRole
+    role: InviteRole
     created_by: str | None
     created_at: datetime
     expires_at: datetime
@@ -81,7 +83,7 @@ class InviteIn(BaseModel):
 
     name: str = Field(min_length=1, max_length=80)
     """To recognize the person, such as "Research assistant 1"."""
-    role: StaffRole
+    role: InviteRole
     days: int = Field(default=DEFAULT_DAYS, ge=1, le=MAX_DAYS)
 
 
@@ -110,7 +112,13 @@ REFUSALS = (NotAllowed, LastAdministrator, RoleSetByHand, InviteRefused, MemberN
 async def get_members(member: CurrentAdmin, team: Team) -> TeamOut:
     return TeamOut(
         members=[
-            MemberOut(id=m.id, name=m.name, role=m.role, you=m.id == member.id)
+            MemberOut(
+                id=m.id,
+                name=m.name,
+                role=m.role,
+                you=m.id == member.id,
+                last_sign_in=m.last_sign_in,
+            )
             for m in await team.members()
         ],
         invites=[InviteOut.of(i) for i in await team.open_invites()],

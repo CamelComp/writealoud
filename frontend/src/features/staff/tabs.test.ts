@@ -8,13 +8,7 @@ const RESEARCHER: Permission[] = [
   'export_data',
   'manage_groups',
 ]
-const ADMIN: Permission[] = [
-  ...RESEARCHER,
-  'view_costs',
-  'manage_team',
-  'view_access_log',
-  'recover_documents',
-]
+const ADMIN: Permission[] = [...RESEARCHER, 'view_costs', 'manage_team', 'recover_documents']
 const tabs = (may: Permission[]) => tabsFor((permission) => may.includes(permission))
 const at = (may: Permission[], path: string) => {
   const open = openTab(tabs(may), path)!
@@ -55,7 +49,8 @@ describe('the tabs of the staff area', () => {
     ['/groups', ['participants', 'groups', 'groups', false]],
     ['/groups/some-id', ['participants', 'groups', 'some-id', true]],
     ['/costs?from=2026-11-02', ['services', 'costs', 'costs', false]],
-    ['/log', ['team', 'log', 'log', false]],
+    ['/log', ['team', 'members', null, false]],
+    ['/team/log', ['team', 'members', null, false]],
     ['/access', ['overview', 'overview', null, false]],
   ])('%s, an address from before, still leads to it', (path, open) =>
     expect(at(ADMIN, path)).toEqual(open),

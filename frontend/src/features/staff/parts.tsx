@@ -2,7 +2,7 @@ import { CircleAlert, LoaderCircle } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useStaffT } from './messages'
 import { SECONDARY } from './ui'
-import { timeZone } from './format'
+import { timeZone } from '../../app/timeZone'
 import type { Loaded } from './useLoad'
 
 // Pieces every tab uses.

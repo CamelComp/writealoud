@@ -89,7 +89,9 @@ test('a developer starts from the examples, only to read, and goes to the real s
 test('no note where there is only the real thing, nor for anyone else', async ({ page }) => {
   const asked = await answer(page)
   await enterAs(page, 'developer')
-  await tab(page, 'Team').click()
+  await tab(page, 'Services').click()
+  await expect(note(page, 'Example data')).toBeVisible()
+  await page.getByRole('link', { name: 'Test services' }).click()
   await expect(note(page, 'Example data')).toHaveCount(0)
   await openProfile(page)
   await page.getByText('What you can do').click()
@@ -103,4 +105,50 @@ test('no note where there is only the real thing, nor for anyone else', async ({
   await expect(page.getByRole('link', { name: 'Real class' })).toBeVisible()
   await expect(page.getByRole('button', { name: /example data|real study/ })).toHaveCount(0)
   expect(asked.slice(before).filter(({ query }) => query.includes('examples'))).toEqual([])
+})
+
+test('a developer tries the team out without touching the real one', async ({ page }) => {
+  const real = { id: 'r', name: 'Real person', role: 'admin', you: false }
+  const asked = await serve(page, { 'GET /staff/team': { members: [real], invites: [] } })
+  await enterAs(page, 'developer')
+  await tab(page, 'Team').click()
+  await expect(note(page, 'Example team')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Invite someone' }).click()
+  await page.getByLabel('Name to recognize them').fill('Research assistant 9')
+  await page.getByRole('button', { name: 'Make link' }).click()
+  const link = page.getByRole('textbox', { name: 'Invitation link for Research assistant 9' })
+  const { hash } = new URL(await link.inputValue())
+  await page.goto(`/${hash}`)
+  await expect(page.getByText('This is an example invitation.')).toBeVisible()
+  await page.getByRole('button', { name: 'Accept and join' }).click()
+
+  const row = (name: string) => page.getByRole('row', { name: new RegExp(name) })
+  await expect(row('Research assistant 9')).toContainText('Researcher')
+  await page.getByRole('button', { name: 'Edit Research assistant 9' }).click()
+  await page.getByRole('dialog').getByLabel('Role').selectOption('admin')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(row('Research assistant 9')).toContainText('Administrator')
+  await page.getByRole('button', { name: 'Edit Daniel Okafor' }).click()
+  await page.getByRole('button', { name: 'Remove from the team' }).click()
+  await page.getByRole('button', { name: 'Remove', exact: true }).click()
+  await expect(row('Daniel Okafor')).toHaveCount(0)
+
+  // A developer may remove another; the real rules are the server's.
+  await page.getByRole('button', { name: 'Edit Alex Martin' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('combobox')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Remove', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Edit Alex Martin' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Start again' }).click()
+  await expect(row('Daniel Okafor')).toBeVisible()
+  await expect(row('Research assistant 9')).toHaveCount(0)
+  // None of it asked the server anything.
+  expect(asked.filter(({ route }) => /team|log|invites/.test(route))).toEqual([])
+
+  await page.getByRole('button', { name: 'Show the real team' }).click()
+  await expect(note(page, 'Real team')).toBeVisible()
+  await expect(row('Real person')).toBeVisible()
+  await expect(page.getByText('Marie Tremblay')).toHaveCount(0)
 })

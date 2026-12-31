@@ -34,7 +34,7 @@ test('the header has a menu only for who is signed in, and the panel the languag
   await expect(panel.getByRole('combobox', { name: 'Langue du site' })).toHaveValue('fr')
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
 
-  await panel.getByRole('combobox').selectOption('en')
+  await panel.getByRole('combobox').first().selectOption('en')
   await page.reload()
   await signIn(page)
   await expect(menu.getByRole('link')).toHaveText(['Write', 'Documents'])

@@ -142,6 +142,8 @@ export const en = {
 
   settings: {
     languageLabel: 'Site language',
+    timeZoneLabel: 'Time zone',
+    timeZones: { 'America/Toronto': 'Canada (Toronto)', 'America/Sao_Paulo': 'Brazil (Brasília)' },
     testServices: 'Test services',
     testServicesIntro:
       'For development and the research team only. Participants always use the default services, so everyone in a study gets the same ones.',

@@ -8,7 +8,7 @@ another is a change to `PERMISSIONS` alone.
 The split between researcher and administrator is a proposal the research team has yet to confirm.
 
 A developer runs the site: they may do all an administrator may, but do not administer the study.
-Only `scripts/set_role.py` gives or takes away that role.
+They are invited like the rest of the team, and removed only by another developer.
 """
 
 from typing import Literal

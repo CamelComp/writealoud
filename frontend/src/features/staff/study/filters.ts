@@ -1,3 +1,4 @@
+import { addDays, isDay, startOf } from '../../../app/timeZone'
 import type { StaffAddress } from '../address'
 
 // The filters every screen of the study shares, kept in the address so they survive opening a
@@ -6,7 +7,7 @@ import type { StaffAddress } from '../address'
 export interface StudyFilters {
   /** A participant code, or part of one. */
   participant: string
-  /** Days as `YYYY-MM-DD` in this browser's time zone; both included. */
+  /** Days as `YYYY-MM-DD` in the time zone of the site; both included. */
   from: string
   to: string
   level: '' | '1' | '2' | '3'
@@ -17,12 +18,11 @@ export interface StudyFilters {
 export const FILTERS = ['participant', 'from', 'to', 'level', 'group'] as const
 
 const GROUP = /^[0-9a-f-]{36}$/
-const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 export function readFilters(params: URLSearchParams): StudyFilters {
   const day = (name: string) => {
     const value = params.get(name) ?? ''
-    return DAY.test(value) && !Number.isNaN(startOf(value).getTime()) ? value : ''
+    return isDay(value) ? value : ''
   }
   const level = params.get('level') ?? ''
   return {
@@ -65,22 +65,12 @@ export function withParams(
   return next
 }
 
-/** The first instant of a day in this browser's time zone. */
-export const startOf = (day: string) => {
-  const [year, month, date] = day.split('-').map(Number)
-  return new Date(year, month - 1, date)
-}
-
 /** The filters as the server takes them: a period of instants, its end not included. */
 export function filterQuery(filters: StudyFilters): URLSearchParams {
   const query = new URLSearchParams()
   if (filters.participant) query.set('participant', filters.participant)
   if (filters.from) query.set('since', startOf(filters.from).toISOString())
-  if (filters.to) {
-    const end = startOf(filters.to)
-    end.setDate(end.getDate() + 1)
-    query.set('until', end.toISOString())
-  }
+  if (filters.to) query.set('until', startOf(addDays(filters.to, 1)).toISOString())
   if (filters.level) query.set('level', filters.level)
   if (filters.group) query.set('group', filters.group)
   return query

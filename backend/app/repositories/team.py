@@ -1,7 +1,7 @@
 """staff_invites, and the role and name of the research team's members in profiles."""
 
 from collections.abc import Mapping
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -27,7 +27,33 @@ async def members(conn: Connection) -> list[Member]:
         "order by role, lower(staff_name) nulls last, created_at",
         list(STAFF_ROLES),
     )
-    return [Member(id=r["id"], name=r["staff_name"], role=r["role"]) for r in rows]
+    signed_in = await _last_sign_ins(conn, [r["id"] for r in rows])
+    return [
+        Member(
+            id=r["id"], name=r["staff_name"], role=r["role"], last_sign_in=signed_in.get(r["id"])
+        )
+        for r in rows
+    ]
+
+
+async def _last_sign_ins(conn: Connection, ids: list[UUID]) -> dict[UUID, datetime | None]:
+    """From Supabase Auth's own table. Empty where the accounts live somewhere else, or where this
+    user may not read them: the team is listed all the same."""
+    readable = await conn.fetchval(
+        """
+        select has_schema_privilege(n.oid, 'usage')
+          and has_column_privilege(c.oid, 'id', 'select')
+          and has_column_privilege(c.oid, 'last_sign_in_at', 'select')
+        from pg_class c join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'auth' and c.relname = 'users'
+        """
+    )
+    if not readable:
+        return {}
+    rows = await conn.fetch(
+        "select id, last_sign_in_at from auth.users where id = any($1::uuid[])", ids
+    )
+    return {r["id"]: r["last_sign_in_at"] for r in rows}
 
 
 async def name_of(conn: Connection, user_id: UUID) -> str | None:

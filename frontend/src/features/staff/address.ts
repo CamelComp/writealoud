@@ -14,7 +14,7 @@ const MOVED: Record<string, (item: string | null) => [tab: string, item: string 
   trash: () => ['documents', 'trash'],
   groups: (group) => ['participants', group ?? 'groups'],
   costs: () => ['services', 'costs'],
-  log: () => ['team', 'log'],
+  log: () => ['team', null],
 }
 
 export function parseStaffPath(path: string): StaffAddress {

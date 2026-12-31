@@ -2,15 +2,20 @@ import { FlaskConical } from 'lucide-react'
 import { useStaffT } from './messages'
 import { SECONDARY } from './ui'
 
-/** Says which study is on the page, for who may see both, and changes it. */
+/** Says which study or team is on the page, for who may see both, and changes it. */
 export function ExamplesNote({
+  of,
   examples,
   onShow,
+  onRestart,
 }: {
+  of: 'study' | 'team'
   examples: boolean
   onShow: (examples: boolean) => void
+  /** Puts the invented team back as it was. */
+  onRestart: () => void
 }) {
-  const t = useStaffT().examples
+  const t = useStaffT().examples[of]
   return (
     <section
       aria-labelledby="examples-title"
@@ -25,6 +30,11 @@ export function ExamplesNote({
         </h2>
         {examples && <p className="text-ink-2">{t.note}</p>}
       </div>
+      {examples && 'restart' in t && (
+        <button type="button" onClick={onRestart} className={SECONDARY}>
+          {t.restart}
+        </button>
+      )}
       <button type="button" onClick={() => onShow(!examples)} className={SECONDARY}>
         {examples ? t.showReal : t.show}
       </button>

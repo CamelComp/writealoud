@@ -1,24 +1,40 @@
 import type { Auth } from '../../auth/useAuth'
 import { request } from '../../documents/api'
 import type { Role } from '../access'
+import {
+  acceptPracticeLink,
+  cancelPracticeInvite,
+  changePracticeRole,
+  checkPracticeLink,
+  isPracticeLink,
+  practiceInvite,
+  practiceTeam,
+} from './practice'
 
-// The team, its invitations and the access log. Types mirror backend/app/api/staff/ and invites.py.
+// The team and its invitations. Types mirror backend/app/api/staff/ and invites.py.
+// `examples` is for the invented team, which never leaves the browser (practice.ts).
 
 type Token = Auth['accessToken']
-/** The roles given on the site. A developer's is given and changed only on the command line. */
+/** The roles a member can be changed to on the site. A developer can only be removed. */
 export type StaffRole = Exclude<Role, 'participant' | 'developer'>
+export const STAFF_ROLES: StaffRole[] = ['researcher', 'admin']
+/** The roles an invitation can give. */
+export type InviteRole = StaffRole | 'developer'
+export const INVITE_ROLES: InviteRole[] = [...STAFF_ROLES, 'developer']
 
 export interface Member {
   id: string
   name: string | null
-  role: StaffRole | 'developer'
+  role: InviteRole
   you: boolean
+  /** Null when not known. */
+  last_sign_in: string | null
 }
 
 export interface Invite {
   id: string
   name: string
-  role: StaffRole
+  role: InviteRole
   created_by: string | null
   created_at: string
   expires_at: string
@@ -30,69 +46,41 @@ export interface Team {
   invites: Invite[]
 }
 
-export const getTeam = (token: Token) => request<Team>(token, 'GET', '/staff/team')
+export const getTeam = async (token: Token, examples: boolean) =>
+  examples ? practiceTeam() : request<Team>(token, 'GET', '/staff/team')
 
-export const createInvite = (
+export const createInvite = async (
   token: Token,
-  invite: { name: string; role: StaffRole; days: number },
-) => request<Invite & { secret: string }>(token, 'POST', '/staff/team/invites', invite)
+  examples: boolean,
+  invite: { name: string; role: InviteRole; days: number },
+): Promise<Invite & { secret: string }> =>
+  examples ? practiceInvite(invite) : request(token, 'POST', '/staff/team/invites', invite)
 
-export const cancelInvite = (token: Token, id: string) =>
-  request<void>(token, 'DELETE', `/staff/team/invites/${id}`)
+export const cancelInvite = async (token: Token, examples: boolean, id: string) =>
+  examples ? cancelPracticeInvite(id) : request<void>(token, 'DELETE', `/staff/team/invites/${id}`)
 
-export const changeRole = (token: Token, id: string, role: StaffRole) =>
-  request<void>(token, 'PATCH', `/staff/team/${id}`, { role })
+export const changeRole = async (token: Token, examples: boolean, id: string, role: StaffRole) =>
+  examples
+    ? changePracticeRole(id, role)
+    : request<void>(token, 'PATCH', `/staff/team/${id}`, { role })
 
-export const removeMember = (token: Token, id: string) =>
-  request<void>(token, 'DELETE', `/staff/team/${id}`)
-
-export const ACTIONS = [
-  'invite_created',
-  'invite_cancelled',
-  'invite_accepted',
-  'role_changed',
-  'document_opened',
-  'document_recovered',
-  'data_exported',
-  'participant_added',
-  'participant_removed',
-] as const
-export type Action = (typeof ACTIONS)[number]
-
-export interface LogEntry {
-  id: number
-  created_at: string
-  actor_name: string | null
-  /** Made with the script, not on the site. */
-  by_hand: boolean
-  action: Action
-  participant_code: string | null
-  document_id: string | null
-  subject_name: string | null
-  details: Record<string, string | number | boolean | null>
-}
-
-export const getAccessLog = (token: Token, action: string, before: number | null) => {
-  const query = new URLSearchParams()
-  if (action) query.set('action', action)
-  if (before) query.set('before', String(before))
-  return request<{ entries: LogEntry[]; next_before: number | null }>(
-    token,
-    'GET',
-    `/staff/access-log?${query}`,
-  )
-}
+export const removeMember = async (token: Token, examples: boolean, id: string) =>
+  examples ? changePracticeRole(id, null) : request<void>(token, 'DELETE', `/staff/team/${id}`)
 
 export interface OfferedInvite {
   name: string
-  role: StaffRole
+  role: InviteRole
   expires_at: string
   /** The person has texts, which would leave the study's data. */
   has_documents: boolean
 }
 
-export const checkInvite = (token: Token, secret: string) =>
-  request<OfferedInvite>(token, 'POST', '/invites/check', { secret })
+export const checkInvite = async (token: Token, secret: string) =>
+  isPracticeLink(secret)
+    ? checkPracticeLink(secret)
+    : request<OfferedInvite>(token, 'POST', '/invites/check', { secret })
 
-export const acceptInvite = (token: Token, secret: string) =>
-  request<{ role: Role }>(token, 'POST', '/invites/accept', { secret })
+export const acceptInvite = async (token: Token, secret: string): Promise<{ role: Role }> =>
+  isPracticeLink(secret)
+    ? acceptPracticeLink(secret)
+    : request(token, 'POST', '/invites/accept', { secret })

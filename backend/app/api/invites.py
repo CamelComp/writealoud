@@ -15,7 +15,7 @@ from app.core.auth import CurrentUser
 from app.core.db import Database
 from app.core.logging import get_logger
 from app.domain.roles import Role
-from app.domain.team import AlreadyOnTeam, InviteRefused, StaffRole, TeamStore
+from app.domain.team import AlreadyOnTeam, InviteRefused, InviteRole, TeamStore
 
 router = APIRouter(prefix="/invites", tags=["me"])
 log = get_logger(__name__)
@@ -27,7 +27,7 @@ class SecretIn(BaseModel):
 
 class InviteOut(BaseModel):
     name: str
-    role: StaffRole
+    role: InviteRole
     expires_at: datetime
     has_documents: bool
     """The caller has texts, which would leave the study's data."""

@@ -57,7 +57,7 @@ export async function signIn(page: Page) {
 export type Role = 'participant' | 'researcher' | 'admin' | 'developer'
 
 const RESEARCHER = ['choose_providers', 'view_participants', 'export_data', 'manage_groups']
-const ADMIN = [...RESEARCHER, 'view_costs', 'manage_team', 'view_access_log', 'recover_documents']
+const ADMIN = [...RESEARCHER, 'view_costs', 'manage_team', 'recover_documents']
 const VIEWS: Record<Role, Role[]> = {
   participant: [],
   researcher: ['participant'],

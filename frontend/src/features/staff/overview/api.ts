@@ -2,7 +2,7 @@ import type { Auth } from '../../auth/useAuth'
 import type { Level } from '../../dictation/protocol'
 import { request } from '../../documents/api'
 import { askFor } from '../examples'
-import { timeZone } from '../format'
+import { timeZone } from '../../../app/timeZone'
 import { filterQuery, type StudyFilters } from '../study/filters'
 
 // The study at a glance. Types mirror backend/app/api/staff/overview.py.

@@ -40,7 +40,7 @@ test('a guest gets the same message', async ({ page }) => {
 })
 
 for (const [role, name, adminOnly] of [
-  ['researcher', 'Researcher', 4],
+  ['researcher', 'Researcher', 3],
   ['admin', 'Administrator', 0],
   ['developer', 'Developer', 0],
 ] as const)

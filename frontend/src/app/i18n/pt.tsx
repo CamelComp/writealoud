@@ -137,6 +137,8 @@ export const pt: Messages = {
 
   settings: {
     languageLabel: 'Idioma do site',
+    timeZoneLabel: 'Fuso horário',
+    timeZones: { 'America/Toronto': 'Canadá (Toronto)', 'America/Sao_Paulo': 'Brasil (Brasília)' },
     testServices: 'Serviços de teste',
     testServicesIntro:
       'Só para desenvolvimento e para a equipe de pesquisa. Os participantes sempre usam os serviços padrão, para que todos num estudo usem os mesmos.',

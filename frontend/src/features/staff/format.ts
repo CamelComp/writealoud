@@ -1,21 +1,23 @@
 import { useContext, useMemo } from 'react'
 import { LocaleContext } from '../../app/i18n'
+import { useTimeZone } from '../../app/timeZone'
 
-// Dates and numbers in the site's language. Times are stored in UTC and shown in this browser's
-// time zone, which every page with times names.
+// Dates and numbers in the site's language. Times are stored in UTC and shown in the time
+// zone chosen in the profile panel, which every page with times names.
 
 const LANGUAGE = { en: 'en-CA', fr: 'fr-CA', pt: 'pt-BR' } as const
 
-export function timeZone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone
-}
-
 export function useFormat() {
   const language = LANGUAGE[useContext(LocaleContext)]
+  const timeZone = useTimeZone()
   return useMemo(() => {
-    const day = new Intl.DateTimeFormat(language, { dateStyle: 'medium' })
-    const moment = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' })
-    const shortDay = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' })
+    const day = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone })
+    const moment = new Intl.DateTimeFormat(language, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone,
+    })
+    const shortDay = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', timeZone })
     return {
       day: (iso: string) => day.format(new Date(iso)),
       shortDay: (iso: string) => shortDay.format(new Date(iso)),
@@ -36,5 +38,5 @@ export function useFormat() {
       percent: (value: number) =>
         value.toLocaleString(language, { style: 'percent', maximumFractionDigits: 0 }),
     }
-  }, [language])
+  }, [language, timeZone])
 }

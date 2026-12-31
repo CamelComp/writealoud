@@ -3,11 +3,14 @@ import { goTo } from '../../app/useHashRoute'
 import { useAuth } from '../auth/useAuth'
 import { ApiError } from '../documents/api'
 import { useAccess } from './access'
+import { staffHref } from './address'
+import { saveExamples } from './examples'
 import { useFormat } from './format'
 import { useGateT } from './messages/gate'
 import { useInviteT, type InviteProblem } from './messages/invite'
 import { forgetInvite, pendingInvite } from './pendingInvite'
 import { acceptInvite, checkInvite, type OfferedInvite } from './team/api'
+import { isPracticeLink } from './team/practice'
 import { PRIMARY, SECONDARY } from './ui'
 
 // Following an invitation to the research team: sign in or create an account, read what it means,
@@ -38,6 +41,7 @@ export default function InviteScreen() {
   const [busy, setBusy] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const signedIn = status === 'signedIn'
+  const example = secret !== null && isPracticeLink(secret)
 
   // Another link opened in the same tab.
   useEffect(() => {
@@ -78,6 +82,12 @@ export default function InviteScreen() {
     try {
       await acceptInvite(accessToken, secret)
       forgetInvite()
+      if (example) {
+        // Back to the team the person joined, not to the real one.
+        saveExamples(true)
+        window.location.hash = staffHref('team')
+        return
+      }
       refresh()
       goTo('home')
     } catch (error) {
@@ -144,8 +154,12 @@ export default function InviteScreen() {
     body = (
       <>
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-          <dt className="text-ink-2">{t.account}</dt>
-          <dd className="truncate font-semibold">{user?.email}</dd>
+          {!example && (
+            <>
+              <dt className="text-ink-2">{t.account}</dt>
+              <dd className="truncate font-semibold">{user?.email}</dd>
+            </>
+          )}
           <dt className="text-ink-2">{t.role}</dt>
           <dd className="font-semibold">{roles[offer.role]}</dd>
           <dt className="text-ink-2">{t.name}</dt>
@@ -159,7 +173,7 @@ export default function InviteScreen() {
             <p className="mt-1 text-ink-2">{t.warning}</p>
           </div>
         ) : (
-          <p className="mt-4 text-ink-2">{t.teamAccount}</p>
+          <p className="mt-4 text-ink-2">{example ? t.example : t.teamAccount}</p>
         )}
         <div className="mt-6 flex flex-wrap gap-2">
           <button type="button" disabled={busy} onClick={() => void accept()} className={PRIMARY}>

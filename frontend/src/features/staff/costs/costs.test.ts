@@ -4,7 +4,7 @@ import { daysIn, periods, readPeriod } from './period'
 
 it('knows the week, this month and the last', () => {
   // A Sunday, the last day of its week.
-  expect(periods(new Date(2026, 2, 1))).toEqual({
+  expect(periods('2026-03-01')).toEqual({
     week: { from: '2026-02-23', to: '2026-03-01' },
     month: { from: '2026-03-01', to: '2026-03-01' },
     lastMonth: { from: '2026-02-01', to: '2026-02-28' },
@@ -17,7 +17,7 @@ it('knows the week, this month and the last', () => {
 })
 
 it('falls back to this month for an address it cannot read', () => {
-  const today = new Date(2026, 2, 5)
+  const today = '2026-03-05'
   const read = (query: string) => readPeriod(new URLSearchParams(query), today)
   expect(read('from=2026-01-02&to=2026-01-03')).toEqual({ from: '2026-01-02', to: '2026-01-03' })
   for (const query of ['', 'from=2026-01-02', 'from=2026-01-03&to=2026-01-02', 'from=x&to=y'])

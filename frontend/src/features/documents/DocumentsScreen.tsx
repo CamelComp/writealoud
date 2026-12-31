@@ -1,6 +1,7 @@
 import { CircleAlert, FileText, LoaderCircle, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useT } from '../../app/i18n'
+import { useTimeZone } from '../../app/timeZone'
 import { useAuth } from '../auth/useAuth'
 import {
   ApiError,
@@ -181,6 +182,7 @@ function DocumentRow({
   onRename: (title: string) => Promise<boolean>
   onDelete: () => Promise<void>
 }) {
+  const zone = useTimeZone()
   const t = useT()
   const [mode, setMode] = useState<'view' | 'rename' | 'confirmDelete'>('view')
   const [title, setTitle] = useState(document.title)
@@ -274,7 +276,7 @@ function DocumentRow({
               )}
             </h2>
             <p className="mt-0.5 text-sm text-ink-2">
-              {t.documents.meta(formatDate(document.updated_at), document.segment_count)}
+              {t.documents.meta(formatDate(document.updated_at, zone), document.segment_count)}
             </p>
             {document.preview && <p className="mt-2 line-clamp-2 text-ink-2">{document.preview}</p>}
           </div>
@@ -357,9 +359,10 @@ function IconButton({
   )
 }
 
-function formatDate(iso: string): string {
+function formatDate(iso: string, timeZone: string): string {
   return new Date(iso).toLocaleString(document.documentElement.lang || undefined, {
     dateStyle: 'medium',
     timeStyle: 'short',
+    timeZone,
   })
 }

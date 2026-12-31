@@ -84,7 +84,7 @@ statistical test.
 | Number | How it is made |
 | --- | --- |
 | Participants, documents, recordings, minutes | Those with at least one recording in the filters. Recordings without a known duration are missing from the minutes, and the screen says how many. |
-| Use per day | Days begin in the reader's time zone, which the page names. From 120 days on, by week, starting on Monday. |
+| Use per day | Days begin in the time zone chosen in the profile panel, which the page names. From 120 days on, by week, starting on Monday. |
 | Use of each level | Recordings that **have a text** at the level now, and recordings **made** at it. The first counts versions made later too. |
 | Words kept | **By participant.** Kept ÷ words before, over all the recordings of one participant; then the median and the quartiles of the participants. |
 | Editing time | **By recording**, at the level it was recorded at: the median and the 95th percentile. Only the first edit, when the recording ended; not versions made later. |

@@ -1,15 +1,22 @@
 import { expect, test, type Page } from '@playwright/test'
 import { SUPABASE_USER, enterAs, me, serve, supabase } from './supabase.js'
 
-// The team's page, the access log, and following an invitation. The server's answers are the
+// The team's page, and following an invitation. The server's answers are the
 // test's; the rules themselves are tested in backend/tests/test_team_db.py.
 
-const ME = { id: SUPABASE_USER.id, name: 'Coordinator', role: 'admin', you: true }
+const ME = {
+  id: SUPABASE_USER.id,
+  name: 'Coordinator',
+  role: 'admin',
+  you: true,
+  last_sign_in: null,
+}
 const OTHER = {
   id: '0d1f0f0e-1111-4222-8333-444455556666',
   name: 'Research assistant 1',
   role: 'researcher',
   you: false,
+  last_sign_in: '2026-12-19T15:00:00Z',
 }
 const INVITE = {
   id: '9b1c1c1e-1111-4222-8333-444455556666',
@@ -47,7 +54,14 @@ test('an administrator invites someone and cancels an invitation', async ({ page
   })
   await enterAs(page, 'admin')
   await openTab(page, 'Team')
-  await expect(page.getByText('Expired')).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Expired' })).toBeVisible()
+
+  // Not possible yet, in the example either.
+  await page.getByRole('button', { name: 'Invite someone' }).click()
+  await page.getByRole('button', { name: 'By e-mail' }).click()
+  await expect(page.getByText('does not work yet')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Send invitation' })).toBeDisabled()
+  await page.getByRole('button', { name: 'By link' }).click()
 
   await page.getByLabel('Name to recognize them').fill(INVITE.name)
   await page.getByLabel('Valid for').selectOption('14')
@@ -60,12 +74,20 @@ test('an administrator invites someone and cancels an invitation', async ({ page
     days: 14,
   })
 
-  const cancel = page.getByRole('button', { name: `Cancel the invitation of ${INVITE.name}` })
-  await cancel.click()
-  await expect(cancel).toHaveCount(0)
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const row = page.getByRole('row', { name: new RegExp(INVITE.name) })
+  await expect(row).toContainText('Invitation pending')
+  await expect(page.getByRole('row', { name: new RegExp(OTHER.name) })).toContainText('2026')
+
+  // Anywhere on the row.
+  await row.getByText('Invitation pending').click()
+  await page.getByRole('button', { name: 'Cancel invitation' }).click()
+  await expect(row).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
-test('roles change only after confirming, and the last administrator stays', async ({ page }) => {
+test('someone is edited in a dialog, and the last administrator stays', async ({ page }) => {
   let other = OTHER
   const asked = await serve(page, {
     'GET /staff/team': () => ({ members: [ME, other], invites: [] }),
@@ -78,24 +100,34 @@ test('roles change only after confirming, and the last administrator stays', asy
   await enterAs(page, 'admin')
   await openTab(page, 'Team')
 
-  const role = page.getByRole('combobox', { name: `Role of ${OTHER.name}` })
-  await role.selectOption('admin')
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
-  await expect(role).toHaveValue('researcher')
+  const row = page.getByRole('row', { name: new RegExp(OTHER.name) })
+  const edit = page.getByRole('button', { name: `Edit ${OTHER.name}` })
+  const dialog = page.getByRole('dialog')
+  await edit.click()
+  await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
+  await dialog.getByLabel('Role').selectOption('admin')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(edit).toBeFocused()
+  await expect(row).toContainText('Researcher')
   expect(asked.filter(({ route }) => route.startsWith('PATCH'))).toEqual([])
 
-  await role.selectOption('admin')
-  await page.getByRole('button', { name: 'Change role' }).click()
-  await expect(role).toHaveValue('admin')
-  await expect(role).toBeEnabled()
+  await edit.click()
+  await dialog.getByLabel('Role').selectOption('admin')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(row).toContainText('Administrator')
 
-  await page.getByRole('button', { name: `Remove ${ME.name}` }).click()
-  await expect(page.getByRole('alertdialog')).toContainText('become a participant again')
-  await page.getByRole('button', { name: 'Remove', exact: true }).click()
-  await expect(page.getByRole('alert')).toContainText('only administrator')
+  await page.getByRole('button', { name: `Edit ${ME.name}` }).click()
+  await dialog.getByRole('button', { name: 'Remove from the team' }).click()
+  await expect(dialog).toContainText('become a participant again')
+  await dialog.getByRole('button', { name: 'Remove', exact: true }).click()
+  await expect(dialog.getByRole('alert')).toContainText('only administrator')
 })
 
-test('a developer is shown, with no way to change or give that role', async ({ page }) => {
+test('a developer is shown, with no way to change that role, and can be invited', async ({
+  page,
+}) => {
   const developer = { ...OTHER, name: 'Somebody', role: 'developer' }
   await serve(page, { 'GET /staff/team': { members: [ME, developer], invites: [] } })
   await enterAs(page, 'admin')
@@ -103,55 +135,61 @@ test('a developer is shown, with no way to change or give that role', async ({ p
 
   const row = page.getByRole('row', { name: /Somebody/ })
   await expect(row.getByRole('cell', { name: 'Developer' })).toBeVisible()
-  await expect(row.getByRole('combobox')).toHaveCount(0)
   await expect(row.getByRole('button')).toHaveCount(0)
-  await expect(page.getByRole('option', { name: 'Administrator' })).toHaveCount(2)
-  await expect(page.getByRole('option', { name: 'Developer' })).toHaveCount(0)
+  await page.getByRole('button', { name: `Edit ${ME.name}` }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('option')).toHaveText(['Researcher', 'Administrator'])
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Invite someone' }).click()
+  await expect(dialog.getByLabel('Role').getByRole('option')).toHaveText([
+    'Researcher',
+    'Administrator',
+    'Developer',
+  ])
 })
 
-test('the access log is filtered and paged', async ({ page }) => {
-  const entry = (id: number, action: string, more: object = {}) => ({
-    id,
-    created_at: '2026-12-20T15:00:00Z',
-    actor_name: 'Coordinator',
-    by_hand: false,
-    action,
-    participant_code: null,
-    document_id: null,
-    subject_name: null,
-    details: {},
-    ...more,
-  })
-  const asked = await serve(page, {
-    'GET /staff/access-log': (_: unknown, url: URL) =>
-      url.searchParams.has('before')
-        ? {
-            entries: [
-              entry(1, 'role_changed', {
-                by_hand: true,
-                details: { from: 'participant', to: 'admin' },
-              }),
-            ],
-            next_before: null,
-          }
-        : {
-            entries: [entry(9, 'invite_created', { subject_name: 'Research assistant 1' })],
-            next_before: 9,
-          },
+test('the list is searched, filtered and sorted, by name at first', async ({ page }) => {
+  await serve(page, {
+    'GET /staff/team': { members: [OTHER, ME], invites: [{ ...INVITE, name: 'André' }] },
   })
   await enterAs(page, 'admin')
   await openTab(page, 'Team')
-  await openTab(page, 'Access log')
-  await expect(page.getByRole('row', { name: /Made an invitation/ })).toContainText('assistant 1')
-  await expect(page.getByText(/Times are in your time zone: \S+/)).toBeVisible()
 
-  await page.getByRole('button', { name: 'Older' }).click()
-  await expect(page.getByRole('row', { name: /Command line/ })).toContainText(
-    'Participant → Administrator',
+  const names = page.locator('tbody tr td:first-child')
+  await expect(names).toHaveText(['André', 'Coordinator (you)', 'Research assistant 1'])
+  await expect(page.getByRole('columnheader', { name: 'Sort by Name' })).toHaveAttribute(
+    'aria-sort',
+    'ascending',
   )
-  await page.getByRole('button', { name: 'Newer' }).click()
-  await page.getByLabel('Show').selectOption('invite_created')
-  await expect.poll(() => asked.at(-1)?.query).toBe('?action=invite_created')
+  await page.getByRole('button', { name: 'Sort by Name' }).click()
+  await expect(names).toHaveText(['Research assistant 1', 'Coordinator (you)', 'André'])
+  await page.getByRole('button', { name: 'Sort by Last sign-in' }).click()
+  await expect(names.first()).toHaveText('Research assistant 1')
+
+  const search = page.getByRole('search')
+  await search.getByRole('searchbox').fill('andre')
+  await expect(names).toHaveText(['André'])
+  await search.getByLabel('Status').selectOption('On the team')
+  await expect(page.getByText('Nobody matches these filters.')).toBeVisible()
+  await search.getByRole('button', { name: 'Clear filters' }).click()
+  await search.getByLabel('Role').selectOption('Administrator')
+  await expect(names).toHaveText(['Coordinator (you)'])
+})
+
+test('times are in the time zone of Canada until another is chosen', async ({ page }) => {
+  await serve(page, { 'GET /staff/team': { members: [OTHER], invites: [] } })
+  await enterAs(page, 'admin')
+  await openTab(page, 'Team')
+  const row = page.getByRole('row', { name: new RegExp(OTHER.name) })
+  await expect(row).toContainText('10:00')
+  await expect(page.getByText('America/Toronto')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Profile' }).click()
+  await page.getByLabel('Time zone').selectOption('Brazil (Brasília)')
+  await page.getByRole('button', { name: 'Close' }).click()
+  await expect(row).toContainText('12:00')
+  await page.reload()
+  await expect(row).toContainText('12:00')
 })
 
 test('an invitation waits while the person signs in, and asks before accepting', async ({
