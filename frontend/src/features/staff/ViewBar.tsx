@@ -1,6 +1,5 @@
-import { use, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { goTo } from '../../app/useHashRoute'
-import { TestProvidersContext } from '../settings/useTestProviders'
 import { useAccess } from './access'
 import { useGateT } from './messages/gate'
 
@@ -9,7 +8,6 @@ import { useGateT } from './messages/gate'
 export function ViewBar({ recording }: { recording: boolean }) {
   const t = useGateT()
   const { role, staff, own, setView } = useAccess()
-  const [services] = use(TestProvidersContext)
   if (!own.role || !role) return null
 
   const away = role !== own.role
@@ -27,7 +25,6 @@ export function ViewBar({ recording }: { recording: boolean }) {
           <>
             <p>
               {t.viewing} <strong className="font-semibold">{t.views[role]}</strong>
-              {!staff && (services.asr || services.llm) && ` · ${t.testServicesOn}`}
             </p>
             <BarButton onClick={() => own.role && show(own.role)}>
               {t.backTo(t.views[own.role])}

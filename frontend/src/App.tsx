@@ -44,9 +44,10 @@ function Shell({
   const route = routeFor(location.route, auth, staffHome)
   const named = auth.status === 'off' ? null : location.documentId
   const testProviders = useTestProviders()
-  // A choice saved in this browser counts only for who may choose, in any view: the server refuses it
-  // otherwise.
-  const canChoose = useAccess().own.can('choose_providers')
+  // A choice saved in this browser counts only where it can be seen and changed, in the profile panel
+  // of a site without accounts. One the team left from before is not sent.
+  const { own } = useAccess()
+  const canChoose = !own.role && own.can('choose_providers')
   const [block, setBlock] = useState<Block | null>(null)
 
   // The document on the writing screen. The screen is remade (new key) only to show another one: a

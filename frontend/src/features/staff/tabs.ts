@@ -5,9 +5,9 @@ import { parseStaffPath, type StaffAddress } from './address'
 // only for who may use it, and a tab for who may use any of its parts. The screens are in
 // StaffArea.tsx, loaded apart.
 
-export type TabId = 'overview' | 'participants' | 'documents' | 'services' | 'team'
+export type TabId = 'overview' | 'participants' | 'documents' | 'costs' | 'team'
 export type PartId =
-  'overview' | 'people' | 'groups' | 'active' | 'deleted' | 'costs' | 'test' | 'members'
+  'overview' | 'people' | 'groups' | 'active' | 'deleted' | 'costs' | 'days' | 'members'
 
 export interface Part {
   id: PartId
@@ -59,10 +59,10 @@ const TABS: Tab[] = [
     ],
   },
   {
-    id: 'services',
+    id: 'costs',
     parts: [
-      { id: 'costs', item: 'costs', permission: 'view_costs', examples: 'study' },
-      { id: 'test', item: 'test', permission: 'choose_providers' },
+      { id: 'costs', item: null, permission: 'view_costs', examples: 'study' },
+      { id: 'days', item: 'days', permission: 'view_costs', examples: 'study' },
     ],
   },
   {

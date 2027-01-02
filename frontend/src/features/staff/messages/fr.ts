@@ -8,8 +8,8 @@ export const fr: StaffMessages = {
     groups: 'Groupes',
     active: 'Actifs',
     deleted: 'Supprimés',
-    costs: 'Coûts',
-    test: 'Services de test',
+    costs: 'Synthèse',
+    days: 'Jour par jour',
     members: 'Membres',
   },
 
@@ -106,7 +106,6 @@ export const fr: StaffMessages = {
     intro:
       'Ce que votre compte permet de faire. L’administration peut changer votre rôle ; l’effet est immédiat.',
     permissions: {
-      choose_providers: 'Choisir les services de reconnaissance vocale et d’édition',
       view_participants:
         'Voir les textes, l’utilisation et les analyses des participants, par code',
       export_data: 'Exporter les données en CSV',

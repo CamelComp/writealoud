@@ -1,7 +1,8 @@
 import type { Auth } from '../../auth/useAuth'
 import { request } from '../../documents/api'
-import { askFor } from '../examples'
-import { timeZone } from '../../../app/timeZone'
+import type { Providers } from '../../dictation/useProviders'
+import { timeZone, today } from '../../../app/timeZone'
+import { exampleCosts } from './example'
 import type { Period } from './period'
 import { filterQuery } from '../study/filters'
 
@@ -32,16 +33,45 @@ export interface Use extends Total {
   output_tokens: number
 }
 
-export interface Costs {
+interface Answer {
   rows: Use[]
   month: Total
   prices_invalid: boolean
 }
 
-export const readCosts = (token: Auth['accessToken'], examples: boolean, period: Period) => {
-  const query = askFor(examples, filterQuery({ participant: '', level: '', group: '', ...period }))
+export interface Costs extends Answer {
+  /** What the server has, used or not (backend/app/api/providers.py). */
+  services: Record<Use['service'], Providers>
+}
+
+function ask(token: Auth['accessToken'], period: Period) {
+  const query = filterQuery({ participant: '', level: '', group: '', ...period })
   query.set('zone', timeZone())
-  return request<Costs>(token, 'GET', `/staff/costs?${query}`)
+  return request<Answer>(token, 'GET', `/staff/costs?${query}`)
+}
+
+/** Before the services were first measured. */
+const START = '2026-12-01'
+
+/** All the use there was, up to today. */
+export async function readHistory(token: Auth['accessToken'], examples: boolean): Promise<Use[]> {
+  const all = { from: START, to: today() }
+  return (examples ? exampleCosts(all, today()) : await ask(token, all)).rows
+}
+
+/** With `examples`, the invented ones, and the server is not asked. */
+export async function readCosts(
+  token: Auth['accessToken'],
+  examples: boolean,
+  period: Period,
+): Promise<Costs> {
+  if (examples) return exampleCosts(period, today())
+  const [answer, asr, llm] = await Promise.all([
+    ask(token, period),
+    request<Providers>(token, 'GET', '/asr/providers'),
+    request<Providers>(token, 'GET', '/llm/providers'),
+  ])
+  return { ...answer, services: { asr, llm } }
 }
 
 const COUNTS = [
@@ -57,14 +87,25 @@ const COUNTS = [
   'output_tokens',
 ] as const
 
+/** Rows added up. */
+export interface Sum extends Use {
+  /** The uses that came with a recording; the others were for another level. */
+  recorded: number
+}
+
 /** The rows added up by what `key` says, in the order they first come. */
-export function addUp(rows: Use[], key: (row: Use) => string): Use[] {
-  const sums = new Map<string, Use>()
+export function addUp(rows: Use[], key: (row: Use) => string): Sum[] {
+  const sums = new Map<string, Sum>()
   for (const row of rows) {
     const name = key(row)
+    const recorded = row.origin === 'dictation' ? row.uses : 0
     const sum = sums.get(name)
-    if (!sum) sums.set(name, { ...row })
-    else for (const count of COUNTS) sum[count] += row[count]
+    if (!sum) {
+      sums.set(name, { ...row, recorded })
+      continue
+    }
+    for (const count of COUNTS) sum[count] += row[count]
+    sum.recorded += recorded
   }
   return [...sums.values()]
 }

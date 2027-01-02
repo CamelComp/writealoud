@@ -1,8 +1,8 @@
 import { createContext, useCallback, useState } from 'react'
 
-// Choice of speech recognition and editing services, for the research team (and for anyone on a site
-// without accounts, to try it out). Participants never see it and get the server's defaults, so
-// everyone in a study has the same ones; a choice left in their browser is not sent (App.tsx).
+// Choice of speech recognition and editing services, for anyone on a site without accounts, to try it
+// out. Everyone with an account gets the server's defaults, so a study has the same ones for all; a
+// choice left in their browser is not sent (App.tsx).
 
 const KEY = 'writealoud.testProviders'
 

@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 
-// The invented study a developer sees in place of the real one (backend/scripts/seed_demo.py).
+// The invented study a developer sees in place of the real one (backend/scripts/seed_demo.py; the
+// costs are made in the browser, costs/example.ts).
 // Never both at once, and only to read: the server has no way to change it.
 
 /** Whether the open tab shows the invented study. */

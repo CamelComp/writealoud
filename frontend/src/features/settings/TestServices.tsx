@@ -6,7 +6,7 @@ import { useProviders, type Providers } from '../dictation/useProviders'
 import { TestProvidersContext } from './useTestProviders'
 
 /** Which speech recognition and editing services this browser uses, and whether the server answers.
-    In the research area for the team, and in the profile panel on a site without accounts. */
+    In the profile panel, on a site without accounts. */
 export function TestServices() {
   const t = useT()
   const [choice, onChange] = use(TestProvidersContext)

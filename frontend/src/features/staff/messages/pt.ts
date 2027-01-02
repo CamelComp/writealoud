@@ -8,8 +8,8 @@ export const pt: StaffMessages = {
     groups: 'Grupos',
     active: 'Ativos',
     deleted: 'Apagados',
-    costs: 'Custos',
-    test: 'Serviços de teste',
+    costs: 'Resumo',
+    days: 'Dia a dia',
     members: 'Membros',
   },
 
@@ -105,7 +105,6 @@ export const pt: StaffMessages = {
   access: {
     intro: 'O que a sua conta pode fazer. A administração pode mudar o seu papel; vale na hora.',
     permissions: {
-      choose_providers: 'Escolher os serviços de reconhecimento de fala e de edição',
       view_participants: 'Ver textos, uso e análises dos participantes, por código',
       export_data: 'Exportar dados em CSV',
       manage_groups: 'Criar grupos do estudo',

@@ -44,7 +44,7 @@ for (const [role, name, adminOnly] of [
   ['admin', 'Administrator', 0],
   ['developer', 'Developer', 0],
 ] as const)
-  test(`a ${role} opens the area and chooses the services`, async ({ page }) => {
+  test(`a ${role} opens the area with the tabs of the role`, async ({ page }) => {
     await enterAs(page, role)
     await openProfile(page)
     await expect(page.getByText(`Role: ${name}`)).toBeVisible()
@@ -55,16 +55,24 @@ for (const [role, name, adminOnly] of [
 
     const tabs = page.getByRole('navigation', { name: 'Research area' }).getByRole('link')
     await expect(tabs).toHaveText(
-      ['Overview', 'Participants', 'Documents', 'Services', 'Team'].slice(0, adminOnly ? 4 : 5),
+      ['Overview', 'Participants', 'Documents', 'Costs', 'Team'].slice(0, adminOnly ? 3 : 5),
     )
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true)
-    await tabs.filter({ hasText: 'Services' }).click()
-    // The only part of the tab that a researcher has.
-    if (!adminOnly) await page.getByRole('link', { name: 'Test services' }).click()
-    await expect(page.getByRole('combobox', { name: /speech recognition/i })).toHaveValue('fake')
   })
+
+test('a choice of services the team left from before is not sent', async ({ page }) => {
+  // This service does not exist: if the choice were sent, the recording would be refused.
+  await page.addInitScript(() =>
+    localStorage.setItem('writealoud.testProviders', '{"asr":"gone","llm":"gone"}'),
+  )
+  await enterAs(page, 'admin')
+  await viewAs(page, 'User')
+  await page.getByRole('button', { name: 'Start dictating' }).click()
+  await expect(page.locator('#pane-edited')).toContainText('So I think', { timeout: 20_000 })
+  await page.getByRole('button', { name: 'Stop dictating' }).click()
+})
 
 test("the area is the team's home page, even with a slow server", async ({ page }) => {
   await enterAs(page, 'researcher')

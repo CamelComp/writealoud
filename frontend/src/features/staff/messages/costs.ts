@@ -5,13 +5,10 @@ import { LocaleContext, type Locale } from '../../../app/i18n'
 
 const en = {
   title: 'Costs',
-  intro:
-    'What the speech recognition and text editing services were used for, guests included. Costs are always estimated, from the prices on the server; the bill is the service’s own.',
   period: 'Period',
   periods: { week: 'This week', month: 'This month', lastMonth: 'Last month' },
   from: 'From',
   to: 'To',
-  zone: (zone: string) => `Days are in the ${zone} time zone. Weeks start on Monday.`,
   invalid:
     'The price table on the server (USAGE_PRICES) cannot be read, so new uses have no cost. The server’s log says the same at startup.',
   noPrice: (models: string) =>
@@ -24,20 +21,40 @@ const en = {
   noCost: 'Cost not known',
   missing: (n: string) => `${n} without a known cost`,
   perDay: 'Estimated cost per day',
-  chart: 'Estimated cost per day, in US dollars. The table of each day has the numbers.',
+  chart: 'Estimated cost per day, in US dollars. Day by day has the numbers.',
   unit: 'US dollars',
   hint: 'Point at a bar for its numbers',
   detail: (day: string, cost: string, uses: string) => `${day}: ${cost}, ${uses} uses`,
   oneDay: 'Not enough data for a chart: fewer than two days with a cost.',
-  withWhat: 'With what',
+  byService: 'By service',
+  isDefault: 'Default',
+  disabled: 'Disabled',
+  recordings: 'Recordings',
+  perHour: 'Estimated cost per hour of audio',
+  textEdits: 'Edits',
+  recorded: 'From a recording',
+  otherLevel: 'For another level',
   unmeasuredNote:
     'An edit that was cut short or failed may have been charged, but the service does not say how much. It counts as a use without a known cost, so the real cost can be higher.',
-  eachDay: 'Each day in detail',
+  eachDay: 'Day by day',
+  emptyKind: 'This kind of service was not used in this period.',
+  unpricedNote: 'Its model had no price on the server when it was used.',
+  free: 'Free allowance used',
+  none: 'None',
+  of: (used: string, limit: string) => `${used} of ${limit}`,
+  hours: (n: string) => `${n} h`,
+  freeHours: (limit: string, used: string) =>
+    `The free plan has ${limit} of live recognition, counted here by month. Sent this month: ${used}. The estimated cost does not take it off.`,
+  freeCredit: (limit: string, used: string) =>
+    `A new account gets ${limit} in credits, once. Estimated cost so far: ${used}. The estimated cost does not take it off.`,
+  freeNone: 'This service has no free tier and no free credits.',
+  freeOpenAI:
+    'This model is not in the free tier. OpenAI only gives free tokens to organizations that share their data with it, which here would be the participants’ texts.',
+  covered: (cost: string) => `Up to ${cost} may be free`,
+  coveredNote:
+    'What the free allowances of the services would cover this month, if the accounts still have them. The cost above does not take it off.',
   day: 'Day',
   service: 'Service',
-  model: 'Model',
-  origin: 'For',
-  uses: 'Uses',
   guests: 'By guests',
   cut: 'Cut short or failed',
   minutes: 'Minutes of audio',
@@ -46,20 +63,16 @@ const en = {
   cost: 'Estimated cost',
   total: 'Total',
   services: { asr: 'Speech recognition', llm: 'Text editing' },
-  origins: { dictation: 'A recording', level: 'Another level' },
 }
 
 export type CostsMessages = typeof en
 
 const fr: CostsMessages = {
   title: 'Coûts',
-  intro:
-    'À quoi ont servi les services de reconnaissance vocale et de révision de texte, visiteurs compris. Les coûts sont toujours estimés, d’après les prix du serveur ; la facture est celle du service.',
   period: 'Période',
   periods: { week: 'Cette semaine', month: 'Ce mois-ci', lastMonth: 'Le mois dernier' },
   from: 'Du',
   to: 'Au',
-  zone: (zone) => `Jours dans le fuseau horaire ${zone}. Les semaines commencent le lundi.`,
   invalid:
     'La table des prix du serveur (USAGE_PRICES) est illisible : les nouvelles utilisations n’ont pas de coût. Le journal du serveur le dit aussi au démarrage.',
   noPrice: (models) =>
@@ -72,21 +85,40 @@ const fr: CostsMessages = {
   noCost: 'Coût inconnu',
   missing: (n) => `${n} sans coût connu`,
   perDay: 'Coût estimé par jour',
-  chart:
-    'Coût estimé par jour, en dollars américains. Le tableau de chaque jour donne les nombres.',
+  chart: 'Coût estimé par jour, en dollars américains. Jour par jour donne les nombres.',
   unit: 'Dollars américains',
   hint: 'Pointez une barre pour voir ses nombres',
   detail: (day, cost, uses) => `${day} : ${cost}, ${uses} utilisations`,
   oneDay: 'Données insuffisantes pour un graphique : moins de deux jours avec un coût.',
-  withWhat: 'Avec quoi',
+  byService: 'Par service',
+  isDefault: 'Par défaut',
+  disabled: 'Désactivé',
+  recordings: 'Enregistrements',
+  perHour: 'Coût estimé par heure d’audio',
+  textEdits: 'Révisions',
+  recorded: 'D’un enregistrement',
+  otherLevel: 'Pour un autre niveau',
   unmeasuredNote:
     'Une révision interrompue ou échouée a pu être facturée, mais le service ne dit pas combien. Elle compte comme une utilisation sans coût connu : le coût réel peut donc être plus élevé.',
-  eachDay: 'Chaque jour en détail',
+  eachDay: 'Jour par jour',
+  emptyKind: 'Ce type de service n’a pas été utilisé pendant cette période.',
+  unpricedNote: 'Son modèle n’avait pas de prix sur le serveur au moment de l’utilisation.',
+  free: 'Part gratuite utilisée',
+  none: 'Aucune',
+  of: (used, limit) => `${used} sur ${limit}`,
+  hours: (n) => `${n} h`,
+  freeHours: (limit, used) =>
+    `Le forfait gratuit comprend ${limit} de reconnaissance en direct, comptées ici par mois. Envoyées ce mois-ci : ${used}. Le coût estimé ne les déduit pas.`,
+  freeCredit: (limit, used) =>
+    `Un nouveau compte reçoit ${limit} de crédits, une seule fois. Coût estimé jusqu’ici : ${used}. Le coût estimé ne les déduit pas.`,
+  freeNone: 'Ce service n’offre ni forfait gratuit ni crédits gratuits.',
+  freeOpenAI:
+    'Ce modèle n’est pas dans le forfait gratuit. OpenAI n’offre des jetons qu’aux organisations qui partagent leurs données avec elle : ici, les textes des participants.',
+  covered: (cost) => `Jusqu’à ${cost} peut être gratuit`,
+  coveredNote:
+    'Ce que les parts gratuites des services couvriraient ce mois-ci, si les comptes y ont encore droit. Le coût ci-dessus ne les déduit pas.',
   day: 'Jour',
   service: 'Service',
-  model: 'Modèle',
-  origin: 'Pour',
-  uses: 'Utilisations',
   guests: 'Par des visiteurs',
   cut: 'Interrompues ou échouées',
   minutes: 'Minutes d’audio',
@@ -94,19 +126,15 @@ const fr: CostsMessages = {
   tokensOut: 'Jetons en sortie',
   cost: 'Coût estimé',
   total: 'Total',
-  services: { asr: 'Reconnaissance vocale', llm: 'Révision du texte' },
-  origins: { dictation: 'Un enregistrement', level: 'Un autre niveau' },
+  services: { asr: 'Reconnaissance vocale', llm: 'Révision de texte' },
 }
 
 const pt: CostsMessages = {
   title: 'Custos',
-  intro:
-    'Para que foram usados os serviços de reconhecimento de fala e de edição de texto, visitantes incluídos. O custo é sempre estimado, pelos preços do servidor; a conta de verdade é a do serviço.',
   period: 'Período',
   periods: { week: 'Esta semana', month: 'Este mês', lastMonth: 'Mês passado' },
   from: 'De',
   to: 'Até',
-  zone: (zone) => `Dias no fuso ${zone}. As semanas começam na segunda.`,
   invalid:
     'A tabela de preços do servidor (USAGE_PRICES) não pode ser lida, então os usos novos ficam sem custo. O log do servidor diz o mesmo na partida.',
   noPrice: (models) =>
@@ -119,29 +147,48 @@ const pt: CostsMessages = {
   noCost: 'Custo desconhecido',
   missing: (n) => `${n} sem custo conhecido`,
   perDay: 'Custo estimado por dia',
-  chart: 'Custo estimado por dia, em dólares americanos. A tabela de cada dia tem os números.',
+  chart: 'Custo estimado por dia, em dólares americanos. Dia a dia tem os números.',
   unit: 'Dólares americanos',
   hint: 'Aponte uma barra para ver os números',
   detail: (day, cost, uses) => `${day}: ${cost}, ${uses} usos`,
   oneDay: 'Dados insuficientes para um gráfico: menos de dois dias com custo.',
-  withWhat: 'Com o quê',
+  byService: 'Por serviço',
+  isDefault: 'Padrão',
+  disabled: 'Desativado',
+  recordings: 'Gravações',
+  perHour: 'Custo estimado por hora de áudio',
+  textEdits: 'Edições',
+  recorded: 'De uma gravação',
+  otherLevel: 'De outro nível',
   unmeasuredNote:
     'Uma edição interrompida ou que falhou pode ter sido cobrada, mas o serviço não diz quanto. Ela conta como uso sem custo conhecido, então o custo real pode ser maior.',
-  eachDay: 'Cada dia em detalhe',
+  eachDay: 'Dia a dia',
+  emptyKind: 'Este tipo de serviço não foi usado neste período.',
+  unpricedNote: 'O modelo não tinha preço no servidor quando foi usado.',
+  free: 'Uso gratuito',
+  none: 'Não tem',
+  of: (used, limit) => `${used} de ${limit}`,
+  hours: (n) => `${n} h`,
+  freeHours: (limit, used) =>
+    `O plano gratuito tem ${limit} de reconhecimento ao vivo, contadas aqui por mês. Enviadas neste mês: ${used}. O custo estimado não desconta isso.`,
+  freeCredit: (limit, used) =>
+    `Uma conta nova ganha ${limit} em créditos, uma vez só. Custo estimado até agora: ${used}. O custo estimado não desconta isso.`,
+  freeNone: 'Este serviço não tem plano gratuito nem créditos grátis.',
+  freeOpenAI:
+    'Este modelo não entra no plano gratuito. A OpenAI só dá tokens grátis a organizações que compartilham os dados com ela, o que aqui seriam os textos dos participantes.',
+  covered: (cost) => `Até ${cost} pode ser grátis`,
+  coveredNote:
+    'O que o uso gratuito dos serviços cobriria neste mês, se as contas ainda tiverem direito. O custo acima não desconta isso.',
   day: 'Dia',
   service: 'Serviço',
-  model: 'Modelo',
-  origin: 'Para',
-  uses: 'Usos',
   guests: 'De visitantes',
-  cut: 'Interrompidos ou com falha',
+  cut: 'Interrompidas ou com falha',
   minutes: 'Minutos de áudio',
   tokensIn: 'Tokens de entrada',
   tokensOut: 'Tokens de saída',
   cost: 'Custo estimado',
   total: 'Total',
-  services: { asr: 'Reconhecimento de fala', llm: 'Edição do texto' },
-  origins: { dictation: 'Uma gravação', level: 'Outro nível' },
+  services: { asr: 'Reconhecimento de fala', llm: 'Edição de texto' },
 }
 
 export const COSTS: Record<Locale, CostsMessages> = { en, fr, pt }

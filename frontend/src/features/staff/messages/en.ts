@@ -12,8 +12,8 @@ export const en = {
     groups: 'Groups',
     active: 'Active',
     deleted: 'Deleted',
-    costs: 'Costs',
-    test: 'Test services',
+    costs: 'Summary',
+    days: 'Day by day',
     members: 'Members',
   } satisfies Record<PartId, string>,
 
@@ -109,8 +109,8 @@ export const en = {
 
   access: {
     intro: 'What your account may do. An administrator can change your role; it applies at once.',
+    // Choosing the services has no place in the area for now, so it is not listed.
     permissions: {
-      choose_providers: 'Choose the speech recognition and text editing services',
       view_participants: 'See participants’ texts, use and analyses, by code',
       export_data: 'Export data as CSV',
       manage_groups: 'Create study groups',
@@ -118,7 +118,7 @@ export const en = {
       manage_team: 'Invite people to the team and change roles',
       recover_documents: 'Recover deleted documents',
       see_examples: 'See the example data',
-    } satisfies Record<Permission, string>,
+    } satisfies Record<Exclude<Permission, 'choose_providers'>, string>,
     allowed: 'You can',
     notAllowed: 'Administrators only',
   },
