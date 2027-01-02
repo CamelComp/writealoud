@@ -115,8 +115,7 @@ npm install
 npm run dev                 # http://localhost:5173
 ```
 
-*Test services* shows whether the backend answered `/health`: in the research area (*Services*) for the team, or in
-the profile panel on a site without accounts.
+On a site without accounts, *Test services* in the profile panel shows whether the backend answered `/health`.
 
 ```bash
 npm run lint                # eslint

@@ -13,7 +13,7 @@ const MOVED: Record<string, (item: string | null) => [tab: string, item: string 
   export: () => ['overview', null],
   trash: () => ['documents', 'trash'],
   groups: (group) => ['participants', group ?? 'groups'],
-  costs: () => ['services', 'costs'],
+  services: (item) => ['costs', item === 'days' ? item : null],
   log: () => ['team', null],
 }
 

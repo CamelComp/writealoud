@@ -1,12 +1,12 @@
 import { Check, Minus } from 'lucide-react'
-import { useAccess, type Permission } from './access'
+import { useAccess } from './access'
 import { useStaffT } from './messages'
 
 /** What the person's own role lets them do, in words, whatever the view. */
 export default function OwnAccess() {
   const t = useStaffT().access
   const { can } = useAccess().own
-  const permissions = (Object.keys(t.permissions) as Permission[]).filter(
+  const permissions = (Object.keys(t.permissions) as (keyof typeof t.permissions)[]).filter(
     // Not a matter of being an administrator: only said to who has it.
     (permission) => permission !== 'see_examples' || can(permission),
   )

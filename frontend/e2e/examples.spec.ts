@@ -63,11 +63,14 @@ test('a developer starts from the examples, only to read, and goes to the real s
   await expect(page.getByRole('cell', { name: 'Garden' })).toBeVisible()
   await expect(page.locator('main').getByRole('button', { name: /Recover/ })).toHaveCount(0)
 
-  for (const name of ['Overview', 'Participants', 'Documents', 'Services']) {
+  for (const name of ['Overview', 'Participants', 'Documents', 'Costs']) {
     await tab(page, name).click()
     await expect(note(page, 'Example data')).toBeVisible()
   }
-  await expect.poll(() => new Set(asked.map(({ route }) => route)).size).toBeGreaterThanOrEqual(7)
+  // The costs are made in the browser.
+  await expect(page.getByRole('row', { name: /ElevenLabs Scribe v3 Live/ })).toBeVisible()
+  await expect.poll(() => new Set(asked.map(({ route }) => route)).size).toBeGreaterThanOrEqual(6)
+  expect(asked.filter(({ route }) => route.includes('costs'))).toEqual([])
   expect(asked.filter(({ query }) => !query.includes('examples=true'))).toEqual([])
 
   await page.goto(`/#/staff/groups/${ID}`)
@@ -86,13 +89,9 @@ test('a developer starts from the examples, only to read, and goes to the real s
   await expect(page.getByRole('link', { name: 'Invented class' })).toBeVisible()
 })
 
-test('no note where there is only the real thing, nor for anyone else', async ({ page }) => {
+test('a researcher has no note and only the real study', async ({ page }) => {
   const asked = await answer(page)
   await enterAs(page, 'developer')
-  await tab(page, 'Services').click()
-  await expect(note(page, 'Example data')).toBeVisible()
-  await page.getByRole('link', { name: 'Test services' }).click()
-  await expect(note(page, 'Example data')).toHaveCount(0)
   await openProfile(page)
   await page.getByText('What you can do').click()
   await expect(page.getByText('See the example data')).toBeVisible()

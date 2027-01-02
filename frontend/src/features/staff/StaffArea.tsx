@@ -1,6 +1,5 @@
 import { useState, type ComponentType } from 'react'
 import { useTimeZone } from '../../app/timeZone'
-import { TestServices } from '../settings/TestServices'
 import { useAccess } from './access'
 import { staffHref, type StaffAddress } from './address'
 import { ExamplesContext, saveExamples, savedExamples } from './examples'
@@ -8,11 +7,12 @@ import { ExamplesNote } from './ExamplesNote'
 import { useStaffT } from './messages'
 import { useGateT } from './messages/gate'
 import { CostsTab } from './costs/CostsTab'
+import { DaysTab } from './costs/DaysTab'
 import { GroupsTab } from './groups/GroupsTab'
 import { OverviewTab } from './overview/OverviewTab'
 import { SubTabs } from './parts'
 import { DocumentsTab } from './study/DocumentsTab'
-import { sharedFilters } from './study/filters'
+import { sharedFilters, withParams } from './study/filters'
 import { ParticipantsTab } from './study/ParticipantsTab'
 import { TrashTab } from './study/TrashTab'
 import { openTab, tabsFor, type PartId } from './tabs'
@@ -29,7 +29,7 @@ const SCREENS: Record<PartId, ComponentType<{ address: StaffAddress }>> = {
   active: DocumentsTab,
   deleted: TrashTab,
   costs: CostsTab,
-  test: TestServices,
+  days: DaysTab,
   members: TeamTab,
 }
 
@@ -76,7 +76,12 @@ export default function StaffArea({ path }: { path: string }) {
           label={names[tab.id]}
           tabs={tab.parts.map(({ id, item }) => ({
             name: t.parts[id],
-            href: staffHref(tab.id, item, tab.study ? sharedFilters(address.filters) : {}),
+            // The parts of Costs share the period and the kind of service.
+            href: staffHref(
+              tab.id,
+              item,
+              tab.study ? sharedFilters(address.filters) : withParams(address, { page: '' }),
+            ),
             current: id === part.id,
           }))}
         />

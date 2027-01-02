@@ -1,10 +1,10 @@
 import {
   ChartColumn,
+  CircleDollarSign,
   CircleUserRound,
   FileText,
   FolderOpen,
   PenLine,
-  SlidersHorizontal,
   UserCog,
   Users,
   type LucideIcon,
@@ -33,7 +33,7 @@ const STAFF_ICONS: Record<TabId, LucideIcon> = {
   overview: ChartColumn,
   participants: Users,
   documents: FileText,
-  services: SlidersHorizontal,
+  costs: CircleDollarSign,
   team: UserCog,
 }
 

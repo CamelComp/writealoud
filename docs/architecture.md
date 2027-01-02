@@ -226,13 +226,16 @@ provider is another `TokenVerifier` and another client in `features/auth/`.
   The routes that write do not know it, so it cannot be changed from the site, and reading it is not
   logged. On the site a developer starts from the examples, with a note on every tab that has them and
   a button for the real study (`features/staff/examples.ts`); the view of a researcher has neither.
+  The costs are the exception: the site makes them in the browser (`features/staff/costs/example.ts`),
+  always up to today, and does not ask the server.
 - **The example team.** The Team tab has an invented team too, but this one can be changed:
   it lives only in the developer's browser (`features/staff/team/practice.ts`, `localStorage`), never
   reaches the server, and starts again each day. Its invitation links open the real invitation screen.
 - `GET /me` tells the site the role and permissions, to decide what to show. Asking creates no
   profile. Without sign-in or a database nobody has a role, and anyone may choose the test services.
 - **Choosing the ASR or LLM** is for the team: `asr` and `llm` from anyone else are refused, in
-  `start` and in `POST /edit`. The site does not send a choice left in a participant's browser.
+  `start` and in `POST /edit`. The site has no place for it with accounts, for now: everyone gets the
+  defaults, and a choice left in a browser is not sent. Without accounts it is in the profile panel.
 - **The staff area** (`#/staff`, `features/staff/`) is a separate file, loaded only for the team and
   behind an error boundary, so a problem there never reaches the writing screen. `AccessProvider`
   asks `GET /me`; until it answers, or if it fails, the person counts as a participant. Its tabs are
@@ -364,6 +367,13 @@ Never text, never audio.
   nothing; the page and the log say so.
 - Rows are written on the side (`core/background.py`, like the events): a failure is only logged.
 - It only measures. There is no limit here.
+- The page has one line for each provider and model (`features/staff/costs/services.ts`), from the use and from
+  `GET /asr/providers` and `GET /llm/providers`, so a provider that is off or was never used is there with zeros.
+  Speech use is kept as `provider/model`, those lists have the model alone. An older model of the same provider
+  has its own line, and a fake is listed only if it was used.
+- What each service gives for free is written in the site (`features/staff/costs/allowance.ts`, with its sources and
+  the day they were read). The page shows how much of it is used, but never takes it off the cost: whether an
+  account still has it only its owner knows.
 
 ## 3. Frontend
 
